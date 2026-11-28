@@ -17,6 +17,8 @@ Node 22 or newer.
 ## What's in it
 
 - Home, five collection pages (Bridal, Festive, Celebrations, Occasions, Everyday), Ornaments and the Styling Room.
+- Saree pages (`saree.html?id=SA00001`): photo gallery, price, details, care, delivery and returns, the matched ornaments with their total, and similar sarees. Product photos and names on the home page, collection pages and search open it; "Style this saree" still goes to the Styling Room.
+- A strip of the store's promises (Silk Mark, insured delivery, 7-day returns, Fort Kochi styling) under the home hero and on saree pages.
 - Collection filters: occasion, colour, fabric, price, sort, grid or list, and a slide-in filter panel on phones.
 - Styling Room: choose a saree, add ornaments by type, six photo views, zoom, fullscreen, a "Your look" board, three style suggestions, and 10% off ornaments when there are 2 or more.
 - Bag, search, account (orders), checkout with order confirmation, wishlist, the WhatsApp prompt, and light and dark themes.
@@ -28,7 +30,7 @@ The bag, wishlist, orders and WhatsApp details are still saved in the browser on
 
 | Path | What it is |
 | --- | --- |
-| `src/pages/` | One component per page |
+| `src/pages/` | One component per page (`ProductPage.jsx` is the saree page) |
 | `src/components/layout/` | Header and footer |
 | `src/components/overlays/` | Bag, search, account, checkout, WhatsApp prompt |
 | `src/components/collection/` | Filter sidebar and catalogue, banners, House Edit cards, Festive and Celebrations intros |

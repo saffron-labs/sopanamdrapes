@@ -15,6 +15,7 @@ export const PAGE_FILES = [
   'everyday.html',
   'ornaments.html',
   'styling-room.html',
+  'saree.html',
 ];
 
 /**

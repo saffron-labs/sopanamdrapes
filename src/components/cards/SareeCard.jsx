@@ -8,12 +8,13 @@ import { WishButton } from './WishButton';
 export function SareeCard({ saree: s }) {
   const { addSareeOnly } = useShop();
   const to = `/styling-room.html?style=${s.id}`;
+  const page = `/saree.html?id=${s.id}`;
   const carry = (e) => prepareCarry(e.currentTarget.closest('.card')?.querySelector('.art img:not(.alt)'));
 
   return (
     <article className="card catalog-card" data-ctx={`saree:${s.id}`}>
       <div className="art">
-        <Link className="art-link" to={to} onClick={carry} aria-label={`Style ${s.name} in the Styling Room`}>
+        <Link className="art-link" to={page} aria-label={`View ${s.name}`}>
           <SareeImg id={s.id} alt={`${s.name}, ${s.tone}, worn by a model`} />
           <SareeImg id={s.id} shot="detail" alt={`Weave detail of the ${s.name}`} className="alt" />
         </Link>
@@ -21,8 +22,8 @@ export function SareeCard({ saree: s }) {
       </div>
       <div className="card-copy">
         <h3>
-          <Link to={to} onClick={carry}>
-            {s.name},
+          <Link to={page}>
+            {s.name}
           </Link>
         </h3>
         <div className="meta">{s.tone}</div>
