@@ -1,0 +1,24 @@
+import { ORN } from '../data/catalog';
+
+/**
+ * Price a saree with a slot -> ornament id selection.
+ * Two or more ornaments take 10% off the ornaments.
+ */
+export function lookTotals(s, sel) {
+  const ids = Object.values(sel || {}).filter((id) => ORN[id]);
+  const sum = ids.reduce((total, id) => total + ORN[id].eff, 0);
+  const save = ids.length >= 2 ? Math.round(sum * 0.1) : 0;
+  return { ids, sum, save, total: (s ? s.eff : 0) + sum - save };
+}
+
+/** Everything the shopper saves on a look: the 10% look saving plus each item's own discount. */
+export function lookSaving(s, totals) {
+  const mrpSave = s.mrp - s.eff + totals.ids.reduce((total, id) => total + Math.max(0, ORN[id].mrp - ORN[id].eff), 0);
+  return totals.save + mrpSave;
+}
+
+/** Bag line for a whole look. */
+export function lookItem(s, sel) {
+  const t = lookTotals(s, sel);
+  return { sid: s.id, names: t.ids.map((id) => ORN[id].name), total: t.total };
+}
