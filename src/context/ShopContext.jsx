@@ -1,0 +1,181 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { ORN, saree } from '../data/catalog';
+import { lookItem } from '../lib/looks';
+import { readJson, readString, writeJson, writeString } from '../lib/storage';
+
+/**
+ * Shop state shared by every page: bag, wishlist, the shopper's WhatsApp details ("lead"),
+ * orders, which overlay is open, and the toast.
+ *
+ * Storage keys match the live site and Sakhi (public/assets/stylist.js), which reads and
+ * writes the same `sd-bag` from its iframe.
+ */
+const ShopContext = createContext(null);
+
+export function ShopProvider({ children }) {
+  const [bag, setBag] = useState(() => readJson('sd-bag', []));
+  const [wish, setWish] = useState(() => new Set(readJson('sd-wish', [])));
+  const [lead, setLeadState] = useState(() => readJson('sd-lead', null));
+  const [orders, setOrders] = useState(() => readJson('sd-orders', []));
+  /** 'bag' | 'search' | 'account' | 'checkout' | null */
+  const [overlay, setOverlay] = useState(null);
+  /** WhatsApp prompt: { kind: 'hold' | 'send' } or null */
+  const [leadPrompt, setLeadPrompt] = useState(null);
+  const leadNext = useRef(null);
+  const [toastMsg, setToastMsg] = useState({ text: '', visible: false });
+  const toastTimer = useRef(0);
+
+  useEffect(() => writeJson('sd-bag', bag), [bag]);
+  useEffect(() => writeJson('sd-wish', [...wish]), [wish]);
+
+  const toast = useCallback((text) => {
+    setToastMsg({ text, visible: true });
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToastMsg((t) => ({ ...t, visible: false })), 2800);
+  }, []);
+
+  const setLead = useCallback((patch) => {
+    setLeadState((current) => {
+      const next = { ...(current || {}), ...patch };
+      writeJson('sd-lead', next);
+      return next;
+    });
+  }, []);
+
+  const openLead = useCallback((kind, next) => {
+    leadNext.current = next || null;
+    setLeadPrompt({ kind });
+  }, []);
+
+  const closeLead = useCallback((runNext = true) => {
+    setLeadPrompt(null);
+    const next = leadNext.current;
+    leadNext.current = null;
+    if (next && runNext) next();
+  }, []);
+
+  /** After adding to the bag: ask once per visit for WhatsApp, then show the bag. */
+  const afterAdd = useCallback(
+    (msg) => {
+      const asked = !!readString('sd-lead-asked', 'session');
+      if (!readJson('sd-lead', null) && !asked) {
+        writeString('sd-lead-asked', '1', 'session');
+        openLead('hold', () => setOverlay('bag'));
+      } else {
+        setOverlay('bag');
+        if (msg) toast(msg);
+      }
+    },
+    [openLead, toast]
+  );
+
+  const addItem = useCallback(
+    (item, msg) => {
+      setBag((current) => [...current, item]);
+      afterAdd(msg);
+    },
+    [afterAdd]
+  );
+
+  const addOrnament = useCallback(
+    (id) => {
+      const o = ORN[id];
+      if (o) addItem({ kind: 'orn', oid: id, names: [o.name], total: o.eff }, `${o.name} added`);
+    },
+    [addItem]
+  );
+
+  const addSareeOnly = useCallback(
+    (id) => {
+      const s = saree(id);
+      if (s) addItem({ sid: s.id, names: [], total: s.eff }, 'Saree added to your bag');
+    },
+    [addItem]
+  );
+
+  const addLook = useCallback(
+    (sareeId, sel) => {
+      const s = saree(sareeId);
+      if (s) addItem(lookItem(s, sel), 'Look added to your bag');
+    },
+    [addItem]
+  );
+
+  const removeItem = useCallback((index) => setBag((current) => current.filter((_, i) => i !== index)), []);
+
+  /** Sakhi changed the bag from its iframe. */
+  const reloadBag = useCallback(() => setBag(readJson('sd-bag', [])), []);
+
+  const toggleWish = useCallback(
+    (id) => {
+      const added = !wish.has(id);
+      setWish((current) => {
+        const next = new Set(current);
+        if (added) next.add(id);
+        else next.delete(id);
+        return next;
+      });
+      toast(added ? 'Saved to wishlist' : 'Removed from wishlist');
+      return added;
+    },
+    [wish, toast]
+  );
+
+  const openCheckout = useCallback(() => {
+    if (!readJson('sd-bag', []).length) {
+      toast('Your bag is empty');
+      return;
+    }
+    setOverlay('checkout');
+  }, [toast]);
+
+  const placeOrder = useCallback(
+    (order) => {
+      setOrders((current) => {
+        const next = [order, ...current];
+        writeJson('sd-orders', next);
+        return next;
+      });
+      setLead({ name: order.customer.name, phone: order.customer.phone });
+      setBag([]);
+    },
+    [setLead]
+  );
+
+  const value = useMemo(
+    () => ({
+      bag,
+      wish,
+      lead,
+      orders,
+      overlay,
+      setOverlay,
+      closeOverlay: () => setOverlay(null),
+      leadPrompt,
+      openLead,
+      closeLead,
+      setLead,
+      toast,
+      toastMsg,
+      addOrnament,
+      addSareeOnly,
+      addLook,
+      removeItem,
+      reloadBag,
+      afterAdd,
+      toggleWish,
+      openCheckout,
+      placeOrder,
+    }),
+    [bag, wish, lead, orders, overlay, leadPrompt, openLead, closeLead, setLead, toast, toastMsg, addOrnament, addSareeOnly, addLook, removeItem, reloadBag, afterAdd, toggleWish, openCheckout, placeOrder]
+  );
+
+  return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
+}
+
+// eslint-disable-next-line react/only-export-components
+export function useShop() {
+  const ctx = useContext(ShopContext);
+  if (!ctx) throw new Error('useShop must be used within a ShopProvider');
+  return ctx;
+}
