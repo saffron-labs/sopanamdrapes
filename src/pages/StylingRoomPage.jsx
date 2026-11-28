@@ -6,7 +6,8 @@ import { setPageContext } from '../context/shopperContext';
 import { useShop } from '../context/ShopContext';
 import { inr } from '../lib/format';
 import { lookSaving, lookTotals } from '../lib/looks';
-import { flyImage, useCountUp } from '../lib/motion';
+import { flyImage, glideBox, useCountUp } from '../lib/motion';
+import { takeCarry } from '../lib/carry';
 import { prefersReducedMotion } from '../lib/scroll';
 import { SareeImg } from '../components/cards/SareeImg';
 import { SAKHI_VERSION, sakhiUrl } from '../components/sakhi/sakhiUrl';
@@ -160,6 +161,19 @@ export function StylingRoomPage() {
   }, [sel]);
   const tabDef = TABS.find(([k]) => k === slotGroup) || TABS[0];
   const slotOf = (id) => Object.keys(sel).find((k) => sel[k] === id);
+
+  // Arriving from a saree card: its photo glides onto the stage.
+  useLayoutEffect(() => {
+    const c = takeCarry();
+    const builder = builderRef.current;
+    const target = document.getElementById('stageArt');
+    if (!c || !builder || !target) return;
+    window.scrollTo(0, 0);
+    const to = target.getBoundingClientRect();
+    if (!to.width || to.top > innerHeight) return;
+    builder.classList.add('sd-carrying');
+    glideBox(c.src, c.rect, to).then(() => builder.classList.remove('sd-carrying'));
+  }, []);
 
   // A new ?style= link (e.g. from search or the bag) restyles the room.
   const styleParam = params.get('style');

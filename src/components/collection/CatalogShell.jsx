@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
+import { RevealHeading } from '../RevealHeading';
 
 const Caret = ({ up = true }) => (
   <svg className="filter-caret" viewBox="0 0 24 24" aria-hidden="true">
@@ -83,7 +84,7 @@ function useFilterDrawer() {
  * The filterable catalogue block shared by the collection pages and Ornaments:
  * filter sidebar, title, sort, grid/list toggle and the grid itself.
  */
-export function CatalogShell({ crumb, filterLabel, title, sub, count, sort, onSort, view, onView, onReset, filters, gridClass, children }) {
+export function CatalogShell({ gridRef, crumb, filterLabel, title, sub, count, sort, onSort, view, onView, onReset, filters, gridClass, children }) {
   const { open, setOpen, toggleRef, panelRef } = useFilterDrawer();
 
   return (
@@ -111,7 +112,7 @@ export function CatalogShell({ crumb, filterLabel, title, sub, count, sort, onSo
           <div className="catalog-main">
             <div className="catalog-topbar">
               <div>
-                <h2>{title}</h2>
+                <RevealHeading key={title}>{title}</RevealHeading>
                 <p className="catalog-topbar-sub">{sub}</p>
                 <p className="eyebrow" style={{ marginTop: 8 }}>
                   {count}
@@ -157,7 +158,7 @@ export function CatalogShell({ crumb, filterLabel, title, sub, count, sort, onSo
                 </div>
               </div>
             </div>
-            <div className={`catalog-grid grid${gridClass ? ' ' + gridClass : ''}${view === 'list' ? ' is-list' : ''}`} id="grid">
+            <div ref={gridRef} className={`catalog-grid grid${gridClass ? ' ' + gridClass : ''}${view === 'list' ? ' is-list' : ''}`} id="grid">
               {children}
             </div>
           </div>

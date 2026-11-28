@@ -4,6 +4,7 @@ import { ORN, SAREES, saree } from '../../data/catalog';
 import { inr } from '../../lib/format';
 import { lookTotals } from '../../lib/looks';
 import { SareeImg } from '../cards/SareeImg';
+import { RevealHeading } from '../RevealHeading';
 
 /** The carved frame around the teaser photo (objectBoundingBox units). */
 const FRAME =
@@ -36,7 +37,7 @@ export function RoomTeaser() {
         </Link>
         <div className="rt-copy">
           <p className="room-eyebrow">The Sopanam Styling Room</p>
-          <h2 id="teaserTitle">A look, beautifully composed.</h2>
+          <RevealHeading id="teaserTitle">A look, beautifully composed.</RevealHeading>
           <p className="rt-sub">Pick a saree, add its ornaments, see the total. Two or more pieces take 10% off the jewellery.</p>
           <div className="rt-look">
             {pieces.map(([img, name, price], i) => (

@@ -6,6 +6,8 @@ import { inr } from '../lib/format';
 import { OrnamentCard } from '../components/cards/OrnamentCard';
 import { CatalogShell, FilterCheck, FilterGroup, LotusArt, PriceRange } from '../components/collection/CatalogShell';
 import { sortList } from '../lib/sort';
+import { useFlip } from '../lib/flip';
+import { RevealHeading } from '../components/RevealHeading';
 import { HouseEditCard } from '../components/collection/HouseEditCard';
 import { Footer } from '../components/layout/Footer';
 import { PageBanner } from '../components/collection/PageBanner';
@@ -34,6 +36,8 @@ export function OrnamentsPage() {
     sort,
     (o) => o.eff
   );
+
+  const gridRef = useFlip([list.map((o) => o.id).join(), view]);
 
   const filters = (
     <>
@@ -81,6 +85,7 @@ export function OrnamentsPage() {
     <PageBanner pageKey={'ornaments'} />
     <main id="mainContent">
       <CatalogShell
+        gridRef={gridRef}
         crumb="Ornaments"
         filterLabel="Filter ornaments"
         title="Fine Ornaments"
@@ -109,7 +114,7 @@ export function OrnamentsPage() {
       <div className="wrap">
         <section>
           <div className="head">
-            <h2>Wear them with a saree</h2>
+            <RevealHeading>Wear them with a saree</RevealHeading>
             <p>Begin from a curated chapter.</p>
           </div>
           <div className="edits" id="edits">

@@ -79,3 +79,56 @@ export function flyImage(src, fromRect, toEl) {
   anim.onfinish = done;
   anim.oncancel = done;
 }
+
+/**
+ * Adds `is-in` to the element the first time it scrolls into view, for entrance
+ * animations. Without IntersectionObserver it is shown at once.
+ */
+export function useInView(rootMargin = '0px 0px -12% 0px') {
+  const ref = useRef(null);
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || inView) return;
+    if (!('IntersectionObserver' in window)) {
+      setInView(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setInView(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [inView, rootMargin]);
+  return [ref, inView];
+}
+
+/**
+ * Animate a fixed-position copy of an image between two boxes, keeping its
+ * crop (object-fit: cover). Resolves when it lands.
+ */
+export function glideBox(src, from, to, { duration = 720, objectPosition = '50% 18%' } = {}) {
+  return new Promise((resolve) => {
+    const ghost = document.createElement('img');
+    ghost.src = src;
+    ghost.alt = '';
+    ghost.className = 'sd-fly sd-carry';
+    ghost.style.objectPosition = objectPosition;
+    document.body.appendChild(ghost);
+    const box = (r) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    Object.assign(ghost.style, box(from));
+    const anim = ghost.animate([box(from), box(to)], { duration, easing: 'cubic-bezier(.22,.7,.12,1)', fill: 'forwards' });
+    const done = () => {
+      ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' }).onfinish = () => ghost.remove();
+      resolve();
+    };
+    anim.onfinish = done;
+    anim.oncancel = done;
+  });
+}

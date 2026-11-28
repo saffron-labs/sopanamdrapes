@@ -4,6 +4,10 @@ import { HAS_DETAIL, HOUSE_EDITS, SAREES, WORLDS } from '../data/catalog';
 import { useShop } from '../context/ShopContext';
 import { inr } from '../lib/format';
 import { scrollToId } from '../lib/scroll';
+import { prepareCarry } from '../lib/carry';
+import { useInView } from '../lib/motion';
+import { useReelDrag } from '../lib/reelDrag';
+import { RevealHeading } from '../components/RevealHeading';
 import { SareeImg } from '../components/cards/SareeImg';
 import { Footer } from '../components/layout/Footer';
 import { HouseEditCard } from '../components/collection/HouseEditCard';
@@ -14,11 +18,16 @@ const CHIPS = [{ key: 'all', name: 'All Drapes' }, ...WORLDS];
 function SareePlate({ s }) {
   const { addSareeOnly } = useShop();
   const navigate = useNavigate();
-  const style = () => navigate(`/styling-room.html?style=${s.id}`);
+  const artRef = useRef(null);
+  const style = () => {
+    prepareCarry(artRef.current?.querySelector('img:not(.alt)'));
+    navigate(`/styling-room.html?style=${s.id}`);
+  };
 
   return (
     <article className="saree-plate">
       <div
+        ref={artRef}
         className="saree-plate-art"
         role="button"
         tabIndex={0}
@@ -58,6 +67,7 @@ function Collection() {
   const [world, setWorld] = useState('all');
   const [showAll, setShowAll] = useState(false);
   const [reelPaused, setReelPaused] = useState(false);
+  const reelRef = useReelDrag(world === 'all' && !showAll);
 
   const reel = world === 'all' && !showAll;
   const list = SAREES.filter((s) => world === 'all' || s.worlds.includes(world));
@@ -84,7 +94,7 @@ function Collection() {
           <div className="collection-header-spacer" aria-hidden="true"></div>
           <div className="collection-header-center">
             <p className="eyebrow">Our Collection</p>
-            <h2>The Saree Collection</h2>
+            <RevealHeading>The Saree Collection</RevealHeading>
             <p className="collection-sub">A curated selection of timeless classics and contemporary drapes.</p>
           </div>
           <div className="collection-header-right">
@@ -120,7 +130,7 @@ function Collection() {
         <div className={`collection-grid${reel ? ' is-reel' : ''}`} id="grid">
           {reel ? (
             <>
-              <div className={`saree-reel${reelPaused ? ' is-paused' : ''}`}>
+              <div ref={reelRef} className={`saree-reel${reelPaused ? ' is-paused' : ''}`}>
                 <div className="reel-track">
                   <div className="reel-set">
                     {SAREES.map((s) => (
@@ -230,6 +240,7 @@ function useHeroReady() {
 
 export function HomePage() {
   const [heroImg, heroReady] = useHeroReady();
+  const [stairsRef, stairsIn] = useInView();
   return (
     <>
       <section className={`banner sd-hero-motion${heroReady ? ' is-ready' : ''}`} id="top" aria-roledescription="carousel" aria-label="Featured collections">
@@ -280,9 +291,9 @@ export function HomePage() {
                 <div className="house-edit-rule" aria-hidden="true"></div>
               </div>
             </div>
-            <div className="house-edit-grid" id="worldGrid">
-              {HOUSE_EDITS.map((edit) => (
-                <HouseEditCard key={edit.key} edit={edit} home />
+            <div ref={stairsRef} className={`house-edit-grid sd-stairs${stairsIn ? ' is-in' : ''}`} id="worldGrid">
+              {HOUSE_EDITS.map((edit, i) => (
+                <HouseEditCard key={edit.key} edit={edit} home index={i} />
               ))}
             </div>
           </div>
