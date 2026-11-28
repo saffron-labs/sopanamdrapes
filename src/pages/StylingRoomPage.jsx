@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { BRIDAL_FULL, OPTS, ORN, SAREES, SHOTS, SLOT_LABEL, saree } from '../data/catalog';
@@ -6,6 +6,7 @@ import { setPageContext } from '../context/shopperContext';
 import { useShop } from '../context/ShopContext';
 import { inr } from '../lib/format';
 import { lookSaving, lookTotals } from '../lib/looks';
+import { flyImage, useCountUp } from '../lib/motion';
 import { prefersReducedMotion } from '../lib/scroll';
 import { SareeImg } from '../components/cards/SareeImg';
 import { SAKHI_VERSION, sakhiUrl } from '../components/sakhi/sakhiUrl';
@@ -150,6 +151,13 @@ export function StylingRoomPage() {
   const s = saree(cur) || SAREES[0];
   const t = lookTotals(s, sel);
   const saving = lookSaving(s, t);
+  const [shownTotal, totalTick] = useCountUp(t.total);
+
+  useLayoutEffect(() => {
+    const fly = pendingFly.current;
+    pendingFly.current = null;
+    if (fly) flyImage(fly.src, fly.rect, document.querySelector(`#lookList li[data-orn="${fly.id}"] img`));
+  }, [sel]);
   const tabDef = TABS.find(([k]) => k === slotGroup) || TABS[0];
   const slotOf = (id) => Object.keys(sel).find((k) => sel[k] === id);
 
@@ -172,7 +180,14 @@ export function StylingRoomPage() {
     setView('model');
   }
 
-  function toggleOrn(slot, id) {
+  /** An ornament just added from the strip: flies into "Your look" once it renders. */
+  const pendingFly = useRef(null);
+
+  function toggleOrn(slot, id, e) {
+    if (sel[slot] !== id && e) {
+      const img = e.currentTarget.querySelector('.so-img img');
+      if (img) pendingFly.current = { id, src: img.currentSrc || img.src, rect: img.getBoundingClientRect() };
+    }
     setLook((l) => {
       const next = { ...l.sel };
       if (next[slot] === id) delete next[slot];
@@ -403,7 +418,7 @@ export function StylingRoomPage() {
                   </span>
                 </li>
                 {t.ids.map((id) => (
-                  <li key={id}>
+                  <li key={id} data-orn={id}>
                     <img src={`img/orn/${id}-s.jpg`} alt="" />
                     <span>
                       <b>{ORN[id].name}</b>
@@ -454,7 +469,7 @@ export function StylingRoomPage() {
                     {n} {t.ids.length ? 'pieces' : 'piece'}, chosen by you
                   </p>
                   <div className={`sb-grid${t.ids.length > 4 ? ' many' : ''}`}>
-                    <figure className="sb-saree">
+                    <figure className="sb-saree" style={{ '--i': 0 }}>
                       <SareeImg id={s.id} />
                       <figcaption>
                         <b>{s.name}</b>
@@ -463,8 +478,8 @@ export function StylingRoomPage() {
                       </figcaption>
                     </figure>
                     <div className="sb-orns">
-                      {t.ids.map((id) => (
-                        <figure key={id}>
+                      {t.ids.map((id, i) => (
+                        <figure key={id} style={{ '--i': i + 1 }}>
                           <img src={`img/orn/${id}-s.jpg`} alt="" />
                           <button type="button" aria-label={`Remove ${ORN[id].name}`} onClick={() => clearSlot(slotOf(id))}>
                             ×
@@ -480,7 +495,7 @@ export function StylingRoomPage() {
                   </div>
                   <div className="sb-foot">
                     <span>{saving ? `You save ${inr(saving)}` : 'Two or more ornaments take 10% off'}</span>
-                    <b>{inr(t.total)}</b>
+                    <b>{inr(shownTotal)}</b>
                     <button className="btn" type="button" onClick={add}>
                       Add look to bag
                     </button>
@@ -600,7 +615,7 @@ export function StylingRoomPage() {
                           type="button"
                           aria-pressed={on}
                           aria-label={`${on ? 'Remove' : 'Add'} ${o.name}, ${inr(o.eff)}`}
-                          onClick={() => toggleOrn(slot, id)}
+                          onClick={(e) => toggleOrn(slot, id, e)}
                         >
                           <span className="so-img">
                             <img src={`img/orn/${id}-s.jpg`} alt="" width="240" height="160" loading="lazy" />
@@ -634,9 +649,15 @@ export function StylingRoomPage() {
               <div className="st-row">
                 <span>
                   {n} {n === 1 ? 'piece' : 'pieces'}
-                  {saving > 0 && <small>You save {inr(saving)}</small>}
+                  {saving > 0 && (
+                    <small key={t.save > 0 ? 'look' : 'item'} className={t.save > 0 ? 'sd-shine' : undefined}>
+                      You save {inr(saving)}
+                    </small>
+                  )}
                 </span>
-                <b>{inr(t.total)}</b>
+                <b key={totalTick} className={totalTick ? 'sd-tick' : undefined}>
+                  {inr(shownTotal)}
+                </b>
               </div>
               <button className="btn room-add" type="button" onClick={add}>
                 Add look to bag
@@ -650,7 +671,7 @@ export function StylingRoomPage() {
         <div className="mobile-builder-bar" id="mobileBuilderBar" hidden={!mbarVisible}>
           <div className="mbar-info">
             <span className="mbar-name">{s.name}</span>
-            <span className="mbar-total">{inr(t.total)}</span>
+            <span className="mbar-total">{inr(shownTotal)}</span>
           </div>
           <button className="btn small" type="button" onClick={add}>
             Add Look

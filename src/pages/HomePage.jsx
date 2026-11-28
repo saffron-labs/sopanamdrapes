@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { HAS_DETAIL, HOUSE_EDITS, SAREES, WORLDS } from '../data/catalog';
 import { useShop } from '../context/ShopContext';
@@ -205,15 +205,40 @@ function Heritage() {
   );
 }
 
+/** The hero animation starts once its photo has loaded (or after 1.5s at most). */
+function useHeroReady() {
+  const ref = useRef(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const img = ref.current;
+    if (!img || img.complete) {
+      setReady(true);
+      return;
+    }
+    const go = () => setReady(true);
+    img.addEventListener('load', go);
+    img.addEventListener('error', go);
+    const t = setTimeout(go, 1500);
+    return () => {
+      img.removeEventListener('load', go);
+      img.removeEventListener('error', go);
+      clearTimeout(t);
+    };
+  }, []);
+  return [ref, ready];
+}
+
 export function HomePage() {
+  const [heroImg, heroReady] = useHeroReady();
   return (
     <>
-      <section className="banner" id="top" aria-roledescription="carousel" aria-label="Featured collections">
+      <section className={`banner sd-hero-motion${heroReady ? ' is-ready' : ''}`} id="top" aria-roledescription="carousel" aria-label="Featured collections">
         <div className="slides" id="slides">
           <article className="slide on-dark left is-active">
             <picture>
               <source media="(max-width:860px)" srcSet="img/hero-window-phone.jpg" />
               <img
+                ref={heroImg}
                 src="img/hero-window-2048.jpg"
                 srcSet="img/hero-window-1280.jpg 1440w, img/hero-window-2048.jpg 2048w"
                 sizes="100vw"
@@ -223,6 +248,12 @@ export function HomePage() {
                 alt="A woman in a plum silk saree with a gold zari border looks out of a tall window in a sage-green drawing room"
               />
             </picture>
+            {/* Seven pleats rise like temple steps to reveal the photo (motion.css). */}
+            <div className="sd-pleats" aria-hidden="true">
+              {Array.from({ length: 7 }, (_, i) => (
+                <i key={i} style={{ '--i': i }} />
+              ))}
+            </div>
             <div className="banner-copy">
               <p className="eyebrow">Sopanam Drapes</p>
               <h1 className="hl">Drape your dream.</h1>

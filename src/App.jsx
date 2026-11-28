@@ -4,6 +4,7 @@ import { COLLECTION_PAGES } from './data/pages';
 import { setContextPage, startContextTracking } from './context/shopperContext';
 import { pageName } from './lib/pageName';
 import { Header } from './components/layout/Header';
+import { PageCurtain } from './components/layout/PageCurtain';
 import { Overlays } from './components/overlays/Overlays';
 import { SakhiLauncher } from './components/sakhi/SakhiLauncher';
 import { CollectionPage } from './pages/CollectionPage';
@@ -68,6 +69,7 @@ export default function App() {
       </Routes>
       <Overlays />
       <SakhiLauncher />
+      <PageCurtain />
     </div>
   );
 }
