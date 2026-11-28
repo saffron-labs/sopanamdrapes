@@ -10,6 +10,8 @@ import { SareeCard } from '../components/cards/SareeCard';
 import { SareeImg } from '../components/cards/SareeImg';
 import { CatalogShell, FilterCheck, FilterGroup, LotusArt, PriceRange } from '../components/collection/CatalogShell';
 import { sortList } from '../lib/sort';
+import { useFlip } from '../lib/flip';
+import { RevealHeading } from '../components/RevealHeading';
 import { HouseEditCard } from '../components/collection/HouseEditCard';
 import { CelebrationsIntro, FestiveIntro } from '../components/collection/Intros';
 import { Footer } from '../components/layout/Footer';
@@ -99,6 +101,8 @@ export function CollectionPage({ page }) {
     FEATURED_ORDER
   );
 
+  const gridRef = useFlip([list.map((s) => s.id).join(), view]);
+
   const filterControls = (
     <>
       <FilterGroup title="Occasion">
@@ -162,6 +166,7 @@ export function CollectionPage({ page }) {
       {page.intro === 'celebrations' && <CelebrationsIntro crumb={page.crumb} />}
 
       <CatalogShell
+        gridRef={gridRef}
         crumb={page.intro ? null : page.crumb}
         filterLabel="Filter collection"
         title={page.title}
@@ -191,7 +196,7 @@ export function CollectionPage({ page }) {
       <div className="wrap">
         <section id="picksWrap">
           <div className="head">
-            <h2>Jewellery in this set</h2>
+            <RevealHeading>Jewellery in this set</RevealHeading>
             <p>
               <Link className="editorial-link" to="/ornaments.html">
                 See all ornaments <span aria-hidden="true">→</span>
@@ -206,7 +211,7 @@ export function CollectionPage({ page }) {
         </section>
         <section>
           <div className="head">
-            <h2>Other chapters</h2>
+            <RevealHeading>Other chapters</RevealHeading>
           </div>
           <div className="edits" id="edits">
             {edits.map((edit) => (

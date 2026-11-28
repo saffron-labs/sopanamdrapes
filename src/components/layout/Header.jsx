@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { NAV } from '../../data/pages';
 import { useShop } from '../../context/ShopContext';
@@ -17,6 +17,14 @@ export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { pathname } = useLocation();
+
+  // Something added: the bag bounces and its count pops.
+  const lastCount = useRef(bag.length);
+  const [bump, setBump] = useState(0);
+  useEffect(() => {
+    if (bag.length > lastCount.current) setBump((b) => b + 1);
+    lastCount.current = bag.length;
+  }, [bag.length]);
 
   useEffect(() => setMenuOpen(false), [pathname]);
 
@@ -62,9 +70,9 @@ export function Header() {
           <button className="ibtn" type="button" aria-label="Switch light or dark" onClick={toggleTheme}>
             <ThemeIcon />
           </button>
-          <button className="ibtn" type="button" aria-label="Open bag" onClick={() => setOverlay('bag')}>
+          <button key={`bag${bump}`} className={`ibtn${bump ? ' sd-bounce' : ''}`} type="button" aria-label="Open bag" onClick={() => setOverlay('bag')}>
             <BagIcon />
-            <span className="badge" aria-live="polite" hidden={!bag.length}>
+            <span className={`badge${bump ? ' sd-pop' : ''}`} aria-live="polite" hidden={!bag.length}>
               {bag.length}
             </span>
           </button>

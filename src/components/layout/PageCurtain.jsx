@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import { carryJustStarted } from '../../lib/carry';
 
 /**
  * Moving to another page: a maroon panel with the gold S lifts off the new page.
@@ -14,6 +15,7 @@ export function PageCurtain() {
   useEffect(() => {
     if (pathname === first.current) return;
     first.current = pathname;
+    if (carryJustStarted()) return; // the carried photo is the transition
     setPlay((n) => n + 1);
   }, [pathname]);
 

@@ -179,3 +179,151 @@
     visibility: hidden;
   }
 }
+
+/* ---------- House Edit: a zari-gold edge traces each carved card on hover ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) {
+    .house-popout-card:hover {
+      /* drop-shadow follows the arch and the model's silhouette, so the gold hugs the carving */
+      filter: drop-shadow(0 0 1px var(--zari-light)) drop-shadow(0 0 1px var(--zari)) drop-shadow(0 0 1px var(--zari)) drop-shadow(0 0 12px rgba(223, 183, 92, 0.55)) drop-shadow(0 24px 44px rgba(45, 24, 18, 0.24));
+    }
+  }
+
+  /* Staircase entry: the seven cards rise in turn, each a step higher. */
+  #worldGrid.sd-stairs .house-popout-art {
+    opacity: 0;
+    transform: translateY(46px);
+  }
+
+  #worldGrid.sd-stairs.is-in .house-popout-art {
+    animation: sd-step-up 0.95s var(--sd-ease-silk) both;
+    animation-delay: calc(var(--i) * 0.085s);
+  }
+
+  @keyframes sd-step-up {
+    from { opacity: 0; transform: translateY(calc(46px + var(--i) * 6px)); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+/* ---------- Cards: the weave close-up fades in with a slow zoom ---------- */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .card .art img.alt,
+  .saree-plate-art img.alt {
+    transform: scale(1.06);
+    transition: opacity 0.5s ease, transform 1.4s var(--sd-ease-silk);
+  }
+
+  .card .art:hover img.alt,
+  .saree-plate-art:hover img.alt {
+    transform: scale(1);
+  }
+}
+
+/* ---------- Saree reel: grab and fling ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .saree-reel {
+    cursor: grab;
+    touch-action: pan-y;
+  }
+
+  .saree-reel.is-dragging {
+    cursor: grabbing;
+  }
+
+  .saree-reel.is-dragging * {
+    user-select: none;
+  }
+
+  .saree-reel img {
+    -webkit-user-drag: none;
+  }
+}
+
+/* ---------- Headings: words rise one after another ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .sd-words .sd-word {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(0.5em);
+  }
+
+  .sd-words.is-in .sd-word {
+    animation: sd-word-in 0.8s var(--sd-ease-silk) both;
+    animation-delay: calc(var(--i) * 0.07s);
+  }
+
+  @keyframes sd-word-in {
+    to { opacity: 1; transform: none; }
+  }
+
+  /* A gold rule draws in under the centred collection heading. */
+  .collection-header-center h2.sd-words {
+    position: relative;
+  }
+
+  .collection-header-center h2.sd-words::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -10px;
+    width: 56px;
+    height: 1px;
+    margin-left: -28px;
+    background: var(--zari);
+    transform: scaleX(0);
+  }
+
+  .collection-header-center h2.sd-words.is-in::after {
+    animation: sd-rule 0.9s var(--sd-ease-silk) 0.35s both;
+  }
+
+  @keyframes sd-rule {
+    to { transform: scaleX(1); }
+  }
+}
+
+/* ---------- Bag: a small bounce and the count pops when something is added ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .sd-bounce svg {
+    animation: sd-bounce 0.6s var(--sd-ease-silk);
+  }
+
+  @keyframes sd-bounce {
+    25% { transform: translateY(-5px) rotate(-6deg); }
+    55% { transform: translateY(1px) rotate(3deg); }
+  }
+
+  .sd-pop {
+    animation: sd-pop 0.5s var(--sd-ease-silk);
+  }
+
+  @keyframes sd-pop {
+    from { transform: scale(0.4); }
+    60% { transform: scale(1.25); }
+  }
+}
+
+/* ---------- Ask Sakhi: breathes twice with a soft gold glow when she offers help ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .sk-launch.sd-breathe {
+    animation: sd-breathe 1.6s ease-in-out 2;
+  }
+
+  @keyframes sd-breathe {
+    50% { transform: scale(1.04); box-shadow: 0 10px 30px rgba(34, 19, 22, 0.25), 0 0 0 6px var(--zari-glow); }
+  }
+}
+
+/* ---------- The saree photo carried into the Styling Room ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .sd-carry {
+    border-radius: 2px;
+    box-shadow: 0 30px 60px rgba(34, 19, 22, 0.3);
+  }
+
+  .sd-carrying .studio-stage .studio-photo img {
+    visibility: hidden;
+    animation: none;
+  }
+}

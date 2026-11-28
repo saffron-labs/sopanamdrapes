@@ -125,7 +125,7 @@ export function SakhiLauncher() {
     <>
       <button
         ref={buttonRef}
-        className="sk-launch"
+        className={`sk-launch${tease ? ' sd-breathe' : ''}`}
         type="button"
         aria-haspopup="dialog"
         aria-label="Ask Sakhi, your personal stylist"
