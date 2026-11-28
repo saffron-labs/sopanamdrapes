@@ -1,0 +1,181 @@
+/*
+ * Motion: "pleats are steps". Things rise in tiers, gold lines draw in, and
+ * easing settles like fabric. Every animation sits inside no-preference, so
+ * visitors who ask for reduced motion get the site exactly as before.
+ */
+:root {
+  --sd-ease-silk: cubic-bezier(0.22, 0.7, 0.12, 1);
+  --sd-ease-pleat: cubic-bezier(0.7, 0, 0.18, 1);
+}
+
+/* ---------- Page curtain: a maroon panel with the gold S lifts off each new page ---------- */
+.sd-curtain {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sd-curtain {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+    background: #5e1621;
+    animation: sd-curtain-lift 0.62s var(--sd-ease-pleat) 0.06s both;
+  }
+
+  /* gold zari edge on the rising hem */
+  .sd-curtain::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--zari-light) 20%, var(--zari) 50%, var(--zari-light) 80%, transparent);
+  }
+
+  .sd-curtain span {
+    font-family: var(--display, 'Cormorant Garamond', serif);
+    font-size: clamp(54px, 7vw, 88px);
+    line-height: 1;
+    color: var(--zari-light);
+    animation: sd-curtain-mark 0.62s var(--sd-ease-silk) both;
+  }
+
+  @keyframes sd-curtain-lift {
+    from { transform: translateY(0); }
+    to { transform: translateY(-101%); }
+  }
+
+  @keyframes sd-curtain-mark {
+    0% { opacity: 0; transform: translateY(14px); }
+    30% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-24px); }
+  }
+}
+
+/* ---------- Home hero: seven pleats rise like steps, then the words follow ---------- */
+.sd-pleats {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sd-pleats {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    pointer-events: none;
+  }
+
+  .sd-pleats i {
+    flex: 1;
+    background: #1c1412;
+    border-bottom: 1px solid var(--zari);
+    animation: sd-pleat-rise 1s var(--sd-ease-pleat) both;
+    animation-delay: calc(0.15s + var(--i) * 0.075s);
+  }
+
+  /* Hold everything until the photo has loaded, so the pleats never reveal an empty frame. */
+  .sd-hero-motion:not(.is-ready) .sd-pleats i,
+  .sd-hero-motion:not(.is-ready) .slide picture img,
+  .sd-hero-motion:not(.is-ready) .banner-copy > * {
+    animation-play-state: paused;
+  }
+
+  @keyframes sd-pleat-rise {
+    to { transform: translateY(-101%); }
+  }
+
+  .sd-hero-motion .slide picture img {
+    animation: sd-hero-settle 2.2s var(--sd-ease-silk) both;
+  }
+
+  @keyframes sd-hero-settle {
+    from { transform: scale(1.07); }
+  }
+
+  .sd-hero-motion .banner-copy {
+    z-index: 2;
+  }
+
+  .sd-hero-motion .banner-copy > * {
+    animation: sd-rise 0.9s var(--sd-ease-silk) both;
+  }
+
+  .sd-hero-motion .banner-copy > :nth-child(1) { animation-delay: 0.75s; }
+  .sd-hero-motion .banner-copy > :nth-child(2) { animation-delay: 0.88s; }
+  .sd-hero-motion .banner-copy > :nth-child(3) { animation-delay: 1.02s; }
+}
+
+/* ---------- Shared ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes sd-rise {
+    from { opacity: 0; transform: translateY(18px); }
+  }
+}
+
+/* ---------- Styling Room ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* Changing saree or view: the new photo unrolls from the left like a drape. */
+  .studio-stage .studio-photo img {
+    animation: sd-drape-wipe 0.75s var(--sd-ease-pleat) both;
+  }
+
+  @keyframes sd-drape-wipe {
+    from { clip-path: inset(0 100% 0 0); filter: brightness(1.08); }
+    to { clip-path: inset(0 0 0 0); }
+  }
+
+  /* Each piece of the look steps in. */
+  .studio-look li {
+    animation: sd-rise 0.5s var(--sd-ease-silk) both;
+  }
+
+  /* "Your look" board: saree first, then each ornament a step higher. */
+  .sb-saree,
+  .sb-orns figure {
+    animation: sd-rise 0.6s var(--sd-ease-silk) both;
+    animation-delay: calc(var(--i, 0) * 0.08s);
+  }
+
+  /* The 10% look saving arrives with a sweep of zari gold. */
+  .sd-shine {
+    background: linear-gradient(100deg, currentColor 40%, var(--zari-light) 50%, currentColor 60%) 0 0 / 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: sd-shine 1.4s ease 0.15s both;
+  }
+
+  @keyframes sd-shine {
+    from { background-position: 100% 0; }
+    to { background-position: 0 0; }
+  }
+
+  /* The total settles with a soft pulse when it changes. */
+  .sd-tick {
+    animation: sd-tick 0.45s var(--sd-ease-silk);
+  }
+
+  @keyframes sd-tick {
+    40% { color: var(--zari-dark); }
+  }
+
+  /* The ornament flying into the look. */
+  .sd-fly {
+    position: fixed;
+    z-index: 950;
+    margin: 0;
+    pointer-events: none;
+    object-fit: cover;
+    border-radius: 4px;
+    box-shadow: 0 14px 34px rgba(34, 19, 22, 0.28), 0 0 0 1px var(--zari);
+  }
+
+  .sd-landing {
+    visibility: hidden;
+  }
+}
