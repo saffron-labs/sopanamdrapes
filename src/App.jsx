@@ -24,7 +24,7 @@ const TITLES = {
 
 /** Per-page body class and title, scroll position, and Sakhi's page context. */
 function usePageEffects() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, key } = useLocation();
   const page = pageName(pathname);
 
   useEffect(() => {
@@ -44,7 +44,8 @@ function usePageEffects() {
     }
     const raf = requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' }));
     return () => cancelAnimationFrame(raf);
-  }, [pathname, hash]);
+    // key: clicking the same #link again is a new navigation and scrolls again
+  }, [pathname, hash, key]);
 
   useEffect(() => startContextTracking(), []);
 }

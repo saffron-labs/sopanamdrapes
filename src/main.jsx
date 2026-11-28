@@ -11,6 +11,15 @@ import './styles/home.css';
  */
 const basename = new URL(import.meta.url).pathname.replace(/\/(assets|src)\/[^/]*$/, '');
 
+/**
+ * Photos, Sakhi's page and other files use relative paths (img/…, stylist.html).
+ * Pin them to the site's folder so they still resolve when the address has no
+ * trailing slash (saffronlabs.in/sopanamdrapes) or comes from a client-side route.
+ */
+const base = document.createElement('base');
+base.href = `${location.origin}${basename}/`;
+document.head.prepend(base);
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter basename={basename}>

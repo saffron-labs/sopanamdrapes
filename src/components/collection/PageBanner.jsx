@@ -146,11 +146,7 @@ export function PageBanner({ pageKey }) {
               <div className="cta">
                 {b.cta.map(([to, label, ghost], i) => {
                   const cls = ghost ? 'btn ghost' : 'btn';
-                  return to.startsWith('#') ? (
-                    <a key={i} className={cls} href={to}>
-                      {label}
-                    </a>
-                  ) : (
+                  return (
                     <Link key={i} className={cls} to={to}>
                       {label}
                     </Link>

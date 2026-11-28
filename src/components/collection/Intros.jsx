@@ -35,9 +35,9 @@ export function FestiveIntro({ crumb }) {
                 <br />
                 tradition for generations.
               </p>
-              <a className="btn" href="#collection">
+              <Link className="btn" to="#collection">
                 Shop All Festive <span aria-hidden="true">→</span>
-              </a>
+              </Link>
             </div>
             <div className="festive-mosaic">
               {FESTIVE_TILES.map(([id, alt, title, sub]) => (
@@ -97,10 +97,6 @@ const MOODBOARD = [
   ['/bridal.html', 'Explore Temple Lamp', 'img/celeb-mood-4.jpg', 'Brass Nilavilakku Temple Lamp with flowers'],
 ];
 
-/** A same-page anchor stays an <a>; everything else is a router link. */
-function SmartLink({ to, ...rest }) {
-  return to.startsWith('#') ? <a href={to} {...rest} /> : <Link to={to} {...rest} />;
-}
 
 /** Celebrations page: shop by celebration and the festive moodboard, above the catalogue. */
 export function CelebrationsIntro({ crumb }) {
@@ -114,7 +110,7 @@ export function CelebrationsIntro({ crumb }) {
           </div>
           <div className="celeb-row">
             {CELEB_CARDS.map(([to, img, alt, title, sub]) => (
-              <SmartLink key={title} className="celeb-card" to={to}>
+              <Link key={title} className="celeb-card" to={to}>
                 <img src={img} alt={alt} width="800" height="620" loading="lazy" />
                 <div className="celeb-card-meta">
                   <div>
@@ -125,7 +121,7 @@ export function CelebrationsIntro({ crumb }) {
                     →
                   </span>
                 </div>
-              </SmartLink>
+              </Link>
             ))}
           </div>
         </div>
