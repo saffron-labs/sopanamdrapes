@@ -1,0 +1,252 @@
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ORN, SAREES, SHOTS, SLOT_LABEL, WORLDS, saree as findSaree } from '../data/catalog';
+import { useShop } from '../context/ShopContext';
+import { setPageContext } from '../context/shopperContext';
+import { inr } from '../lib/format';
+import { prepareCarry } from '../lib/carry';
+import { OrnImg, SareeImg } from '../components/cards/SareeImg';
+import { WishButton } from '../components/cards/WishButton';
+import { TrustStrip } from '../components/TrustStrip';
+import { Footer } from '../components/layout/Footer';
+import { NotFoundPage } from './NotFoundPage';
+
+/** One line on the weave, by the catalogue's weave key. */
+const WEAVE_NOTE = {
+  zari: 'A rich zari border and pallu, with fine buttas scattered across the body.',
+  temple: 'Classic temple border and a heavy contrast pallu, woven to hold its shape all day.',
+  floral: 'Soft printed florals on a fluid drape that falls easily and stays light.',
+  sequin: 'Delicate shimmer that catches evening light without feeling heavy.',
+  thin: 'A clean, narrow border that keeps the look easy and quietly elegant.',
+  kasavu: 'The traditional gold kasavu border on soft ivory, made for festive mornings.',
+};
+
+const CARE = (fabric) =>
+  /silk|organza|georgette|chiffon/i.test(fabric)
+    ? 'Dry clean only. Store folded in muslin, away from direct sunlight, and refold every few months.'
+    : 'Gentle hand wash in cold water, or dry clean. Dry in shade and iron on low heat.';
+
+/** Main photo first, then the close-up, pallu, back and weave shots. */
+const VIEWS = [[null, 'Full drape'], ...SHOTS];
+
+function Gallery({ s }) {
+  const [view, setView] = useState(0);
+  const [shot, label] = VIEWS[view];
+
+  return (
+    <div className="pdp-gallery">
+      <div className="pdp-thumbs" role="tablist" aria-label="Photos of this saree">
+        {VIEWS.map(([key, name], i) => (
+          <button
+            key={name}
+            type="button"
+            role="tab"
+            aria-selected={i === view}
+            className="pdp-thumb"
+            onClick={() => setView(i)}
+          >
+            <SareeImg id={s.id} shot={key} alt={`${name} view`} />
+          </button>
+        ))}
+      </div>
+      <figure className="pdp-stage">
+        <SareeImg key={label} id={s.id} shot={shot} alt={`${s.name} in ${s.tone}, ${label.toLowerCase()} view`} className="pdp-stage-img" />
+        <WishButton id={s.id} name={s.name} />
+        <figcaption className="pdp-stage-cap">{label}</figcaption>
+      </figure>
+    </div>
+  );
+}
+
+function CompleteTheLook({ s }) {
+  const ids = Object.values(s.combo || {});
+  if (!ids.length) return null;
+  const pieces = ids.map((id) => ORN[id]).filter(Boolean);
+  const ornTotal = pieces.reduce((sum, o) => sum + o.eff, 0);
+  // Same rule as the Styling Room: two or more ornaments take 10% off the jewellery.
+  const save = pieces.length >= 2 ? Math.round(ornTotal * 0.1) : 0;
+  const total = s.eff + ornTotal - save;
+  const to = `/styling-room.html?style=${s.id}`;
+
+  return (
+    <section className="pdp-look" aria-labelledby="pdp-look-h">
+      <div className="pdp-look-head">
+        <p className="eyebrow">Complete the look</p>
+        <h2 id="pdp-look-h">Styled to match</h2>
+        <p className="pdp-look-sub">The ornaments our stylists pair with this saree.</p>
+      </div>
+      <ul className="pdp-look-row">
+        {pieces.map((o) => (
+          <li key={o.id} className="pdp-look-piece">
+            <OrnImg id={o.id} alt={o.name} loading="lazy" />
+            <span className="pdp-look-slot">{SLOT_LABEL[o.slot]}</span>
+            <strong>{o.name}</strong>
+            <span>{inr(o.eff)}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="pdp-look-foot">
+        <div className="pdp-look-total">
+          <span>Saree + {pieces.length} {pieces.length === 1 ? 'ornament' : 'ornaments'}</span>
+          <b>{inr(total)}</b>
+          {save > 0 && <em>You save {inr(save)} on the jewellery</em>}
+        </div>
+        <Link className="btn" to={to}>
+          Style it in the Styling Room <span aria-hidden="true">→</span>
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+function Related({ s }) {
+  const list = SAREES.filter((x) => x.id !== s.id && x.worlds.some((w) => s.worlds.includes(w))).slice(0, 4);
+  if (!list.length) return null;
+  return (
+    <section className="pdp-related" aria-labelledby="pdp-related-h">
+      <h2 id="pdp-related-h">You may also love</h2>
+      <div className="pdp-related-grid">
+        {list.map((x) => (
+          <Link key={x.id} className="pdp-related-card" to={`/saree.html?id=${x.id}`}>
+            <span className="pdp-related-art">
+              <SareeImg id={x.id} alt={`${x.name}, ${x.tone}`} />
+            </span>
+            <strong>{x.name}</strong>
+            <span className="pdp-related-meta">{x.tone}</span>
+            <span className="pdp-related-price">
+              <b>{inr(x.eff)}</b>
+              {x.disc > 0 && <s>{inr(x.mrp)}</s>}
+            </span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function ProductPage() {
+  const [params] = useSearchParams();
+  const s = findSaree(params.get('id') || '');
+  const { addSareeOnly } = useShop();
+
+  useEffect(() => {
+    if (!s) return;
+    document.title = `${s.name}, ${s.tone} · Sopanam Drapes`;
+    window.scrollTo(0, 0);
+    // After App's page effect, which runs later in the same commit and resets the context.
+    const t = setTimeout(() => setPageContext({ lead: s.id, set: s.combo }));
+    return () => clearTimeout(t);
+  }, [s]);
+
+  if (!s) return <NotFoundPage />;
+
+  const worlds = WORLDS.filter((w) => s.worlds.includes(w.key));
+  const lowStock = s.stock <= 15;
+
+  return (
+    <main id="mainContent" className="pdp" data-ctx={`saree:${s.id}`}>
+      <div className="wrap">
+        <div className="subpage-crumbs pdp-crumbs">
+          <Link to="/">Home</Link> / <Link to="/#collection">Sarees</Link> / <span>{s.name}</span>
+        </div>
+
+        <div className="pdp-main">
+          <Gallery s={s} />
+
+          <div className="pdp-info">
+            <p className="eyebrow">{s.fabric}</p>
+            <h1 className="pdp-title">{s.name}</h1>
+            <p className="pdp-tone">{s.tone}</p>
+
+            <div className="pdp-price">
+              <b>{inr(s.eff)}</b>
+              {s.disc > 0 && (
+                <>
+                  <s>{inr(s.mrp)}</s>
+                  <span className="pdp-off">{s.disc}% off</span>
+                </>
+              )}
+            </div>
+            <p className="pdp-tax">Inclusive of all taxes</p>
+
+            <p className="pdp-lede">{WEAVE_NOTE[s.weave] || 'A versatile drape, chosen in Fort Kochi and ready to wear.'}</p>
+
+            {lowStock && <p className="pdp-stock">Only {s.stock} left in stock</p>}
+
+            <div className="pdp-actions">
+              <button className="btn pdp-buy" type="button" onClick={() => addSareeOnly(s.id)}>
+                Add to bag
+              </button>
+              <Link
+                className="btn ghost pdp-style"
+                to={`/styling-room.html?style=${s.id}`}
+                onClick={() => prepareCarry(document.querySelector('.pdp-stage-img'))}
+              >
+                Style this saree <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+
+            <dl className="pdp-specs">
+              <div>
+                <dt>Fabric</dt>
+                <dd>{s.fabric}</dd>
+              </div>
+              <div>
+                <dt>Colour</dt>
+                <dd>{s.tone}</dd>
+              </div>
+              <div>
+                <dt>Blouse</dt>
+                <dd>{s.blouse}</dd>
+              </div>
+              {worlds.length > 0 && (
+                <div>
+                  <dt>Wear it for</dt>
+                  <dd>
+                    {worlds.map((w, i) => (
+                      <span key={w.key}>
+                        {i > 0 && ', '}
+                        {w.name}
+                      </span>
+                    ))}
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>Product code</dt>
+                <dd>{s.id}</dd>
+              </div>
+            </dl>
+
+            <details className="pdp-fold" open>
+              <summary>Care</summary>
+              <p>{CARE(s.fabric)}</p>
+            </details>
+            <details className="pdp-fold">
+              <summary>Delivery &amp; returns</summary>
+              <p>Insured delivery across India. Returns within 7 days for unworn pieces with tags intact. Cash on delivery available.</p>
+            </details>
+            <details className="pdp-fold">
+              <summary>Need help choosing?</summary>
+              <p>
+                Ask Sakhi, our stylist, from the button at the bottom of the page, or{' '}
+                <a href="https://wa.me/919847012345" target="_blank" rel="noopener noreferrer">
+                  message our Fort Kochi store on WhatsApp
+                </a>
+                .
+              </p>
+            </details>
+          </div>
+        </div>
+      </div>
+
+      <TrustStrip compact />
+
+      <div className="wrap">
+        <CompleteTheLook s={s} />
+        <Related s={s} />
+        <Footer />
+      </div>
+    </main>
+  );
+}

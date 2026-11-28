@@ -11,6 +11,7 @@ import { CollectionPage } from './pages/CollectionPage';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { OrnamentsPage } from './pages/OrnamentsPage';
+import { ProductPage } from './pages/ProductPage';
 import { StylingRoomPage } from './pages/StylingRoomPage';
 
 const BODY_CLASS = {
@@ -32,7 +33,8 @@ function usePageEffects() {
     const cls = (BODY_CLASS[page] || '').split(' ').filter(Boolean);
     document.body.classList.add(...cls);
     const collection = Object.values(COLLECTION_PAGES).find((p) => p.path === pathname);
-    document.title = TITLES[page] || (collection ? `${collection.crumb} · Sopanam Drapes` : 'Sopanam Drapes');
+    // The saree page names itself after the product (ProductPage).
+    if (page !== 'saree') document.title = TITLES[page] || (collection ? `${collection.crumb} · Sopanam Drapes` : 'Sopanam Drapes');
     setContextPage(page);
     return () => document.body.classList.remove(...cls);
   }, [page, pathname]);
@@ -65,6 +67,7 @@ export default function App() {
         ))}
         <Route path="/ornaments.html" element={<OrnamentsPage />} />
         <Route path="/styling-room.html" element={<StylingRoomPage />} />
+        <Route path="/saree.html" element={<ProductPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
       <Overlays />

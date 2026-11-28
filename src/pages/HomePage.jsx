@@ -12,6 +12,7 @@ import { SareeImg } from '../components/cards/SareeImg';
 import { Footer } from '../components/layout/Footer';
 import { HouseEditCard } from '../components/collection/HouseEditCard';
 import { RoomTeaser } from '../components/room/RoomTeaser';
+import { TrustStrip } from '../components/TrustStrip';
 
 const CHIPS = [{ key: 'all', name: 'All Drapes' }, ...WORLDS];
 
@@ -23,6 +24,7 @@ function SareePlate({ s }) {
     prepareCarry(artRef.current?.querySelector('img:not(.alt)'));
     navigate(`/styling-room.html?style=${s.id}`);
   };
+  const view = () => navigate(`/saree.html?id=${s.id}`);
 
   return (
     <article className="saree-plate">
@@ -31,12 +33,12 @@ function SareePlate({ s }) {
         className="saree-plate-art"
         role="button"
         tabIndex={0}
-        aria-label={`Style ${s.name} in the Styling Room`}
-        onClick={(e) => !e.target.closest('button') && style()}
+        aria-label={`View ${s.name}`}
+        onClick={(e) => !e.target.closest('button') && view()}
         onKeyDown={(e) => {
           if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
             e.preventDefault();
-            style();
+            view();
           }
         }}
       >
@@ -52,7 +54,9 @@ function SareePlate({ s }) {
         </div>
       </div>
       <div className="saree-plate-info">
-        <h3 className="plate-title">{s.name}</h3>
+        <h3 className="plate-title">
+          <Link to={`/saree.html?id=${s.id}`}>{s.name}</Link>
+        </h3>
         <div className="plate-tone">{s.tone}</div>
         <div className="plate-price">
           <b>{inr(s.eff)}</b>
@@ -282,6 +286,7 @@ export function HomePage() {
       </section>
 
       <main id="mainContent">
+        <TrustStrip />
         <section id="worlds" className="band-section worlds-section">
           <img className="margin-botanical margin-botanical-right" src="img/bg-botanical-branch.png" alt="" aria-hidden="true" width="896" height="1200" loading="lazy" />
           <div className="wrap">

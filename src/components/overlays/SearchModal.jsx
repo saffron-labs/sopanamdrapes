@@ -100,7 +100,9 @@ export function SearchModal() {
                     {s.disc ? <span className="flag">{s.disc}% off</span> : s.stock <= 14 ? <span className="flag">{s.stock} left</span> : null}
                   </div>
                   <div>
-                    <h3>{s.name}</h3>
+                    <h3>
+                      <Link to={`/saree.html?id=${s.id}`}>{s.name}</Link>
+                    </h3>
                     <div className="meta">
                       {s.tone} · {s.fabric}
                     </div>

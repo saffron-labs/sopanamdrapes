@@ -5,6 +5,7 @@ import App from './App';
 import { ShopProvider } from './context/ShopContext';
 import './styles/home.css';
 import './styles/motion.css';
+import './styles/product.css';
 
 /**
  * Where the site lives: '/sopanamdrapes' on GitHub Pages, '' on Vercel or locally.
