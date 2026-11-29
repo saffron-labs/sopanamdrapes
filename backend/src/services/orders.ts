@@ -136,7 +136,7 @@ export async function quote(db: Db, input: { looks: LookInput[]; paymentMethod: 
 // ───────────────────────── Create order ─────────────────────────
 
 export type CreateOrderInput = {
-  customer: { id: string; phone: string; email: string | null };
+  customer: { id: string; phone: string | null; email: string | null };
   looks: LookInput[];
   paymentMethod: 'online' | 'cod';
   addressId: string;
@@ -202,7 +202,7 @@ export async function createOrder(db: Db, input: CreateOrderInput): Promise<Chec
         mrpTotalPaise: cart.mrpTotalPaise, subtotalPaise: cart.subtotalPaise, bundleDiscountPaise: cart.bundleDiscountPaise,
         promoCode: cart.promoCode, promoDiscountPaise: cart.promoDiscountPaise,
         shippingPaise: cart.shippingPaise, codFeePaise: cart.codFeePaise, totalPaise: cart.totalPaise,
-        address: snapshot, contactPhone: input.customer.phone, contactEmail: input.customer.email,
+        address: snapshot, contactPhone: input.customer.phone ?? addr.phone, contactEmail: input.customer.email,
         reservedUntil: online ? new Date(Date.now() + settings.reservationMinutes * 60_000) : null,
         idempotencyKey: input.idempotencyKey ?? null,
         customerNote: (input.note ?? '').slice(0, 500),

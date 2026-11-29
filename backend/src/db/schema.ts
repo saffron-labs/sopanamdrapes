@@ -96,7 +96,8 @@ export const defaultLooks = pgTable('default_looks', {
 
 export const customers = pgTable('customers', {
   id: uuid('id').primaryKey().defaultRandom(),
-  phone: text('phone').notNull().unique(), // E.164, +91XXXXXXXXXX
+  phone: text('phone').unique(), // E.164, +91XXXXXXXXXX. Null for customers who signed in with Google and have not added a number yet
+  googleSub: text('google_sub').unique(), // Google's stable account id. Links by this, never by email, because a profile email is not verified
   name: text('name').notNull().default(''),
   email: text('email'),
   dob: date('dob'),
@@ -104,7 +105,10 @@ export const customers = pgTable('customers', {
   marketingOptIn: boolean('marketing_opt_in').notNull().default(false),
   createdAt: createdAt(),
   lastLoginAt: ts('last_login_at'),
-}, (t) => [check('customers_phone_format', sql`${t.phone} ~ '^\\+91[6-9][0-9]{9}$'`)]);
+}, (t) => [
+  check('customers_phone_format', sql`${t.phone} IS NULL OR ${t.phone} ~ '^\\+91[6-9][0-9]{9}$'`),
+  check('customers_has_identity', sql`${t.phone} IS NOT NULL OR ${t.googleSub} IS NOT NULL`),
+]);
 
 export const addresses = pgTable('addresses', {
   id: uuid('id').primaryKey().defaultRandom(),

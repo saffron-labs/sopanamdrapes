@@ -19,7 +19,7 @@ export default async function Customers({ searchParams }: { searchParams: SP }) 
       <div className="card tablewrap">
         {rows.length === 0 ? <Empty>No customers found.</Empty> : (
           <table><thead><tr><th>Customer</th><th>Joined</th><th className="r">Orders</th><th className="r">Spent</th><th>Status</th></tr></thead>
-            <tbody>{rows.map(({ c, orders, spent }) => <tr key={c.id}><td><Link href={`/admin/customers/${c.id}`}>{c.name || c.phone}</Link><div className="sub">{c.phone}{c.email ? ` · ${c.email}` : ''}</div></td><td>{when(c.createdAt)}</td><td className="r">{orders}</td><td className="r">{inr(spent)}</td><td><Badge v={c.status} /></td></tr>)}</tbody></table>)}
+            <tbody>{rows.map(({ c, orders, spent }) => <tr key={c.id}><td><Link href={`/admin/customers/${c.id}`}>{c.name || c.phone || c.email}</Link><div className="sub">{[c.phone, c.email].filter(Boolean).join(' · ')}</div></td><td>{when(c.createdAt)}</td><td className="r">{orders}</td><td className="r">{inr(spent)}</td><td><Badge v={c.status} /></td></tr>)}</tbody></table>)}
         <Pager base={`/admin/customers${queryString({ q })}`} page={page} pages={rows.length === 25 ? page + 1 : page} />
       </div>
     </>
