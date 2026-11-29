@@ -3,6 +3,8 @@ import { ORN, saree } from '../../data/catalog';
 import { useShop } from '../../context/ShopContext';
 import { inr } from '../../lib/format';
 import { CloseIcon } from '../icons';
+import { googleEnabled } from '../../lib/googleAuth';
+import { GoogleSignIn } from './GoogleSignIn';
 
 function OrderLine({ item }) {
   if (item.kind === 'orn') {
@@ -32,9 +34,9 @@ function OrderLine({ item }) {
 }
 
 export function AccountModal() {
-  const { overlay, closeOverlay, lead, orders } = useShop();
+  const { overlay, closeOverlay, lead, orders, account, signInWithGoogle, signOut } = useShop();
   const open = overlay === 'account';
-  const name = lead?.name || 'Guest';
+  const name = account?.name || lead?.name || 'Guest';
   const initials = name
     .split(' ')
     .map((w) => w[0])
@@ -56,11 +58,18 @@ export function AccountModal() {
           <div className="profile-info">
             <h4 className="profile-name">{name}</h4>
             <span className="profile-phone">
-              {lead?.phone ? '+91 ' + lead.phone.replace(/(\d{5})(\d{5})/, '$1 $2') : 'Add your WhatsApp number at checkout'}
+              {account?.email ||
+                (lead?.phone ? '+91 ' + lead.phone.replace(/(\d{5})(\d{5})/, '$1 $2') : 'Add your WhatsApp number at checkout')}
             </span>
+            {account && (
+              <button type="button" className="btn small" style={{ marginTop: 8 }} onClick={signOut}>
+                Sign out
+              </button>
+            )}
             <span className="profile-location"></span>
           </div>
         </div>
+        {googleEnabled && !account && open && <GoogleSignIn onCredential={signInWithGoogle} />}
         <div className="account-body">
           <h4 className="orders-title">My Orders</h4>
           <div className="orders-list" id="ordersList">

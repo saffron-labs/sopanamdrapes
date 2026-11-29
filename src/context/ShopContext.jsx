@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { ORN, saree } from '../data/catalog';
 import { lookItem } from '../lib/looks';
 import { readJson, readString, writeJson, writeString } from '../lib/storage';
+import { fetchSession, googleEnabled, signInWithGoogleCredential, signOutSession } from '../lib/googleAuth';
 
 /**
  * Shop state shared by every page: bag, wishlist, the shopper's WhatsApp details ("lead"),
@@ -17,6 +18,8 @@ export function ShopProvider({ children }) {
   const [wish, setWish] = useState(() => new Set(readJson('sd-wish', [])));
   const [lead, setLeadState] = useState(() => readJson('sd-lead', null));
   const [orders, setOrders] = useState(() => readJson('sd-orders', []));
+  /** Signed-in customer from the API ({ name, email, phone }) or null. Only ever set when Google sign-in is switched on. */
+  const [account, setAccount] = useState(null);
   /** 'bag' | 'search' | 'account' | 'checkout' | null */
   const [overlay, setOverlay] = useState(null);
   /** WhatsApp prompt: { kind: 'hold' | 'send' } or null */
@@ -28,11 +31,36 @@ export function ShopProvider({ children }) {
   useEffect(() => writeJson('sd-bag', bag), [bag]);
   useEffect(() => writeJson('sd-wish', [...wish]), [wish]);
 
+  // Pick up an existing session (the cookie outlives the tab).
+  useEffect(() => {
+    if (!googleEnabled) return;
+    fetchSession().then(setAccount);
+  }, []);
+
   const toast = useCallback((text) => {
     setToastMsg({ text, visible: true });
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToastMsg((t) => ({ ...t, visible: false })), 2800);
   }, []);
+
+  const signInWithGoogle = useCallback(
+    async (credential) => {
+      try {
+        const customer = await signInWithGoogleCredential(credential);
+        setAccount(customer);
+        toast(`Welcome, ${(customer.name || 'there').split(' ')[0]}`);
+      } catch (e) {
+        toast(e.message);
+      }
+    },
+    [toast]
+  );
+
+  const signOut = useCallback(async () => {
+    await signOutSession();
+    setAccount(null);
+    toast('Signed out');
+  }, [toast]);
 
   const setLead = useCallback((patch) => {
     setLeadState((current) => {
@@ -148,6 +176,9 @@ export function ShopProvider({ children }) {
       wish,
       lead,
       orders,
+      account,
+      signInWithGoogle,
+      signOut,
       overlay,
       setOverlay,
       closeOverlay: () => setOverlay(null),
@@ -167,7 +198,7 @@ export function ShopProvider({ children }) {
       openCheckout,
       placeOrder,
     }),
-    [bag, wish, lead, orders, overlay, leadPrompt, openLead, closeLead, setLead, toast, toastMsg, addOrnament, addSareeOnly, addLook, removeItem, reloadBag, afterAdd, toggleWish, openCheckout, placeOrder]
+    [bag, wish, lead, orders, account, signInWithGoogle, signOut, overlay, leadPrompt, openLead, closeLead, setLead, toast, toastMsg, addOrnament, addSareeOnly, addLook, removeItem, reloadBag, afterAdd, toggleWish, openCheckout, placeOrder]
   );
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
