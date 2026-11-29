@@ -22,6 +22,13 @@
       "when": 1795062076312,
       "tag": "0002_default_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795940397116,
+      "tag": "0003_google_login",
+      "breakpoints": true
     }
   ]
 }

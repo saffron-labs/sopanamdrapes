@@ -22,7 +22,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
   const c = d.customer; const blocked = c.status === 'blocked';
   return (
     <>
-      <Head title={c.name || c.phone} sub={`Joined ${when(c.createdAt)}`}><Link className="btn ghost" href="/admin/customers">All customers</Link></Head>
+      <Head title={c.name || c.phone || c.email || 'Customer'} sub={`Joined ${when(c.createdAt)}`}><Link className="btn ghost" href="/admin/customers">All customers</Link></Head>
       <Flash ok={one(sp.ok)} err={one(sp.err)} />
       <div className="card"><p><Badge v={c.status} /></p><p>{c.phone}{c.email ? <><br />{c.email}</> : null}</p>
         {can(ctx.role, 'orders.update') ? (

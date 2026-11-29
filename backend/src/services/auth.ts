@@ -43,9 +43,24 @@ export async function requestOtp(db: Db, rawPhone: string, ip: string) {
   return { ok: true as const, expiresInSec: OTP_TTL_MS / 1000, resendInSec: RESEND_COOLDOWN_SEC };
 }
 
-export type SessionInfo = { token: string; customer: { id: string; phone: string; name: string; email: string | null }; expiresAt: Date; isNew: boolean };
+export type SessionInfo = { token: string; customer: { id: string; phone: string | null; name: string; email: string | null }; expiresAt: Date; isNew: boolean };
 
-export async function verifyOtp(db: Db, rawPhone: string, code: string, meta: { ip: string; ua: string }): Promise<SessionInfo> {
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+type Meta = { ip: string; ua: string };
+
+/** Mints the opaque cookie token and stores only its HMAC. Shared by every way of signing in. */
+async function issueSession(tx: Tx, customerId: string, meta: Meta) {
+  const token = randomToken(32);
+  const now = Date.now();
+  const expiresAt = new Date(now + SESSION_IDLE_MS);
+  await tx.insert(sessions).values({
+    idHash: hmac(token, 'session'), customerId, expiresAt,
+    absoluteExpiresAt: new Date(now + SESSION_ABSOLUTE_MS), ip: meta.ip, userAgent: meta.ua,
+  });
+  return { token, expiresAt };
+}
+
+export async function verifyOtp(db: Db, rawPhone: string, code: string, meta: Meta): Promise<SessionInfo> {
   const phone = normalizePhone(rawPhone);
   if (!/^\d{6}$/.test(code)) throw badRequest('Enter the 6-digit code');
   await enforceRateLimit(db, `otpv:ip:${meta.ip}`, 30, 900);
@@ -83,18 +98,40 @@ export async function verifyOtp(db: Db, rawPhone: string, code: string, meta: { 
     }
     if (!customer) throw new Error('customer upsert failed');
 
-    const token = randomToken(32);
-    const now = Date.now();
-    const expiresAt = new Date(now + SESSION_IDLE_MS);
-    await tx.insert(sessions).values({
-      idHash: hmac(token, 'session'), customerId: customer.id, expiresAt,
-      absoluteExpiresAt: new Date(now + SESSION_ABSOLUTE_MS), ip: meta.ip, userAgent: meta.ua,
-    });
+    const { token, expiresAt } = await issueSession(tx, customer.id, meta);
     return { token, customer: { id: customer.id, phone: customer.phone, name: customer.name, email: customer.email }, expiresAt, isNew };
   });
 }
 
-export type CustomerSession = { customerId: string; phone: string; name: string; email: string | null; sessionHash: string };
+/** What we trust from a verified Google ID token. */
+export type GoogleProfile = { sub: string; email: string; name: string };
+
+/**
+ * Signs in (or signs up) a customer from an ALREADY VERIFIED Google profile.
+ * Accounts are matched on Google's stable `sub` only. Matching on email would let anyone who typed
+ * someone else's address into their profile take over that account, because profile emails are not verified.
+ */
+export async function loginWithGoogle(db: Db, g: GoogleProfile, meta: Meta): Promise<SessionInfo> {
+  await enforceRateLimit(db, `gsi:ip:${meta.ip}`, 30, 900);
+  return db.transaction(async (tx) => {
+    const [existing] = await tx.select().from(customers).where(eq(customers.googleSub, g.sub));
+    if (existing?.status === 'blocked') throw badRequest('This account cannot sign in. Please contact care@sopanamdrapes.com');
+    let customer = existing;
+    let isNew = false;
+    if (!customer) {
+      [customer] = await tx.insert(customers).values({ googleSub: g.sub, email: g.email, name: g.name.slice(0, 80), lastLoginAt: new Date() }).returning();
+      isNew = true;
+    } else {
+      // Fill gaps only. A name or email the customer chose themselves is never overwritten by Google.
+      await tx.update(customers).set({ lastLoginAt: new Date(), name: customer.name || g.name.slice(0, 80), email: customer.email ?? g.email }).where(eq(customers.id, customer.id));
+    }
+    if (!customer) throw new Error('customer upsert failed');
+    const { token, expiresAt } = await issueSession(tx, customer.id, meta);
+    return { token, customer: { id: customer.id, phone: customer.phone, name: customer.name || g.name.slice(0, 80), email: customer.email ?? g.email }, expiresAt, isNew };
+  });
+}
+
+export type CustomerSession = { customerId: string; phone: string | null; name: string; email: string | null; sessionHash: string };
 
 export async function getSession(db: Db, token: string | undefined): Promise<CustomerSession | null> {
   if (!token || token.length < 32 || token.length > 100) return null;
