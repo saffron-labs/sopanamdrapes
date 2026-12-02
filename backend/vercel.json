@@ -1,5 +1,4 @@
 {
   "framework": "nextjs",
-  "installCommand": "echo 'installed by build-unified.sh'",
   "buildCommand": "bash ../scripts/build-unified.sh"
 }

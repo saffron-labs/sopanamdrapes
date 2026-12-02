@@ -14,5 +14,6 @@ rm -rf backend/public
 mkdir -p backend/public
 cp -R dist/. backend/public/
 cd backend
-npm ci
+# Vercel (or any host) may already have installed backend deps; install only if missing
+[ -d node_modules/next ] || npm ci
 npm run build
