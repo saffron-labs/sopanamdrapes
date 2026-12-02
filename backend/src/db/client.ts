@@ -16,8 +16,8 @@ export function db(): Db {
   if (instance) return instance;
   const url = env().DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL is not set');
-  // Supabase pooled connections (pgbouncer, transaction mode) do not support prepared statements.
-  sqlClient = postgres(url, { max: 5, prepare: false, idle_timeout: 20, connect_timeout: 10, ssl: env().NODE_ENV === 'production' ? 'require' : undefined });
+  // Supabase pooled connections (transaction-mode poolers) do not support prepared statements, and they can stall when queries are pipelined on one connection (max_pipeline: 1 sends one at a time).
+  sqlClient = postgres(url, { max: 5, prepare: false, max_pipeline: 1, idle_timeout: 20, connect_timeout: 10, ssl: env().NODE_ENV === 'production' ? 'require' : undefined });
   instance = drizzlePg(sqlClient, { schema }) as unknown as Db;
   return instance;
 }
