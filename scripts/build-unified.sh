@@ -8,12 +8,12 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-npm ci
+npm ci --include=dev
 npm run build
 rm -rf backend/public
 mkdir -p backend/public
 cp -R dist/. backend/public/
 cd backend
 # Vercel (or any host) may already have installed backend deps; install only if missing
-[ -d node_modules/next ] || npm ci
+[ -d node_modules/next ] || npm ci --include=dev
 npm run build
