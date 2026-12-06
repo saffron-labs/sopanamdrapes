@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import { COLLECTION_PAGES } from './data/pages';
 import { setContextPage, startContextTracking } from './context/shopperContext';
 import { pageName } from './lib/pageName';
+import { startHeartbeat, track } from './lib/track';
 import { Header } from './components/layout/Header';
 import { PageCurtain } from './components/layout/PageCurtain';
 import { Overlays } from './components/overlays/Overlays';
@@ -51,6 +52,11 @@ function usePageEffects() {
   }, [pathname, hash, key]);
 
   useEffect(() => startContextTracking(), []);
+
+  useEffect(() => {
+    track('pageview');
+    startHeartbeat();
+  }, [pathname]);
 }
 
 export default function App() {

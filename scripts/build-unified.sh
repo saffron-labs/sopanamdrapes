@@ -9,6 +9,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 npm ci --include=dev
+export VITE_ANALYTICS=on
 npm run build
 rm -rf backend/public
 mkdir -p backend/public

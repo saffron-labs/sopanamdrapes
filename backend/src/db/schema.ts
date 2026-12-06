@@ -371,3 +371,42 @@ export const tableNames = [
   'order_events', 'payments', 'refunds', 'return_requests', 'webhook_events', 'promo_codes', 'promo_redemptions', 'stock_movements',
   'settings', 'admin_users', 'admin_sessions', 'audit_log', 'rate_limits',
 ] as const;
+
+// ---- Intelligence room: first-party, anonymous traffic. No IP addresses are stored. ----
+export const visitorSessions = pgTable('visitor_sessions', {
+  id: text('id').primaryKey(), // random per browser session
+  visitorId: text('visitor_id').notNull(), // random per browser, kept in localStorage
+  firstSeen: ts('first_seen').notNull().defaultNow(),
+  lastSeen: ts('last_seen').notNull().defaultNow(),
+  landingPath: text('landing_path').notNull().default('/'),
+  lastPath: text('last_path').notNull().default('/'),
+  referrer: text('referrer').notNull().default(''), // host only
+  source: text('source').notNull().default('Direct'),
+  device: text('device').notNull().default('desktop'),
+  isNew: boolean('is_new').notNull().default(false),
+  pageviews: integer('pageviews').notNull().default(0),
+}, (t) => [index('vs_last_seen_idx').on(t.lastSeen), index('vs_first_seen_idx').on(t.firstSeen)]);
+
+export const analyticsEvents = pgTable('analytics_events', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  sessionId: text('session_id').notNull(),
+  visitorId: text('visitor_id').notNull(),
+  type: text('type').notNull(), // pageview | view_product | add_to_cart | begin_checkout | purchase
+  path: text('path').notNull().default(''),
+  pid: text('pid'),
+  label: text('label'),
+  valuePaise: integer('value_paise'),
+  createdAt: createdAt(),
+}, (t) => [index('ae_created_idx').on(t.createdAt), index('ae_type_created_idx').on(t.type, t.createdAt)]);
+
+export const leads = pgTable('leads', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull().default(''),
+  phone: text('phone').notNull().unique(), // 10-digit Indian mobile
+  via: text('via').notNull().default('hold'),
+  visitorId: text('visitor_id'),
+  convertedAt: ts('converted_at'),
+  orderValuePaise: integer('order_value_paise'),
+  createdAt: createdAt(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+}, (t) => [index('leads_created_idx').on(t.createdAt)]);
