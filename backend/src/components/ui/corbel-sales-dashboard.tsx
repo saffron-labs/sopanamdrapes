@@ -2895,14 +2895,14 @@ export default function CorbelDashboard({
   useEffect(() => {
     if (!persist) return;
     try {
-      const t = localStorage.getItem("sd-admin-theme");
+      const t = localStorage.getItem("sd2-theme");
       if (t === "dark" || t === "light") setTheme(t);
-      const pl = localStorage.getItem("sd-admin-palette");
+      const pl = localStorage.getItem("sd2-palette");
       if (pl === "mono" || pl === "pastel" || pl === "ocean" || pl === "sage") setPalette(pl);
     } catch { /* storage can be blocked */ }
   }, [persist]);
-  useEffect(() => { if (persist) try { localStorage.setItem("sd-admin-theme", theme); } catch { /* ignore */ } }, [theme, persist]);
-  useEffect(() => { if (persist) try { localStorage.setItem("sd-admin-palette", palette); } catch { /* ignore */ } }, [palette, persist]);
+  useEffect(() => { if (persist) try { localStorage.setItem("sd2-theme", theme); } catch { /* ignore */ } }, [theme, persist]);
+  useEffect(() => { if (persist) try { localStorage.setItem("sd2-palette", palette); } catch { /* ignore */ } }, [palette, persist]);
   const [orders, setOrders] = useState<Order[]>(SEED_ORDERS);
   const [openOrder, setOpenOrder] = useState<string | null>(null);
   const [bell, setBell] = useState(false);
