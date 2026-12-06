@@ -31,7 +31,7 @@ export default async function Orders({ searchParams }: { searchParams: SP }) {
         <button className="btn" type="submit">Filter</button>
       </form>
       <div className="card tablewrap">
-        {r.rows.length === 0 ? <Empty>No orders match. Try clearing the filters.</Empty> : (
+        {r.rows.length === 0 ? <Empty>{f.status || f.payment || f.q ? <>No orders match these filters. <a href="/admin/orders">Clear the filters</a> to see everything.</> : 'No orders yet. They will show up here as soon as a customer checks out.'}</Empty> : (
           <table>
             <thead><tr><th>Order</th><th>Placed</th><th>Customer</th><th>Status</th><th>Payment</th><th className="r">Total</th></tr></thead>
             <tbody>{r.rows.map((o) => (

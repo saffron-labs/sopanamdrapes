@@ -22,6 +22,7 @@ function Staircase({ series }: { series: { day: string; totalPaise: number }[] }
     <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Daily sales for the last 14 days, drawn as steps">
       <defs><linearGradient id="zari" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#B8893B" stopOpacity=".34" /><stop offset="1" stopColor="#B8893B" stopOpacity=".04" /></linearGradient></defs>
       <line className="base" x1="0" y1={H - 0.5} x2={W} y2={H - 0.5} />
+      {series.every((x) => x.totalPaise === 0) ? <path className="ghost" d={`M0,${H - 6} H${W * 0.16} V${H - 40} H${W * 0.34} V${H - 74} H${W * 0.52} V${H - 108} H${W * 0.7} V${H - 142} H${W}`} /> : null}
       <g className="reveal"><path className="fill" d={area} /><path className="line" d={line} /></g>
     </svg>
   );
