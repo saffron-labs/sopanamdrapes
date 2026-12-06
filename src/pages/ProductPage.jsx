@@ -177,7 +177,7 @@ export function ProductPage() {
 
             <div className="pdp-actions">
               <button className="btn pdp-buy" type="button" onClick={() => addSareeOnly(s.id)}>
-                Add to bag
+                Add to bag<span className="pdp-bar-price"> · {inr(s.eff)}</span>
               </button>
               <Link
                 className="btn ghost pdp-style"

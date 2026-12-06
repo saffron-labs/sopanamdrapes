@@ -59,15 +59,21 @@ export function Header() {
               {label}
             </NavLink>
           ))}
+          <button className="nav-extra" type="button" onClick={() => setOverlay('account')}>
+            Account
+          </button>
+          <button className="nav-extra" type="button" onClick={toggleTheme}>
+            Light or dark
+          </button>
         </nav>
         <div className="tools">
-          <button className="ibtn hide-m" type="button" aria-label="Search" onClick={() => setOverlay('search')}>
+          <button className="ibtn" type="button" aria-label="Search" onClick={() => setOverlay('search')}>
             <SearchIcon />
           </button>
           <button className="ibtn hide-m" type="button" aria-label="Account" onClick={() => setOverlay('account')}>
             <AccountIcon />
           </button>
-          <button className="ibtn" type="button" aria-label="Switch light or dark" onClick={toggleTheme}>
+          <button className="ibtn hide-m" type="button" aria-label="Switch light or dark" onClick={toggleTheme}>
             <ThemeIcon />
           </button>
           <button key={`bag${bump}`} className={`ibtn${bump ? ' sd-bounce' : ''}`} type="button" aria-label="Open bag" onClick={() => setOverlay('bag')}>
