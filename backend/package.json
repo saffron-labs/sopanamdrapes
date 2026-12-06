@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource-variable/urbanist": "^5.3.1",
     "@fontsource/cormorant-garamond": "^5.3.1",
     "drizzle-orm": "^0.45.4",
     "jose": "^6.2.18",

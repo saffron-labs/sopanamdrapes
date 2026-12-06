@@ -20,7 +20,7 @@ function Staircase({ series }: { series: { day: string; totalPaise: number }[] }
   const area = `${line}L${W},${H} L0,${H} Z`;
   return (
     <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Daily sales for the last 14 days, drawn as steps">
-      <defs><linearGradient id="zari" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#B8893B" stopOpacity=".34" /><stop offset="1" stopColor="#B8893B" stopOpacity=".04" /></linearGradient></defs>
+      <defs><linearGradient id="zari" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style={{ stopColor: "var(--cb-primary)" }} stopOpacity=".34" /><stop offset="1" style={{ stopColor: "var(--cb-primary)" }} stopOpacity=".04" /></linearGradient></defs>
       <line className="base" x1="0" y1={H - 0.5} x2={W} y2={H - 0.5} />
       {series.every((x) => x.totalPaise === 0) ? <path className="ghost" d={`M0,${H - 6} H${W * 0.16} V${H - 40} H${W * 0.34} V${H - 74} H${W * 0.52} V${H - 108} H${W * 0.7} V${H - 142} H${W}`} /> : null}
       <g className="reveal"><path className="fill" d={area} /><path className="line" d={line} /></g>
@@ -69,7 +69,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
           <div className="card">
             <h2>Needs your attention{attention === 0 ? '' : ` (${attention})`}</h2>
             {attention === 0 ? (
-              <div className="ok-line"><i><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0F4D3A" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5 9-10" /></svg></i>Nothing is waiting on you.</div>
+              <div className="ok-line"><i><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5 9-10" /></svg></i>Nothing is waiting on you.</div>
             ) : (
               <ul className="attn">
                 {d.refundPending.map((o) => <li key={`r${o.id}`}><span className="m" /><Badge v="refund_pending" /><Link href={`/admin/orders/${o.id}`}>{o.number}</Link><span className="mute">Refund owed {inr(o.total)}</span></li>)}

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { requireAdmin } from '@/admin/session';
 import { can, type Permission } from '@/lib/rbac';
 import { logoutAction } from '../actions';
-import { Nav } from './nav';
+import { Dock } from './nav';
 
 const LINKS: { href: string; label: string; perm: Permission }[] = [
   { href: '/admin', label: 'Dashboard', perm: 'reports.read' },
@@ -21,16 +21,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const links = LINKS.filter((l) => can(ctx.role, l.perm));
   return (
     <div className="shell">
-      <aside className="side">
-        <div className="brand">
-          <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><path d="M3 31h28M7 31V23h6M13 23v-8h6M19 15V7h8" stroke="#dcbc78" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
-          <div><b>Sopanam Drapes</b><small>Store admin</small></div>
-        </div>
-        <Nav links={links.map(({ href, label }) => ({ href, label }))} />
-        <div className="who"><b>{ctx.email}</b><span>{ctx.role}</span>
-          <form action={logoutAction}><button className="btn ghost sm" type="submit">Sign out</button></form>
-        </div>
-      </aside>
+      <Dock links={links.map(({ href, label }) => ({ href, label }))} signOut={logoutAction} who={`${ctx.email} (${ctx.role})`} />
       <main>{children}</main>
     </div>
   );
