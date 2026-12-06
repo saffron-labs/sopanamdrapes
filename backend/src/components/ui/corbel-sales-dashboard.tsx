@@ -931,7 +931,7 @@ function RevenueChart({ scope }: { scope: Scope }) {
   const total = done.reduce((a, b) => a + b, 0) * 1000;
   const yr = year === "cur" ? YEAR : YEAR - 1;
   const v = data[shown] ?? 0;
-  const yoy = year === "cur" ? ((cur[shown] ?? 0) - (prev[shown] ?? 1)) / (prev[shown] ?? 1) : null;
+  const yoy = year === "cur" && (prev[shown] ?? 0) > 0 ? ((cur[shown] ?? 0) - (prev[shown] ?? 0)) / (prev[shown] ?? 1) : null;
   const H = plot.h || 238;
   const barTop = (H * fillY(v, max)) / 100;
   const tipY = Math.max(-10, barTop - 96 - 14);
@@ -1060,7 +1060,7 @@ function RevenueChart({ scope }: { scope: Scope }) {
                 </p>
                 <dl className="m-0 grid gap-1">
                   <div className="flex justify-between gap-[18px]"><dt className="opacity-70">Revenue</dt><dd className="m-0 font-semibold"><Count value={v * 1000} format={money} duration={0.6} /></dd></div>
-                  <div className="flex justify-between gap-[18px]"><dt className="opacity-70">Orders</dt><dd className="m-0 font-semibold"><Count value={(v * 1000) / AOV[scope]} format={num} duration={0.6} /></dd></div>
+                  <div className="flex justify-between gap-[18px]"><dt className="opacity-70">Orders</dt><dd className="m-0 font-semibold"><Count value={AOV[scope] > 0 ? (v * 1000) / AOV[scope] : 0} format={num} duration={0.6} /></dd></div>
                   <div className="flex justify-between gap-[18px]">
                     <dt className="opacity-70">vs last year</dt>
                     <dd className={`m-0 font-semibold ${yoy === null ? "" : yoy >= 0 ? "is-up" : "is-down"}`}>{yoy === null ? "—" : `${yoy >= 0 ? "+" : "−"}${Math.abs(yoy * 100).toFixed(1)}%`}</dd>
@@ -1262,7 +1262,7 @@ function DashboardView({ storeName, onGo, toast }: { storeName: string; onGo: (v
             <KpiTile i={0} tone="sky" label="Active sales" tip="Value of orders placed but not yet delivered." value={k.active} format={money} delta={k.activeD} more="See orders" onMore={() => onGo("orders")}>
               <MiniBars values={last3} delay={0.45} />
             </KpiTile>
-            <KpiTile i={1} tone="mint" label="Revenue" tip="Revenue this month across the channels shown." value={rev} format={money} delta={(rev - prevRev) / prevRev} more="See orders" onMore={() => onGo("orders")}>
+            <KpiTile i={1} tone="mint" label="Revenue" tip="Revenue this month across the channels shown." value={rev} format={money} delta={prevRev > 0 ? (rev - prevRev) / prevRev : 0} more="See orders" onMore={() => onGo("orders")}>
               <Spark scope={scope} delay={0.45} />
             </KpiTile>
             <KpiTile i={2} tone="lemon" label="Units sold" tip="Items sold this month against the monthly target." value={k.units} format={num} delta={k.unitsD} more="See workspace" onMore={() => onGo("workspace")}>
