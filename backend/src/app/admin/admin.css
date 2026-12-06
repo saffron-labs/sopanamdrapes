@@ -192,3 +192,4 @@ input[type=checkbox]{width:auto;accent-color:var(--cb-primary)}textarea{min-heig
   .authwrap{grid-template-columns:1fr}.authart{min-height:240px}
 }
 @media(max-width:520px){.ledger{grid-template-columns:1fr}.cb h1{font-size:28px}}
+.cb .dock .dock-btn{color:var(--cb-on-dock)}.cb .dock .dock-btn:hover{text-decoration:none}
