@@ -1,28 +1,30 @@
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { requireAdmin } from '@/admin/session';
 import { can, type Permission } from '@/lib/rbac';
-import { logoutAction } from '../actions';
-import { Dock } from './nav';
+import { db } from '@/db/client';
+import { corbelData, withoutReports } from '@/services/corbel-data';
+import { AdminFrame } from './frame';
+import './corbel.css';
 
-const LINKS: { href: string; label: string; perm: Permission }[] = [
-  { href: '/corbel', label: 'Dashboard', perm: 'reports.read' },
-  { href: '/admin/intelligence', label: 'Intelligence room', perm: 'reports.read' },
-  { href: '/admin/orders', label: 'Orders', perm: 'orders.read' },
-  { href: '/admin/catalog', label: 'Catalogue', perm: 'catalog.read' },
-  { href: '/admin/customers', label: 'Customers', perm: 'customers.read' },
-  { href: '/admin/promos', label: 'Promo codes', perm: 'orders.read' },
-  { href: '/admin/settings', label: 'Settings', perm: 'settings.write' },
-  { href: '/admin/team', label: 'Team', perm: 'orders.read' },
-  { href: '/admin/audit', label: 'Activity log', perm: 'audit.read' },
+export const dynamic = 'force-dynamic';
+
+const EXTRAS: { id: string; label: string; href: string; perm: Permission }[] = [
+  { id: 'orderlist', label: 'Order list and CSV', href: '/admin/orders', perm: 'orders.read' },
+  { id: 'promos', label: 'Promo codes', href: '/admin/promos', perm: 'orders.read' },
+  { id: 'team', label: 'Team', href: '/admin/team', perm: 'orders.read' },
+  { id: 'audit', label: 'Activity log', href: '/admin/audit', perm: 'audit.read' },
+  { id: 'store', label: 'Store settings', href: '/admin/settings', perm: 'settings.write' },
 ];
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const ctx = await requireAdmin();
-  const links = LINKS.filter((l) => can(ctx.role, l.perm));
+  const owner = ctx.email.split('@')[0]!.replace(/[._-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  const full = await corbelData(db(), owner, ctx.email);
+  const data = can(ctx.role, 'reports.read') ? full : withoutReports(full);
+  const extras = EXTRAS.filter((x) => can(ctx.role, x.perm)).map(({ id, label, href }) => ({ id, label, href }));
   return (
-    <div className="shell">
-      <Dock links={links.map(({ href, label }) => ({ href, label }))} signOut={logoutAction} who={`${ctx.email} (${ctx.role})`} />
-      <main>{children}</main>
-    </div>
+    <Suspense fallback={null}>
+      <AdminFrame data={data} owner={owner} extras={extras}>{children}</AdminFrame>
+    </Suspense>
   );
 }

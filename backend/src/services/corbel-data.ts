@@ -125,3 +125,14 @@ export async function corbelData(db: Db, ownerName: string, ownerEmail: string):
     ownerEmail, subtitle: 'Sarees and ornaments',
   };
 }
+
+const zeroNumbers = <T,>(x: T): T =>
+  typeof x === 'number' ? (0 as T)
+    : Array.isArray(x) ? (x.map(zeroNumbers) as T)
+    : x && typeof x === 'object' ? (Object.fromEntries(Object.entries(x).map(([k, v]) => [k, zeroNumbers(v)])) as T)
+    : x;
+
+/** For roles without reports access: the same shape, with every sales and traffic figure zeroed. */
+export function withoutReports(d: CorbelData): CorbelData {
+  return { ...d, rev: zeroNumbers(d.rev), aov: zeroNumbers(d.aov), heat: zeroNumbers(d.heat), visits: zeroNumbers(d.visits), kpi: zeroNumbers(d.kpi) };
+}

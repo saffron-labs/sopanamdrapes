@@ -1,4 +1,2 @@
-import { redirect } from 'next/navigation';
-
-// The dashboard now lives in the Corbel design at /corbel.
-export default function AdminHome() { redirect('/corbel'); }
+// The dashboard is the shell itself (see layout.tsx); this route only has to exist.
+export default function AdminHome() { return null; }

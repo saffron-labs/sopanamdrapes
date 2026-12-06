@@ -43,7 +43,6 @@ import {
   Info,
   Kanban,
   LayoutGrid,
-  Lock,
   Mail,
   MessageSquare,
   MessageSquareHeart,
@@ -61,8 +60,16 @@ import {
   Users,
   X,
   Zap,
+  History,
+  LogOut,
+  ShieldCheck,
+  SlidersHorizontal,
+  Tag,
   type LucideIcon,
 } from "lucide-react";
+
+/** The template marks its preview pages with a lock; this admin has none, so the mark draws nothing. */
+const Lock = (_p: { size?: number; strokeWidth?: number; className?: string; "aria-hidden"?: "true" | boolean }) => null;
 
 /* =========================================================================
    Corbel: a sales dashboard for a shop that sells online and in store.
@@ -97,10 +104,31 @@ export interface CorbelData {
 export type CorbelLinks = Partial<Record<string, string>>;
 export type CorbelAdvance = (orderNumber: string) => Promise<{ ok: boolean; message: string }>;
 
+/** A page of the wider admin that is listed under More. */
+export interface CorbelExtra { id: string; label: string; href: string }
+
 export interface CorbelDashboardProps {
   data?: CorbelData;
   onAdvance?: CorbelAdvance;
   links?: CorbelLinks;
+  /** Other admin pages are drawn inside this shell: the page itself is the children. */
+  children?: ReactNode;
+  /** Which outside page is showing; null while the shell's own views are. */
+  active?: string | null;
+  /** Moves to another admin page without a reload. */
+  onNavigate?: (href: string) => void;
+  /** Where the shell's own views live. */
+  homeHref?: string;
+  /** Pages listed under More. */
+  extras?: CorbelExtra[];
+  /** Keep the theme and palette in this browser. */
+  persist?: boolean;
+  /** Adds Sign out to More. */
+  onSignOut?: () => void;
+  /** Opens one of the shell's own views when the address asks for it. */
+  viewRequest?: "dashboard" | "orders" | "settings" | null;
+  /** A message to show once as a toast. */
+  notice?: string | null;
   /** Shop name in the top bar. */
   storeName?: string;
   /** The signed-in owner; initials are taken from it. */
@@ -442,7 +470,7 @@ const STYLE = `
   .cb-dock-btn[aria-current="page"]::after{right:auto;left:50%;top:auto;bottom:3px;margin:0 0 0 -2.5px}
   .cb-tipr{display:none}
 }
-.cb-scroll{scrollbar-width:thin;scrollbar-color:var(--cb-line-2) transparent}
+.cb-scroll{scrollbar-width:none}.cb-scroll::-webkit-scrollbar{display:none}
 .cb-noscroll{scrollbar-width:none}.cb-noscroll::-webkit-scrollbar{display:none}
 .cb-fade-x{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
 .cb-row{transition:background-color .15s}
@@ -638,7 +666,6 @@ function PillTabs<T extends string>({ items, value, onSelect, label, variant }: 
           ) : null}
           {it.locked ? <Lock size={12} strokeWidth={2.2} aria-hidden="true" className="-ml-0.5 flex-none opacity-55" /> : null}
           {it.trail}
-          {!copy && it.locked ? <span className="sr-only">, full template page</span> : null}
           {!copy && it.sr ? <span className="sr-only">{it.sr}</span> : null}
         </>
       );
@@ -1265,7 +1292,7 @@ function DashboardView({ storeName, onGo, toast }: { storeName: string; onGo: (v
             <KpiTile i={1} tone="mint" label="Revenue" tip="Revenue this month across the channels shown." value={rev} format={money} delta={prevRev > 0 ? (rev - prevRev) / prevRev : 0} more="See orders" onMore={() => onGo("orders")}>
               <Spark scope={scope} delay={0.45} />
             </KpiTile>
-            <KpiTile i={2} tone="lemon" label="Units sold" tip="Items sold this month against the monthly target." value={k.units} format={num} delta={k.unitsD} more="See workspace" onMore={() => onGo("workspace")}>
+            <KpiTile i={2} tone="lemon" label="Units sold" tip="Items sold this month against the monthly target." value={k.units} format={num} delta={k.unitsD} more="See products" onMore={() => onGo("products")}>
               <MiniRing share={Math.min(1, k.units / UNIT_TARGET[scope])} delay={0.45} />
             </KpiTile>
             <KpiTile i={3} tone="coral" label="Conversion rate" tip="Share of visits that end in an order." value={k.conv} format={(n) => pct(n, 1)} delta={k.convD} points more="See orders" onMore={() => onGo("orders")}>
@@ -1283,7 +1310,7 @@ function DashboardView({ storeName, onGo, toast }: { storeName: string; onGo: (v
                   <p className="cb-muted text-[12.5px]">{k.note[1]}</p>
                 </motion.div>
               </AnimatePresence>
-              <button type="button" onClick={() => onGo("workspace")} className="mt-auto inline-flex items-center gap-1.5 self-start pt-3.5 text-[12.5px] font-semibold underline decoration-[var(--cb-line-2)] underline-offset-[3px] hover:decoration-current">
+              <button type="button" onClick={() => onGo("products")} className="mt-auto inline-flex items-center gap-1.5 self-start pt-3.5 text-[12.5px] font-semibold underline decoration-[var(--cb-line-2)] underline-offset-[3px] hover:decoration-current">
                 Improve your score <ArrowRight size={14} aria-hidden="true" />
               </button>
             </div>
@@ -2018,30 +2045,23 @@ const isFull = (v: View): v is FullView => PAGES[v].full === true;
 const TITLES: Record<View, string> = Object.fromEntries(Object.values(PAGES).map((p) => [p.id, p.label])) as Record<View, string>;
 
 /** The seven tabs across the top, in the template's order. */
-type TabId = "dashboard" | "orders" | "products" | "customers" | "messages" | "analytics" | "automations";
-const TABS: TabId[] = ["dashboard", "orders", "products", "customers", "messages", "analytics", "automations"];
+type TabId = "dashboard" | "orders" | "products" | "customers" | "analytics";
+const TABS: TabId[] = ["dashboard", "orders", "products", "customers", "analytics"];
 /** Three tabs hold a group of pages: the tab stays lit for each, and a glass row of them opens by the title. */
-const SUBS: Partial<Record<TabId, { id: View; label: string }[]>> = {
-  customers: [{ id: "customers", label: "Customers" }, { id: "feedback", label: "Feedback" }],
-  messages: [{ id: "messages", label: "Inbox" }, { id: "email", label: "Email" }],
-  automations: [{ id: "automations", label: "Automations" }, { id: "integrations", label: "Integrations" }],
-};
-const GROUP_OF: Partial<Record<View, TabId>> = { feedback: "customers", email: "messages", integrations: "automations" };
+const SUBS: Partial<Record<TabId, { id: View; label: string }[]>> = {};
+const GROUP_OF: Partial<Record<View, TabId>> = {};
 const tabOf = (v: View): TabId | null => GROUP_OF[v] ?? (TABS.includes(v as TabId) ? (v as TabId) : null);
 /** Tabs shown before the More menu while the top bar is narrower than 1440px. */
-const TABS_NARROW = 4;
+const TABS_NARROW = 5;
 
 /** The phone's More sheet: the template's two navs, grouped pages indented under their tab. */
 const PHONE_MORE: { id: string; label: string; items: { id: View; sub?: boolean }[] }[] = [
   {
     id: "primary",
     label: "Pages",
-    items: [
-      { id: "products" }, { id: "customers" }, { id: "feedback", sub: true }, { id: "messages" }, { id: "email", sub: true },
-      { id: "analytics" }, { id: "automations" }, { id: "integrations", sub: true },
-    ],
+    items: [{ id: "products" }, { id: "customers" }, { id: "analytics" }],
   },
-  { id: "tools", label: "Workspace and tools", items: [{ id: "workspace" }, { id: "settings" }, { id: "help" }] },
+  { id: "tools", label: "Tools", items: [{ id: "settings" }] },
 ];
 
 function useMedia(query: string) {
@@ -2682,9 +2702,9 @@ function LockedView({ id }: { id: FullView }) {
 }
 
 /* ── The top bar's More menu (lg+, under 1440px) ───────────────────────── */
-function MoreMenu({ items, view, onGo, onClose, triggerRef }: { items: TabId[]; view: View; onGo: (v: View) => void; onClose: () => void; triggerRef: RefObject<HTMLElement | null> }) {
+interface MoreItem { id: string; label: string; icon: LucideIcon; on: boolean; onPick: () => void }
+function MoreMenu({ items, onClose, triggerRef }: { items: MoreItem[]; onClose: () => void; triggerRef: RefObject<HTMLElement | null> }) {
   const ref = useRef<HTMLDivElement>(null);
-  const current = tabOf(view);
   useEffect(() => {
     ref.current?.querySelector<HTMLElement>("button")?.focus();
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { onClose(); triggerRef.current?.focus(); } };
@@ -2708,31 +2728,26 @@ function MoreMenu({ items, view, onGo, onClose, triggerRef }: { items: TabId[]; 
       style={{ transformOrigin: "top right" }}
     >
       <ul className="m-0 grid list-none gap-0.5 p-0">
-        {items.map((id) => {
-          const p = PAGES[id];
-          const on = current === id;
-          return (
-            <li key={id}>
-              <button
-                type="button"
-                aria-current={on ? "page" : undefined}
-                onClick={() => { onGo(id); onClose(); }}
-                className={`flex h-11 w-full items-center gap-3 rounded-[14px] px-3 text-left text-[14px] font-semibold transition-colors ${on ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]" : "hover:bg-[var(--cb-well)]"}`}
-              >
-                <p.icon size={18} aria-hidden="true" className={on ? "" : "cb-muted"} />
-                {p.label}
-                {p.full ? <><Lock size={13} strokeWidth={2.2} aria-hidden="true" className="ml-auto opacity-55" /><span className="sr-only">, full template page</span></> : null}
-              </button>
-            </li>
-          );
-        })}
+        {items.map((it) => (
+          <li key={it.id}>
+            <button
+              type="button"
+              aria-current={it.on ? "page" : undefined}
+              onClick={() => { it.onPick(); onClose(); }}
+              className={`flex h-11 w-full items-center gap-3 rounded-[14px] px-3 text-left text-[14px] font-semibold transition-colors ${it.on ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]" : "hover:bg-[var(--cb-well)]"}`}
+            >
+              <it.icon size={18} aria-hidden="true" className={it.on ? "" : "cb-muted"} />
+              {it.label}
+            </button>
+          </li>
+        ))}
       </ul>
     </motion.div>
   );
 }
 
 /* ── The phone's More sheet ────────────────────────────────────────────── */
-function MoreSheet({ view, onGo, onClose, triggerRef }: { view: View; onGo: (v: View) => void; onClose: () => void; triggerRef: RefObject<HTMLButtonElement | null> }) {
+function MoreSheet({ view, onGo, onClose, triggerRef, extra }: { view: View; onGo: (v: View) => void; onClose: () => void; triggerRef: RefObject<HTMLButtonElement | null>; extra: MoreItem[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useCallback(() => { onClose(); triggerRef.current?.focus(); }, [onClose, triggerRef]);
   useEffect(() => {
@@ -2801,7 +2816,7 @@ function MoreSheet({ view, onGo, onClose, triggerRef }: { view: View; onGo: (v: 
                     >
                       <p.icon size={sub ? 16 : 18} aria-hidden="true" className={on ? "" : "cb-muted"} />
                       {p.label}
-                      {p.full ? <><Lock size={13} strokeWidth={2.2} aria-hidden="true" className="ml-auto opacity-55" /><span className="sr-only">, full template page</span></> : null}
+                      
                     </button>
                   </li>
                 );
@@ -2809,6 +2824,21 @@ function MoreSheet({ view, onGo, onClose, triggerRef }: { view: View; onGo: (v: 
             </ul>
           </nav>
         ))}
+        {extra.length > 0 && (
+          <nav aria-labelledby="cb-more-admin" className="mt-0.5">
+            <p id="cb-more-admin" className="cb-faint px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.06em]">Admin</p>
+            <ul className="m-0 grid list-none gap-0.5 p-0">
+              {extra.map((it) => (
+                <li key={it.id}>
+                  <button type="button" data-sheet-item="" aria-current={it.on ? "page" : undefined} onClick={() => { it.onPick(); close(); }} className={`flex h-11 w-full items-center gap-3 rounded-[14px] px-3 text-left text-[14.5px] font-semibold transition-colors ${it.on ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]" : "hover:bg-[var(--cb-well)]"}`}>
+                    <it.icon size={18} aria-hidden="true" className={it.on ? "" : "cb-muted"} />
+                    {it.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
       </motion.div>
     </>
   );
@@ -2831,6 +2861,15 @@ export default function CorbelDashboard({
   data,
   onAdvance,
   links,
+  children,
+  active = null,
+  onNavigate,
+  homeHref = "/admin",
+  extras = [],
+  persist = false,
+  onSignOut,
+  viewRequest = null,
+  notice = null,
   storeName: storeProp = "Corbel Supply Co.",
   ownerName: ownerProp = "Mara Reyes",
   palette: paletteProp = "mono",
@@ -2851,6 +2890,19 @@ export default function CorbelDashboard({
   const [storeName, setStoreName] = useState(storeProp);
   useEffect(() => { setStoreName(storeProp); }, [storeProp]);
   const [view, setView] = useState<View>("dashboard");
+  const ext = active !== null;
+  /* the admin keeps one look across every page: read it back, then keep it saved */
+  useEffect(() => {
+    if (!persist) return;
+    try {
+      const t = localStorage.getItem("sd-admin-theme");
+      if (t === "dark" || t === "light") setTheme(t);
+      const pl = localStorage.getItem("sd-admin-palette");
+      if (pl === "mono" || pl === "pastel" || pl === "ocean" || pl === "sage") setPalette(pl);
+    } catch { /* storage can be blocked */ }
+  }, [persist]);
+  useEffect(() => { if (persist) try { localStorage.setItem("sd-admin-theme", theme); } catch { /* ignore */ } }, [theme, persist]);
+  useEffect(() => { if (persist) try { localStorage.setItem("sd-admin-palette", palette); } catch { /* ignore */ } }, [palette, persist]);
   const [orders, setOrders] = useState<Order[]>(SEED_ORDERS);
   const [openOrder, setOpenOrder] = useState<string | null>(null);
   const [bell, setBell] = useState(false);
@@ -2862,10 +2914,8 @@ export default function CorbelDashboard({
   const tabsWrap = useRef<HTMLDivElement>(null);
   const moreTabRef = useRef<HTMLElement | null>(null);
   const sheetBtnRef = useRef<HTMLButtonElement | null>(null);
-  const wideTabs = useMedia("(min-width: 1440px)");
   const closeMenu = useCallback(() => setMoreMenu(false), []);
   const closeSheet = useCallback(() => setMoreSheet(false), []);
-  useEffect(() => { if (wideTabs) setMoreMenu(false); }, [wideTabs]);
 
   const team: Member[] = useMemo(() => data?.team?.length ? data.team : [
     { initials: initialsOf(ownerName) || "MR", name: ownerName, hue: 206 },
@@ -2895,10 +2945,14 @@ export default function CorbelDashboard({
     window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 2800);
   }, []);
 
+  useEffect(() => { if (viewRequest) setView(viewRequest); }, [viewRequest]);
+  useEffect(() => { if (notice) toast(notice); }, [notice, toast]);
+
   const go = useCallback((v: View) => {
     const out = links?.[v];
-    if (out && typeof window !== "undefined") { window.location.href = out; return; }
+    if (out && typeof window !== "undefined") { if (onNavigate) onNavigate(out); else window.location.href = out; return; }
     setView(v);
+    if (active !== null && onNavigate) onNavigate(homeHref);
     setBell(false);
     setMoreMenu(false);
     mainRef.current?.scrollTo({ top: 0 });
@@ -2906,7 +2960,7 @@ export default function CorbelDashboard({
       const top = rootRef.current?.getBoundingClientRect().top ?? 0;
       if (top < 0) window.scrollBy({ top, behavior: reduce ? "auto" : "smooth" });
     }
-  }, [reduce, links]);
+  }, [reduce, links, onNavigate, active, homeHref]);
 
   const toggleTheme = (btn: HTMLElement | null) => setThemeTo(theme === "dark" ? "light" : "dark", btn);
   const setThemeTo = (next: CorbelTheme, btn?: HTMLElement | null) => {
@@ -2959,21 +3013,28 @@ export default function CorbelDashboard({
   const me = team[0];
   const unreadN = unread.size;
 
-  /* the top tabs: all seven from 1440px, the first four and More below that */
-  const curTab = tabOf(view);
-  const shownTabs = wideTabs ? TABS : TABS.slice(0, TABS_NARROW);
-  const overTabs = wideTabs ? [] : TABS.slice(TABS_NARROW);
-  const curInMore = curTab !== null && overTabs.includes(curTab);
-  const tabValue: TabId | "more" | null = curInMore ? "more" : curTab;
+  /* the top tabs, then More for the pages that are not tabs */
+  const curTab: TabId | null = ext ? (TABS.includes(active as TabId) ? (active as TabId) : null) : tabOf(view);
+  const moreOn = ext && curTab === null;
+  const tabValue: TabId | "more" | null = moreOn ? "more" : curTab;
+  const EXTRA_ICON: Record<string, LucideIcon> = { promos: Tag, team: ShieldCheck, audit: History, store: SlidersHorizontal, orderlist: Download };
+  const moreItems: MoreItem[] = extras.map((x) => ({
+    id: x.id,
+    label: x.label,
+    icon: EXTRA_ICON[x.id] ?? Package,
+    on: active === x.id,
+    onPick: () => { setBell(false); if (onNavigate) onNavigate(x.href); else window.location.href = x.href; },
+  }));
+  if (onSignOut) moreItems.push({ id: "signout", label: "Sign out", icon: LogOut, on: false, onPick: onSignOut });
   const tabItems: PillItem<TabId | "more">[] = [
-    ...shownTabs.map((id) => ({ id, label: PAGES[id].label, locked: PAGES[id].full, count: id === "orders" ? openOrders : undefined })),
-    ...(overTabs.length
+    ...TABS.map((id) => ({ id, label: PAGES[id].label, count: id === "orders" ? openOrders : undefined })),
+    ...(moreItems.length
       ? [{
           id: "more" as const,
           label: "More",
           current: false,
           trail: <ChevronDown size={14} strokeWidth={2.4} aria-hidden="true" className={`-ml-0.5 transition-transform ${moreMenu ? "rotate-180" : ""}`} />,
-          sr: curInMore && curTab ? `, showing ${PAGES[curTab].label}` : undefined,
+          sr: moreOn ? `, showing ${moreItems.find((m) => m.on)?.label ?? "another page"}` : undefined,
           attrs: { "aria-expanded": moreMenu, "aria-controls": moreMenu ? "cb-more-menu" : undefined },
         }]
       : []),
@@ -2984,9 +3045,7 @@ export default function CorbelDashboard({
   /* phones: the pages that are not on the dock live behind More */
   const inSheet = isFull(view) || view === "settings";
   const dockBtns: { id: string; label: string; icon: LucideIcon; onClick: (el: HTMLButtonElement) => void; current?: boolean; expanded?: boolean; count?: number; bell?: boolean; locked?: boolean; className?: string }[] = [
-    { id: "workspace", label: "Workspace", icon: Kanban, onClick: () => go("workspace"), current: view === "workspace", locked: true, className: "max-lg:hidden" },
-    { id: "settings", label: "Settings", icon: Settings, onClick: () => go("settings"), current: view === "settings", className: "max-lg:hidden" },
-    { id: "help", label: "Help center", icon: CircleHelp, onClick: () => go("help"), current: view === "help", locked: true, className: "max-lg:hidden" },
+    { id: "settings", label: "Settings", icon: Settings, onClick: () => go("settings"), current: view === "settings" && !ext, className: "max-lg:hidden" },
     { id: "more", label: "More pages", icon: MoreHorizontal, onClick: () => { setBell(false); setMoreSheet((o) => !o); }, expanded: moreSheet, className: "lg:hidden" },
     { id: "bell", label: "Notifications", icon: Bell, onClick: () => setBell((b) => !b), expanded: bell, bell: true },
     { id: "theme", label: theme === "dark" ? "Switch to light theme" : "Switch to dark theme", icon: theme === "dark" ? Sun : Moon, onClick: (el) => toggleTheme(el) },
@@ -3040,7 +3099,7 @@ export default function CorbelDashboard({
                     </motion.span>
                     {b.count ? <span className="absolute right-px top-0.5 h-[18px] min-w-[18px] rounded-full bg-[var(--cb-coral)] px-[5px] text-center text-[11px] font-bold leading-[18px] text-[#14202a]">{b.count}</span> : null}
                     {b.bell && unreadN > 0 && <span className="absolute right-[11px] top-[10px] h-2 w-2 rounded-full bg-[var(--cb-down)] shadow-[0_0_0_2px_var(--cb-dock)]" aria-hidden="true" />}
-                    {b.locked && <Lock size={9} strokeWidth={2.6} aria-hidden="true" className="absolute bottom-[8px] right-[8px] opacity-60" />}
+                    
                     <span className="cb-tipr">{b.id === "theme" ? "Theme" : b.label}</span>
                   </button>
                 </div>
@@ -3108,7 +3167,7 @@ export default function CorbelDashboard({
                 items={tabItems}
               />
               <AnimatePresence>
-                {moreMenu && overTabs.length > 0 && <MoreMenu items={overTabs} view={view} onGo={go} onClose={closeMenu} triggerRef={moreTabRef} />}
+                {moreMenu && moreItems.length > 0 && <MoreMenu items={moreItems} onClose={closeMenu} triggerRef={moreTabRef} />}
               </AnimatePresence>
             </div>
             <div className="flex items-center gap-2.5 justify-self-end">
@@ -3121,6 +3180,7 @@ export default function CorbelDashboard({
           </motion.header>
 
           <main ref={mainRef} className={`cb-scroll min-w-0 flex-1 px-4 pb-[120px] sm:px-6 lg:overflow-y-auto lg:pb-10 lg:pl-[104px] lg:pr-7 ${locked ? "lg:flex lg:flex-col" : ""}`}>
+            {ext ? <div className="lg" key={active}>{children}</div> : (<>
             {/* page head: the title, the glass row of sub-pages, live shoppers */}
             <div className="mb-5 flex min-h-12 flex-wrap items-center gap-x-[clamp(20px,2.4vw,36px)] gap-y-3 max-md:mb-4">
               <RiseTitle key={view} text={TITLES[view]} />
@@ -3163,11 +3223,12 @@ export default function CorbelDashboard({
                 {isFull(view) && <LockedView id={view} />}
               </motion.div>
             </AnimatePresence>
+            </>)}
           </main>
         </div>
 
         <AnimatePresence>
-          {moreSheet && <MoreSheet view={view} onGo={go} onClose={closeSheet} triggerRef={sheetBtnRef} />}
+          {moreSheet && <MoreSheet view={view} onGo={go} onClose={closeSheet} triggerRef={sheetBtnRef} extra={moreItems} />}
         </AnimatePresence>
 
         <OrderSheet order={orders.find((o) => o.id === openOrder) ?? null} onClose={() => setOpenOrder(null)} onAdvance={advance} />

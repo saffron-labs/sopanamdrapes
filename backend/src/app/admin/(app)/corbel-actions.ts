@@ -23,7 +23,7 @@ export async function advanceOrder(number: string): Promise<{ ok: boolean; messa
     const step = NEXT[row.status];
     if (!step) return { ok: false, message: `Order ${number} can't move any further here.` };
     await adminTransition(db(), ctx, row.id, step.to, {});
-    revalidatePath('/corbel');
+    revalidatePath('/admin');
     return { ok: true, message: `Order ${number} marked as ${step.label}` };
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : 'Could not update that order.' };
