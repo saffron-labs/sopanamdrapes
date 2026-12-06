@@ -19,11 +19,11 @@ function Slider({ images, interval = 4500 }: { images: string[]; interval?: numb
       <AnimatePresence initial={false}>
         <motion.img key={i} src={images[i]} alt="" initial={{ opacity: 0, x: 50 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -50 }} transition={{ duration: 0.8, ease: 'easeInOut' }} />
       </AnimatePresence>
-      <div className="dots">
+      {images.length > 1 && <div className="dots">
         {images.map((_, n) => (
           <button key={n} type="button" aria-label={`Show photo ${n + 1}`} aria-current={n === i} onClick={() => setI(n)} />
         ))}
-      </div>
+      </div>}
     </div>
   );
 }
