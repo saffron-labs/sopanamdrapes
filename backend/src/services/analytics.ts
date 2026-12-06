@@ -118,7 +118,7 @@ export async function intelligence(db: Db) {
         count(distinct visitor_id) filter (where is_new)::int new_visitors
       from visitor_sessions where first_seen >= ${TODAY}`),
     db.execute(sql`select to_char(g.d, 'YYYY-MM-DD') day, count(distinct v.visitor_id)::int n
-      from generate_series((now() at time zone ${IST})::date - 13, (now() at time zone ${IST})::date, interval '1 day') g(d)
+      from generate_series(((now() at time zone ${IST})::date - 13)::timestamp, (now() at time zone ${IST})::date::timestamp, interval '1 day') g(d)
       left join visitor_sessions v on (v.first_seen at time zone ${IST})::date = g.d::date group by g.d order by g.d`),
     db.execute(sql`select extract(hour from first_seen at time zone ${IST})::int h, count(distinct visitor_id)::int n
       from visitor_sessions where first_seen >= ${TODAY} group by 1`),
@@ -132,7 +132,7 @@ export async function intelligence(db: Db) {
           and o.status not in ('cancelled','pending_payment'))) as conv from leads)
       select count(*)::int total, count(*) filter (where created_at >= ${TODAY})::int today, count(*) filter (where created_at >= now() - interval '7 days')::int week,
         count(*) filter (where conv)::int converted, count(*) filter (where conv and updated_at >= ${TODAY})::int converted_today from l`),
-    db.execute(sql`select l.name, l.phone, l.via, l.created_at at, (l.converted_at is not null or exists (select 1 from orders o
+    db.execute(sql`select l.name, l.phone, l.via, l.created_at as at, (l.converted_at is not null or exists (select 1 from orders o
         where o.contact_phone = '+91' || l.phone and o.status not in ('cancelled','pending_payment'))) conv
       from leads l order by l.created_at desc limit 12`),
     db.execute(sql`select count(*)::int n from customers where google_sub is not null and created_at >= ${TODAY}`),
