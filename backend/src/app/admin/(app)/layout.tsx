@@ -5,7 +5,7 @@ import { logoutAction } from '../actions';
 import { Dock } from './nav';
 
 const LINKS: { href: string; label: string; perm: Permission }[] = [
-  { href: '/admin', label: 'Dashboard', perm: 'reports.read' },
+  { href: '/corbel', label: 'Dashboard', perm: 'reports.read' },
   { href: '/admin/intelligence', label: 'Intelligence room', perm: 'reports.read' },
   { href: '/admin/orders', label: 'Orders', perm: 'orders.read' },
   { href: '/admin/catalog', label: 'Catalogue', perm: 'catalog.read' },

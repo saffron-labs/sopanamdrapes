@@ -74,10 +74,33 @@ import {
    the nav as a preview of what it holds. Light and dark, four palettes.
    ========================================================================= */
 
+export type { Order as CorbelOrder };
 export type CorbelPalette = "mono" | "pastel" | "ocean" | "sage";
 export type CorbelTheme = "light" | "dark";
 
+export interface CorbelData {
+  year: number; month: number;
+  rev: { online: { cur: number[]; prev: number[] }; store: { cur: number[]; prev: number[] } };
+  aov: Record<"all" | "online" | "store", number>;
+  heat: { online: number[][]; store: number[][] };
+  visits: Record<"all" | "online" | "store", { total: number; delta: number; label: string; parts: { label: string; value: number }[] }>;
+  kpi: Record<"all" | "online" | "store", { active: number; activeD: number; units: number; unitsD: number; conv: number; convD: number; score: number; scoreD: number; note: [string, string] }>;
+  unitTarget: Record<"all" | "online" | "store", number>;
+  orders: Order[];
+  notices: { id: string; kind: "order" | "alert" | "package"; text: string; ago: number }[];
+  team: { initials: string; name: string; hue: number }[];
+  live: number;
+  ownerEmail?: string;
+  subtitle?: string;
+}
+/** Pages of the template that exist for real elsewhere: opening one navigates there. */
+export type CorbelLinks = Partial<Record<string, string>>;
+export type CorbelAdvance = (orderNumber: string) => Promise<{ ok: boolean; message: string }>;
+
 export interface CorbelDashboardProps {
+  data?: CorbelData;
+  onAdvance?: CorbelAdvance;
+  links?: CorbelLinks;
   /** Shop name in the top bar. */
   storeName?: string;
   /** The signed-in owner; initials are taken from it. */
@@ -96,10 +119,10 @@ const IN_OUT: [number, number, number, number] = [0.65, 0, 0.35, 1];
 const BACK: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 /* ── formatters ─────────────────────────────────────────────────────────── */
-const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
-const money2 = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const moneyK = (n: number) => `$${(n / 1000).toFixed(1)}k`;
-const num = (n: number) => Math.round(n).toLocaleString("en-US");
+const money = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+const money2 = (n: number) => `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const moneyK = (n: number) => `₹${(n / 1000).toFixed(1)}k`;
+const num = (n: number) => Math.round(n).toLocaleString("en-IN");
 const pct = (n: number, d = 0) => `${(n * 100).toFixed(d)}%`;
 const initialsOf = (name: string) =>
   name.replace(/&/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("");
@@ -119,10 +142,10 @@ const SCOPES: { id: Scope; label: string }[] = [
   { id: "online", label: "Online" },
   { id: "store", label: "In store" },
 ];
-const YEAR = 2026;
-const MONTH = 9;
+let YEAR = 2026;
+let MONTH = 9;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const REV: Record<"online" | "store", Record<"cur" | "prev", number[]>> = {
+let REV: Record<"online" | "store", Record<"cur" | "prev", number[]>> = {
   online: {
     cur: [11.2, 13.4, 16.8, 14.1, 18.9, 25.4, 21.7, 19.6, 23.8, 26.1, 27.5, 31.2],
     prev: [8.4, 9.9, 12.1, 11.6, 14.2, 18.8, 16.4, 15.1, 17.9, 18.6, 21.3, 26.8],
@@ -138,14 +161,14 @@ function revenue(scope: Scope, year: "cur" | "prev"): number[] {
 }
 function axisMax(s: Scope) {
   const top = Math.max(...revenue(s, "cur"), ...revenue(s, "prev")) * 1.04;
-  const step = [5, 10, 15, 20, 25, 30].find((st) => st * 4 >= top) ?? 30;
+  const step = [5, 10, 15, 20, 25, 30, 50, 75, 100, 150, 250, 500, 1000, 2500].find((st) => st * 4 >= top) ?? 2500;
   return step * 4;
 }
-const AOV: Record<Scope, number> = { all: 71, online: 64, store: 86 };
+let AOV: Record<Scope, number> = { all: 71, online: 64, store: 86 };
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const DAYPARTS = ["12 AM – 8 AM", "8 AM – 12 PM", "12 PM – 4 PM", "4 PM – 12 AM"];
 const DAYPART_SHORT = ["12–8a", "8a–12p", "12–4p", "4p–12a"];
-const HEAT: Record<"online" | "store", number[][]> = {
+let HEAT: Record<"online" | "store", number[][]> = {
   online: [
     [1800, 1650, 1720, 1900, 2100, 2600, 2400],
     [5200, 4800, 5600, 5100, 4700, 6900, 7400],
@@ -161,19 +184,21 @@ const HEAT: Record<"online" | "store", number[][]> = {
 };
 const heat = (s: Scope) => (s !== "all" ? HEAT[s] : HEAT.online.map((r, i) => r.map((v, j) => v + (HEAT.store[i]?.[j] ?? 0))));
 interface Split { label: string; value: number }
+let VISITS: Record<Scope, { total: number; delta: number; label: string; parts: Split[] }> | null = null;
 function visitSplit(s: Scope): { total: number; delta: number; label: string; parts: Split[] } {
+  if (VISITS) return VISITS[s];
   if (s === "store")
     return { total: 52460, delta: 0.031, label: "Store footfall", parts: [{ label: "Walk-in", value: 37250 }, { label: "Click & collect", value: 11020 }, { label: "Appointments", value: 4190 }] };
   if (s === "online")
     return { total: 162400, delta: 0.112, label: "Website visits", parts: [{ label: "Mobile", value: 103940 }, { label: "Desktop", value: 47100 }, { label: "Tablet", value: 11360 }] };
   return { total: 214860, delta: 0.085, label: "Total visits", parts: [{ label: "Website", value: 162400 }, { label: "In store", value: 41440 }, { label: "Click & collect", value: 11020 }] };
 }
-const KPI: Record<Scope, { active: number; activeD: number; units: number; unitsD: number; conv: number; convD: number; score: number; scoreD: number; note: [string, string] }> = {
+let KPI: Record<Scope, { active: number; activeD: number; units: number; unitsD: number; conv: number; convD: number; score: number; scoreD: number; note: [string, string] }> = {
   all: { active: 48320, activeD: 0.142, units: 3842, unitsD: 0.064, conv: 0.048, convD: -0.002, score: 86, scoreD: 3, note: ["Ahead of plan", "Both channels beat last month. Online did most of the lifting."] },
   online: { active: 31140, activeD: 0.186, units: 2316, unitsD: 0.098, conv: 0.039, convD: -0.004, score: 91, scoreD: 6, note: ["Online is carrying the quarter", "Mobile checkout is converting better since the new payment page."] },
   store: { active: 17180, activeD: 0.071, units: 1526, unitsD: 0.022, conv: 0.074, convD: 0.008, score: 74, scoreD: -2, note: ["Shops slightly behind plan", "Weekday footfall dipped at Harbor. Weekends are still strong."] },
 };
-const UNIT_TARGET: Record<Scope, number> = { all: 5000, online: 3000, store: 2000 };
+let UNIT_TARGET: Record<Scope, number> = { all: 5000, online: 3000, store: 2000 };
 const EQ: Record<Scope, number[]> = {
   all: [0.42, 0.55, 0.5, 0.68, 0.61, 0.74, 0.58, 0.82, 0.7, 0.9],
   online: [0.35, 0.48, 0.44, 0.6, 0.56, 0.66, 0.5, 0.7, 0.62, 0.78],
@@ -191,6 +216,7 @@ const STAFF = ["Leo Tanaka", "Jonah Okafor"];
 interface Line { name: string; qty: number; price: number; hue: number }
 interface OrderEvent { status: OrderStatus; ago: number; by: string }
 interface Order {
+  total?: number; shipping?: number;
   id: string; customer: string; city: string; hue: number; channel: Channel; payment: string;
   status: OrderStatus; placed: number; lines: Line[]; address: string; history: OrderEvent[];
 }
@@ -210,7 +236,7 @@ function seedOrder(id: string, customer: string, city: string, hue: number, plac
   }));
   return { id, customer, city, hue, channel, payment, status, placed, lines, history, address: channel === "store" ? "Collected in store" : `${street}, ${city}` };
 }
-const SEED_ORDERS: Order[] = [
+let SEED_ORDERS: Order[] = [
   seedOrder("#10482", "Sofia Bianchi", "Brooklyn, NY", 181, 22, "online", "Apple Pay", "pending", [L("Oak Serving Board", 1), L("Beeswax Candles, pair", 2)], "412 Willow St"),
   seedOrder("#10481", "Ravi Kapoor", "Phoenix, AZ", 60, 100, "online", "Card", "pending", [L("Stoneware Mug, Fog", 2)], "88 Cedar St"),
   seedOrder("#10480", "Hana Sato", "San Diego, CA", 350, 190, "online", "PayPal", "pending", [L("Wool Throw, Moss", 1)], "731 Maple St"),
@@ -227,8 +253,8 @@ const SEED_ORDERS: Order[] = [
   seedOrder("#10469", "Clara Jensen", "Madison, WI", 190, 3500, "store", "Card", "delivered", [L("Walnut Pen Tray", 1)], ""),
 ];
 const subtotal = (o: Order) => o.lines.reduce((s, l) => s + l.qty * l.price, 0);
-const shippingOf = (o: Order) => (o.channel === "store" || subtotal(o) > 75 ? 0 : 6.5);
-const orderTotal = (o: Order) => subtotal(o) + shippingOf(o);
+const shippingOf = (o: Order) => o.shipping ?? (o.channel === "store" || subtotal(o) > 75 ? 0 : 6.5);
+const orderTotal = (o: Order) => o.total ?? subtotal(o) + shippingOf(o);
 const itemsOf = (o: Order) => o.lines.reduce((s, l) => s + l.qty, 0);
 const isOpen = (o: Order) => o.status === "pending" || o.status === "paid" || o.status === "packed";
 
@@ -236,7 +262,7 @@ interface Member { initials: string; name: string; hue: number }
 
 /* ── notifications ──────────────────────────────────────────────────────── */
 interface Notice { id: string; icon: LucideIcon; text: string; ago: number }
-const NOTICES: Notice[] = [
+let NOTICES: Notice[] = [
   { id: "n1", icon: ShoppingCart, text: "New order #10482 from Sofia Bianchi", ago: 22 },
   { id: "n2", icon: MessageSquare, text: "Sofia Bianchi sent you a message", ago: 4 },
   { id: "n3", icon: TriangleAlert, text: "Enamel Colander is out of stock", ago: 180 },
@@ -925,7 +951,7 @@ function RevenueChart({ scope }: { scope: Scope }) {
   return (
     <>
       <header className="mb-3.5 flex min-h-8 flex-wrap items-center gap-x-2.5 gap-y-1">
-        <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">Revenue <InfoDot text={`Monthly revenue. November and December ${YEAR} are the forecast.`} /></h2>
+        <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">Revenue <InfoDot text={`Monthly revenue. Months after ${MONTHS[MONTH]} have no sales yet.`} /></h2>
         <span className="cb-faint text-[12.5px] max-sm:order-3 max-sm:w-full">{money(total)} {year === "cur" ? "so far this year" : `in ${YEAR - 1}`}</span>
         <div className="ml-auto">
           <Segmented small label="Year" items={[{ id: "prev", label: String(YEAR - 1) }, { id: "cur", label: String(YEAR) }]} value={year} onChange={(y) => setYear(y as "cur" | "prev")} />
@@ -1218,7 +1244,7 @@ function DashboardView({ storeName, onGo, toast }: { storeName: string; onGo: (v
         <div className="max-sm:flex-1 max-sm:[&>div]:w-full">
           <Segmented tabs label="Sales channel" items={SCOPES} value={scope} onChange={setScope} />
         </div>
-        <p className="cb-faint flex items-center gap-1.5 text-[12.5px] max-md:hidden"><Clock size={15} aria-hidden="true" />October {YEAR}, month to date</p>
+        <p className="cb-faint flex items-center gap-1.5 text-[12.5px] max-md:hidden"><Clock size={15} aria-hidden="true" />{["January","February","March","April","May","June","July","August","September","October","November","December"][MONTH]} {YEAR}, month to date</p>
         <div className="flex gap-2 max-sm:w-full">
           <button type="button" className="cb-btn max-sm:flex-1" onClick={() => onGo("orders")}><ShoppingCart size={16} aria-hidden="true" />Open orders</button>
           <button type="button" className="cb-btn cb-btn-ink max-sm:flex-1" onClick={doExport}>
@@ -1571,7 +1597,7 @@ const NOTIFY: { id: NotifyKey; label: string; desc: string }[] = [
 const ZONES: [string, string][] = [
   ["America/Los_Angeles", "Pacific time, Los Angeles"], ["America/Denver", "Mountain time, Denver"],
   ["America/Chicago", "Central time, Chicago"], ["America/New_York", "Eastern time, New York"],
-  ["Europe/London", "United Kingdom, London"], ["Europe/Berlin", "Central Europe, Berlin"],
+  ["Europe/London", "United Kingdom, London"], ["Europe/Berlin", "Central Europe, Berlin"], ["Asia/Kolkata", "India, Kolkata"],
 ];
 const ROLES = ["Admin", "Store manager", "Marketing", "Fulfilment", "Support", "Viewer"];
 /** The palettes on offer; each swatch shows its four tile colours. */
@@ -1719,7 +1745,7 @@ function SettingsView({ theme, palette, onTheme, onPalette, owner, store, onSave
 }) {
   const [tab, setTab] = useState<SetTab>("profile");
   const seed = useCallback((): SetDraft => ({
-    name: owner, email: "mara@corbelsupply.co", store, currency: "USD", timezone: "America/New_York",
+    name: owner, email: OWNER_EMAIL, store, currency: "INR", timezone: "Asia/Kolkata",
     notify: { orders: true, stock: true, messages: true, weekly: true, marketing: false },
     shops: {
       main: { street: "118 Main Street", city: "Beacon, NY 12508", hours: "Mon–Sat, 10 AM – 6 PM" },
@@ -1760,7 +1786,7 @@ function SettingsView({ theme, palette, onTheme, onPalette, owner, store, onSave
 
   /* team: acts at once */
   const [mates, setMates] = useState<Mate[]>(() => [
-    { name: owner, email: "mara@corbelsupply.co", role: "Owner", hue: 206 },
+    { name: owner, email: OWNER_EMAIL, role: "Owner", hue: 206 },
     ...team.slice(1).map((m, i) => ({ name: m.name, email: `${m.name.split(" ")[0]?.toLowerCase() ?? "team"}@corbelsupply.co`, role: ROLES[[1, 2, 3, 4][i] ?? 5] ?? "Viewer", hue: m.hue })),
   ]);
   useEffect(() => { setMates((ms) => ms.map((m, i) => (i === 0 ? { ...m, name: owner } : m))); }, [owner]);
@@ -1839,7 +1865,7 @@ function SettingsView({ theme, palette, onTheme, onPalette, owner, store, onSave
                   </Field>
                   <Field label="Currency">
                     <select className={INPUT} value={draft.currency} onChange={(e) => set("currency", e.target.value)}>
-                      <option value="USD">US dollar (USD)</option><option value="EUR">Euro (EUR)</option><option value="GBP">British pound (GBP)</option>
+                      <option value="INR">Indian rupee (INR)</option><option value="USD">US dollar (USD)</option><option value="EUR">Euro (EUR)</option><option value="GBP">British pound (GBP)</option>
                     </select>
                   </Field>
                   <Field label="Time zone">
@@ -2792,13 +2818,26 @@ function MoreSheet({ view, onGo, onClose, triggerRef }: { view: View; onGo: (v: 
    The shell
    ========================================================================= */
 
+const NOTICE_ICON: Record<string, LucideIcon> = { order: ShoppingCart, alert: TriangleAlert, package: Package };
+let OWNER_EMAIL = "mara@corbelsupply.co";
+function applyData(d: CorbelData) {
+  if (d.ownerEmail) OWNER_EMAIL = d.ownerEmail;
+  YEAR = d.year; MONTH = d.month; REV = d.rev; AOV = d.aov; HEAT = d.heat; VISITS = d.visits; KPI = d.kpi; UNIT_TARGET = d.unitTarget;
+  SEED_ORDERS = d.orders;
+  NOTICES = d.notices.map((n) => ({ id: n.id, icon: NOTICE_ICON[n.kind] ?? Package, text: n.text, ago: n.ago }));
+}
+
 export default function CorbelDashboard({
+  data,
+  onAdvance,
+  links,
   storeName: storeProp = "Corbel Supply Co.",
   ownerName: ownerProp = "Mara Reyes",
   palette: paletteProp = "mono",
   theme: themeProp = "light",
   className = "",
 }: CorbelDashboardProps) {
+  if (data) applyData(data);
   const reduce = useReducedMotion();
   const rootRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
@@ -2815,9 +2854,9 @@ export default function CorbelDashboard({
   const [orders, setOrders] = useState<Order[]>(SEED_ORDERS);
   const [openOrder, setOpenOrder] = useState<string | null>(null);
   const [bell, setBell] = useState(false);
-  const [unread, setUnread] = useState<Set<string>>(() => new Set(["n1", "n2", "n3"]));
+  const [unread, setUnread] = useState<Set<string>>(() => new Set(NOTICES.slice(0, 3).map((n) => n.id)));
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([]);
-  const [live, setLive] = useState(1284);
+  const [live, setLive] = useState(data?.live ?? 1284);
   const [moreMenu, setMoreMenu] = useState(false);
   const [moreSheet, setMoreSheet] = useState(false);
   const tabsWrap = useRef<HTMLDivElement>(null);
@@ -2828,21 +2867,27 @@ export default function CorbelDashboard({
   const closeSheet = useCallback(() => setMoreSheet(false), []);
   useEffect(() => { if (wideTabs) setMoreMenu(false); }, [wideTabs]);
 
-  const team: Member[] = useMemo(() => [
+  const team: Member[] = useMemo(() => data?.team?.length ? data.team : [
     { initials: initialsOf(ownerName) || "MR", name: ownerName, hue: 206 },
     { initials: "JO", name: "Jonah Okafor", hue: 162 },
     { initials: "AP", name: "Ana Petrova", hue: 12 },
     { initials: "LT", name: "Leo Tanaka", hue: 181 },
     { initials: "PS", name: "Priya Shah", hue: 330 },
-  ], [ownerName]);
+  ], [ownerName, data]);
 
-  /* live shoppers drift a little every few seconds */
+  /* live shoppers: the real count, refreshed every few seconds when real data is supplied */
   useEffect(() => {
+    if (data) {
+      let off = false;
+      const tick = () => fetch("/admin/intelligence/live", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (!off && j && typeof j.now === "number") setLive(j.now); }).catch(() => {});
+      const t = window.setInterval(tick, 8000);
+      return () => { off = true; window.clearInterval(t); };
+    }
     let seed = 172;
     const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     const t = window.setInterval(() => setLive((n) => Math.max(1110, Math.min(1490, n + Math.round((rand() - 0.46) * 42)))), 2600);
     return () => window.clearInterval(t);
-  }, []);
+  }, [data]);
 
   const toast = useCallback((text: string) => {
     const id = Date.now() + Math.random();
@@ -2851,6 +2896,8 @@ export default function CorbelDashboard({
   }, []);
 
   const go = useCallback((v: View) => {
+    const out = links?.[v];
+    if (out && typeof window !== "undefined") { window.location.href = out; return; }
     setView(v);
     setBell(false);
     setMoreMenu(false);
@@ -2859,7 +2906,7 @@ export default function CorbelDashboard({
       const top = rootRef.current?.getBoundingClientRect().top ?? 0;
       if (top < 0) window.scrollBy({ top, behavior: reduce ? "auto" : "smooth" });
     }
-  }, [reduce]);
+  }, [reduce, links]);
 
   const toggleTheme = (btn: HTMLElement | null) => setThemeTo(theme === "dark" ? "light" : "dark", btn);
   const setThemeTo = (next: CorbelTheme, btn?: HTMLElement | null) => {
@@ -2887,6 +2934,14 @@ export default function CorbelDashboard({
       label = STATUS_LABEL[next].toLowerCase();
       return { ...o, status: next, history: [...o.history, { status: next, ago: 0, by: ownerName }] };
     }));
+    if (onAdvance) {
+      const before = orders.find((o) => o.id === id);
+      onAdvance(id).then((r) => {
+        if (!r.ok) { setOrders((os) => os.map((o) => (o.id === id && before ? before : o))); toast(r.message); }
+        else toast(r.message);
+      }).catch(() => { setOrders((os) => os.map((o) => (o.id === id && before ? before : o))); toast("Could not update that order. Try again."); });
+      return;
+    }
     window.setTimeout(() => { if (label) toast(`Order ${id} marked as ${label}`); }, 0);
   };
 
@@ -3037,7 +3092,7 @@ export default function CorbelDashboard({
               <span className="grid h-10 w-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-pill)] text-[var(--cb-on-pill)]"><Logo className="h-5 w-5" /></span>
               <span className="grid min-w-0 leading-[1.2]">
                 <b className="truncate text-[17px] font-bold tracking-[-0.02em] max-md:text-[15px]">{storeName}</b>
-                <small className="cb-muted whitespace-nowrap text-xs max-xl:hidden">Online and two shops</small>
+                <small className="cb-muted whitespace-nowrap text-xs max-xl:hidden">{data?.subtitle ?? "Online and two shops"}</small>
               </span>
             </button>
             <div ref={tabsWrap} className="relative hidden min-w-0 justify-self-center lg:block">
