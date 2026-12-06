@@ -117,7 +117,7 @@ export async function intelligence(db: Db) {
         count(*) filter (where pageviews <= 1)::int bounces, coalesce(avg(extract(epoch from last_seen - first_seen)),0)::int avg_sec,
         count(distinct visitor_id) filter (where is_new)::int new_visitors
       from visitor_sessions where first_seen >= ${TODAY}`),
-    db.execute(sql`select to_char(g.d, 'YYYY-MM-DD') day, count(distinct v.visitor_id)::int n
+    db.execute(sql`select to_char(g.d, 'YYYY-MM-DD') as day, count(distinct v.visitor_id)::int n
       from generate_series(((now() at time zone ${IST})::date - 13)::timestamp, (now() at time zone ${IST})::date::timestamp, interval '1 day') g(d)
       left join visitor_sessions v on (v.first_seen at time zone ${IST})::date = g.d::date group by g.d order by g.d`),
     db.execute(sql`select extract(hour from first_seen at time zone ${IST})::int h, count(distinct visitor_id)::int n
