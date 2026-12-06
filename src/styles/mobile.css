@@ -1,0 +1,338 @@
+/*
+ * Phone layout pass. Loaded last so it wins over site.css.
+ * Goal: more product per screen, less chrome, calmer type.
+ * Everything that changes layout sits inside the phone media query;
+ * the type fixes at the top apply everywhere.
+ */
+
+/* ---------- Type, all sizes ---------- */
+
+/* Cormorant's default numerals are old-style (₹1 2,236). Prices need lining figures. */
+body,
+h1, h2, h3, h4,
+.price, .pdp-price, .plate-price {
+  font-variant-numeric: lining-nums;
+}
+.price b, .pdp-price, .plate-price, .bag-total, .subtotal {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* The breadcrumb's Home link was showing the browser's default blue. */
+.subpage-crumbs a {
+  color: inherit;
+  text-decoration: none;
+}
+.subpage-crumbs a:hover { color: var(--accent); }
+
+/* Discount, next to the struck MRP. */
+.card.catalog-card .price i {
+  font-style: normal;
+  font-family: var(--body);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--good);
+}
+
+/* Small bag button on product photos: phones only. */
+.quick-add { display: none; }
+
+/* Mobile-menu extras (account, theme): phones only. */
+.nav-extra { display: none; }
+
+/* Price inside the Add to bag button: only in the phone's fixed bar. */
+.pdp-bar-price { display: none; }
+
+@media (max-width: 640px) {
+  body {
+    font-size: 15px;
+    line-height: 1.5;
+    --muted: #5e4f4c;
+  }
+
+  /* Fewer letter-spaced caps labels, and smaller where they stay. */
+  .eyebrow {
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+  }
+  .collection-count,
+  .catalog-topbar-sub { letter-spacing: 0.06em; }
+
+  /* ---------- Header: one line, 56px ---------- */
+  header .bar {
+    min-height: 56px;
+    padding-block: 6px;
+  }
+  .brand {
+    font-size: 19px;
+    letter-spacing: 0.1em;
+  }
+  .brand span { display: none; }
+  header .ibtn {
+    width: 40px;
+    height: 40px;
+  }
+
+  /* Menu: account and theme live here on phones. */
+  .nav-extra {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: 0;
+    border-top: 1px solid var(--line);
+    padding: 14px 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  /* ---------- Home hero: about 60% of the screen ---------- */
+  .home-page .slide picture { height: 62svh; min-height: 0; max-height: 520px; }
+  .home-page .banner .hl { font-size: 34px; }
+  .home-page .banner .btn {
+    padding: 12px 16px;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+  }
+
+  /* ---------- Collection and ornaments page banners: a short strip ---------- */
+  body:not(.home-page) .banner .slide picture { height: 34svh; min-height: 220px; max-height: 300px; }
+  body:not(.home-page) .banner .hl { font-size: 28px; }
+  body:not(.home-page) .banner .lead { display: none; }
+  body:not(.home-page) .banner .cta { margin-top: 12px; }
+  body:not(.home-page) .banner .btn { padding: 10px 14px; font-size: 11.5px; }
+
+  /* ---------- Trust strip: one row of chips that scroll sideways ---------- */
+  .sd-promise-list {
+    display: flex !important;
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding: 12px 16px !important;
+    margin: 0;
+  }
+  .sd-promise-list::-webkit-scrollbar { display: none; }
+  .sd-promise-item {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px !important;
+    border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+    border-radius: 999px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .sd-promise-item svg { width: 16px; height: 16px; }
+  .sd-promise-text { font-family: var(--body); font-size: 13px; }
+  .sd-promise-text small,
+  .sd-promise-text span:not(:first-child) { display: none; }
+
+  /* ---------- Section spacing: half of what it was ---------- */
+  .band-section,
+  .subpage-wrap-band { padding-block: 28px !important; }
+  .band-section h2,
+  .collection-section h2,
+  .catalog-topbar h1 { font-size: 30px; }
+  .collection-sub,
+  .ornaments-sub { font-size: 14px; }
+  .margin-botanical { display: none; }
+
+  /* Home saree reel: smaller plates, compact text, no overlay buttons. */
+  .reel-set .saree-plate { flex-basis: 40vw !important; gap: 6px; }
+  .reel-set { gap: 10px !important; }
+  .plate-hover-bar { display: none !important; }
+  .plate-title { font-family: var(--body); font-size: 13.5px !important; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .plate-tone { font-size: 12px !important; }
+  .plate-price { font-family: var(--body); font-size: 14px !important; font-weight: 600; }
+
+  /* Category arches: smaller, more of them visible, scroll sideways. */
+  #worldGrid .house-popout-card { flex-basis: 38vw; }
+
+  /* Ornaments banner on home: photo with the copy over it, no empty band. */
+  .ornaments-banner { min-height: 0 !important; padding: 0 !important; }
+  .ornaments-media img { height: 240px; width: 100%; object-fit: cover; }
+  .ornaments-banner-inner { padding-block: 16px 20px !important; }
+  .ornaments-copy { padding: 0 !important; }
+  .ornaments-copy h2 { font-size: 30px; }
+
+  /* ---------- Product grid: 4 per screen ---------- */
+  .catalog-grid:not(.is-list),
+  .catalog-main .catalog-grid.grid,
+  .grid.orn,
+  #picks,
+  #more.catalog-grid.grid {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 18px 10px !important;
+  }
+  .catalog-grid:not(.is-list) .card.catalog-card,
+  .grid .card.catalog-card {
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  .card.catalog-card .art,
+  .card.catalog-card .art.orn-frame {
+    aspect-ratio: 3 / 4;
+    border-radius: 6px;
+  }
+  .card.catalog-card .card-copy { padding: 8px 2px 0 !important; gap: 2px; }
+  .card.catalog-card h3,
+  .catalog-grid:not(.is-list) .card.catalog-card h3 {
+    font-family: var(--body);
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card.catalog-card .meta {
+    font-size: 12px;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card.catalog-card .price {
+    margin-top: 2px;
+    gap: 6px;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+  .card.catalog-card .price b {
+    font-family: var(--body);
+    font-size: 14.5px;
+    font-weight: 600;
+  }
+  .card.catalog-card .price s { font-size: 12px; }
+
+  /* The big buttons go; the whole card opens the product, the bag icon adds it. */
+  .catalog-grid:not(.is-list) .card.catalog-card .actions,
+  .grid .card.catalog-card .actions { display: none !important; }
+
+  .card.catalog-card .wish-btn,
+  .quick-add {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 0;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    padding: 0;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  }
+  .card.catalog-card .wish-btn { top: 8px; right: 8px; }
+  .quick-add {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    z-index: 2;
+  }
+  .quick-add svg,
+  .card.catalog-card .wish-btn svg { width: 17px; height: 17px; }
+  .quick-add svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .quick-add:active { transform: scale(0.94); }
+
+  /* Ornament rows that scroll sideways keep the same compact card. */
+  .pair-row .card.catalog-card .actions { display: none !important; }
+
+  /* Festival tiles on collection pages: two per row. */
+  .festive-mosaic { grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+  .festive-tile-img { aspect-ratio: 3 / 4 !important; }
+  .festive-tile-foot { padding: 8px 10px !important; }
+  .festive-tile-foot h3, .festive-tile h3 { font-size: 16px !important; }
+  .festive-tile-foot p, .festive-tile p { font-size: 11.5px !important; }
+
+  /* ---------- Listing toolbar: one row ---------- */
+  .catalog-controls {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+    position: sticky;
+    top: 56px;
+    z-index: 5;
+    background: var(--bg);
+    margin-inline: -16px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .filter-toggle {
+    padding: 8px 14px !important;
+    font-size: 13px !important;
+    border-radius: 999px;
+  }
+  /* Keep the select, drop the "Sort by:" words. */
+  .sort-label { display: flex !important; margin-left: auto; font-size: 0 !important; }
+  .sort-select {
+    font-size: 13px !important;
+    padding: 8px 28px 8px 12px !important;
+    min-width: 0 !important;
+    width: auto !important;
+  }
+  .view-toggle-group { display: none !important; }
+  .catalog-topbar { margin-bottom: 4px; }
+  .catalog-topbar p { font-size: 14px; }
+
+  /* ---------- Product page ---------- */
+  .pdp-crumbs { display: none; }
+  .pdp-gallery { margin-inline: -16px; }
+  .pdp-stage { border-radius: 0; }
+  .pdp-thumbs { padding-inline: 16px; gap: 8px; }
+  .pdp-title { font-size: 28px; }
+  .pdp-info { padding-bottom: 88px; }
+
+  /* Fixed buy bar, like the Styling Room's. */
+  .pdp-actions {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 0 !important;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -6px 18px rgba(34, 19, 22, 0.08);
+  }
+  .pdp-actions .btn {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 8px !important;
+    font-size: 13px !important;
+    letter-spacing: 0.04em;
+    justify-content: center;
+  }
+  .pdp-actions .pdp-buy { order: 2; }
+  .pdp-actions .pdp-style { order: 1; }
+  .pdp-bar-price { display: inline; }
+
+  /* Sakhi's button sits above the buy bar on the product page. */
+  body:has(.pdp-actions) .sk-launch,
+  body:has(.pdp-actions) [class*="sakhi-launch"] { bottom: 84px !important; }
+
+  /* Related sarees: two columns, compact. */
+  .pdp-related-grid { grid-template-columns: 1fr 1fr !important; gap: 14px 10px !important; }
+
+  /* ---------- Sakhi nudge: smaller, never covers half the screen ---------- */
+  [class*="tease"] {
+    max-width: 240px !important;
+    font-size: 13px !important;
+    padding: 10px 12px !important;
+  }
+}
