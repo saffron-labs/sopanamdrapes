@@ -41,9 +41,9 @@ export function AuthShell({ title, sub, children }: { title: string; sub: string
                 <p>Orders, sarees and customers, all in one place.</p>
               </div>
             )}
-            <div className="brand"><Mark /><div><b>Sopanam Drapes</b><small>Store admin</small></div></div>
           </aside>
           <div className="authpane">
+            <div className="brand"><Mark /><div><b>Sopanam Drapes</b><small>Store admin</small></div></div>
             <div className="authcard">
               <h1>{title}</h1>
               <p className="sub">{sub}</p>
