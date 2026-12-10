@@ -10,8 +10,9 @@ let stage='';
 const roomUrl=L=>'styling-room.html?style='+L.s.id+'&sel='+Object.values(L.sel).filter(Boolean).join(',');
 function toStage(L){try{parent.postMessage({type:'sd-look',sid:L.s.id,sel:L.sel},location.origin)}catch(e){}}
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
-// On GitHub Pages (saffronlabs.in) there is no server, so the AI route is called on Vercel.
-const API=/vercel\.app$|^localhost/.test(location.hostname)?'/api/chat':'https://sopanam-drapes.vercel.app/api/chat';
+// The main app serves /api/chat on the same origin. Only the GitHub Pages demo (saffronlabs.in) has no server,
+// so it still calls the old stand-alone Vercel route until that project is retired.
+const API=/(^|\.)saffronlabs\.in$|github\.io$/.test(location.hostname)?'https://sopanam-drapes.vercel.app/api/chat':'/api/chat';
 
 /* ---------- catalogue ---------- */
 const SLOTS=[['necklace','Necklace'],['bangles','Bangles'],['earrings','Earrings'],['ring','Ring'],['anklet','Anklet'],['bracelet','Bracelet'],['waistband','Waistband']];
