@@ -6,6 +6,7 @@ import { ShopProvider } from './context/ShopContext';
 import './styles/home.css';
 import './styles/motion.css';
 import './styles/product.css';
+import './styles/mobile.css';
 
 /**
  * Where the site lives: '/sopanamdrapes' on GitHub Pages, '' on Vercel or locally.

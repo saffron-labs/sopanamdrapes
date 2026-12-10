@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { track } from '../lib/track';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ORN, SAREES, SHOTS, SLOT_LABEL, WORLDS, saree as findSaree } from '../data/catalog';
 import { useShop } from '../context/ShopContext';
@@ -133,6 +134,7 @@ export function ProductPage() {
     if (!s) return;
     document.title = `${s.name}, ${s.tone} · Sopanam Drapes`;
     window.scrollTo(0, 0);
+    track('view_product', { pid: s.id, label: s.name });
     // After App's page effect, which runs later in the same commit and resets the context.
     const t = setTimeout(() => setPageContext({ lead: s.id, set: s.combo }));
     return () => clearTimeout(t);
@@ -175,7 +177,7 @@ export function ProductPage() {
 
             <div className="pdp-actions">
               <button className="btn pdp-buy" type="button" onClick={() => addSareeOnly(s.id)}>
-                Add to bag
+                Add to bag<span className="pdp-bar-price"> · {inr(s.eff)}</span>
               </button>
               <Link
                 className="btn ghost pdp-style"

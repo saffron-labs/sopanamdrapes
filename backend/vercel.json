@@ -1,0 +1,5 @@
+{
+  "framework": "nextjs",
+  "buildCommand": "bash ../scripts/build-unified.sh",
+  "regions": ["bom1"]
+}

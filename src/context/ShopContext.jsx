@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ORN, saree } from '../data/catalog';
 import { lookItem } from '../lib/looks';
+import { submitLead, track } from '../lib/track';
 import { readJson, readString, writeJson, writeString } from '../lib/storage';
 import { fetchSession, googleEnabled, signInWithGoogleCredential, signOutSession } from '../lib/googleAuth';
 
@@ -100,6 +101,11 @@ export function ShopProvider({ children }) {
   const addItem = useCallback(
     (item, msg) => {
       setBag((current) => [...current, item]);
+      track('add_to_cart', {
+        pid: item.sid || item.oid,
+        label: item.names?.[0] || (item.sid ? saree(item.sid)?.name : undefined),
+        valuePaise: Math.round((item.total || 0) * 100),
+      });
       afterAdd(msg);
     },
     [afterAdd]
@@ -154,6 +160,7 @@ export function ShopProvider({ children }) {
       toast('Your bag is empty');
       return;
     }
+    track('begin_checkout');
     setOverlay('checkout');
   }, [toast]);
 
@@ -165,6 +172,8 @@ export function ShopProvider({ children }) {
         return next;
       });
       setLead({ name: order.customer.name, phone: order.customer.phone });
+      track('purchase', { valuePaise: Math.round((order.total || 0) * 100) });
+      submitLead({ name: order.customer.name, phone: order.customer.phone, via: 'order', converted: true, valuePaise: Math.round((order.total || 0) * 100) });
       setBag([]);
     },
     [setLead]

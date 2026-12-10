@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { submitLead } from '../../lib/track';
 import { useShop } from '../../context/ShopContext';
 import { CloseIcon } from '../icons';
 
@@ -41,6 +42,7 @@ function LeadForm({ kind }) {
       return;
     }
     setLead({ name: name.trim(), phone: phone.trim(), via: kind });
+    submitLead({ name: name.trim(), phone: phone.trim(), via: kind });
     closeLead(true);
     toast(`Look sent to +91 ${phone.trim()}`);
   }

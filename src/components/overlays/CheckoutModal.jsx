@@ -3,6 +3,7 @@ import { ORN, saree } from '../../data/catalog';
 import { useShop } from '../../context/ShopContext';
 import { inr } from '../../lib/format';
 import { CloseIcon } from '../icons';
+import { DepotOrderButton } from './DepotOrderButton';
 import { Journey } from './Journey';
 
 const newOrderId = () => 'SD-2026-' + Math.floor(1000 + Math.random() * 9000);
@@ -125,6 +126,8 @@ export function CheckoutModal() {
   const phoneRef = useRef(null);
   const pinRef = useRef(null);
   const addressRef = useRef(null);
+  const pressVan = useRef(null); // starts the van button; set by DepotOrderButton
+  const pending = useRef(null); // the validated order waiting for the van to leave
 
   // Each time checkout opens: back to the form, filling any blanks from the saved WhatsApp details.
   const leadRef = useRef(lead);
@@ -151,17 +154,24 @@ export function CheckoutModal() {
     ref.current?.focus();
   }
 
+  // Enter in a field and the button both land here; the van starts only if the form passes (beforeOrder).
   function submit(e) {
     e.preventDefault();
-    if (!bag.length) return toast('Your bag is empty');
+    pressVan.current?.();
+  }
+
+  // Runs when the button is pressed. Returning false keeps the van parked and shows what to fix.
+  function beforeOrder() {
+    pending.current = null;
+    if (!bag.length) { toast('Your bag is empty'); return false; }
     const name = form.name.trim();
     const phone = form.phone.trim();
     const pin = form.pin.trim();
     const address = form.address.trim();
-    if (!name) return fail('Please enter your full name', nameRef);
-    if (!/^[6-9]\d{9}$/.test(phone)) return fail('Enter the 10-digit number you use on WhatsApp', phoneRef);
-    if (!/^[1-9][0-9]{5}$/.test(pin)) return fail('Please enter a valid 6-digit India PIN code', pinRef);
-    if (!address) return fail('Please enter your delivery address', addressRef);
+    if (!name) { fail('Please enter your full name', nameRef); return false; }
+    if (!/^[6-9]\d{9}$/.test(phone)) { fail('Enter the 10-digit number you use on WhatsApp', phoneRef); return false; }
+    if (!/^[1-9][0-9]{5}$/.test(pin)) { fail('Please enter a valid 6-digit India PIN code', pinRef); return false; }
+    if (!address) { fail('Please enter your delivery address', addressRef); return false; }
 
     const paymentMethod = PAY_METHODS.find(([v]) => v === pay)[3];
     const order = {
@@ -175,6 +185,15 @@ export function CheckoutModal() {
       needBy: form.needBy,
       estDelivery: '4-6 business days',
     };
+    pending.current = order;
+    return true;
+  }
+
+  // Runs when the van has left and the tick lands: only now is the order placed and the bag cleared.
+  function finishOrder() {
+    const order = pending.current;
+    if (!order) return;
+    pending.current = null;
     placeOrder(order);
     setPlaced({ ...order, payVal: pay });
     setForm(EMPTY_FORM);
@@ -240,9 +259,16 @@ export function CheckoutModal() {
             </div>
             <Summary bag={bag} />
             <div className="checkout-actions">
-              <button type="submit" className="btn" id="placeOrderBtn" style={{ width: '100%', justifyContent: 'center' }}>
-                {pay === 'cod' ? `Place order · ${inr(total)}` : `Pay ${inr(total)}`}
-              </button>
+              <DepotOrderButton
+                key={String(open)}
+                submit
+                pressRef={pressVan}
+                label={pay === 'cod' ? `Place order · ${inr(total)}` : `Pay ${inr(total)}`}
+                doneLabel="Order placed"
+                doneMessage="Order placed. Updates will be sent to your WhatsApp number."
+                onBeforeOrder={beforeOrder}
+                onDone={finishOrder}
+              />
               <p className="co-fine">Order updates are sent to your WhatsApp number.</p>
             </div>
           </form>

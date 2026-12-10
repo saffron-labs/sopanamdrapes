@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import { COLLECTION_PAGES } from './data/pages';
 import { setContextPage, startContextTracking } from './context/shopperContext';
 import { pageName } from './lib/pageName';
+import { startHeartbeat, track } from './lib/track';
 import { Header } from './components/layout/Header';
 import { PageCurtain } from './components/layout/PageCurtain';
 import { Overlays } from './components/overlays/Overlays';
@@ -12,6 +13,7 @@ import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { OrnamentsPage } from './pages/OrnamentsPage';
 import { ProductPage } from './pages/ProductPage';
+import { LookbookPreviewPage } from './pages/LookbookPreviewPage';
 import { StylingRoomPage } from './pages/StylingRoomPage';
 
 const BODY_CLASS = {
@@ -51,6 +53,11 @@ function usePageEffects() {
   }, [pathname, hash, key]);
 
   useEffect(() => startContextTracking(), []);
+
+  useEffect(() => {
+    track('pageview');
+    startHeartbeat();
+  }, [pathname]);
 }
 
 export default function App() {
@@ -68,6 +75,7 @@ export default function App() {
         <Route path="/ornaments.html" element={<OrnamentsPage />} />
         <Route path="/styling-room.html" element={<StylingRoomPage />} />
         <Route path="/saree.html" element={<ProductPage />} />
+        <Route path="/lookbook.html" element={<LookbookPreviewPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
       <Overlays />

@@ -79,11 +79,20 @@ export function SakhiLauncher() {
     document.documentElement.style.overflow = 'hidden';
   }, [page, dropTease]);
 
-  // One gentle nudge per visit.
+  // One gentle nudge per visit: after the shopper has looked around for a bit,
+  // shown for a few seconds, then gone for the rest of the visit even if ignored.
   useEffect(() => {
     if (readString('sk-tease', 'session')) return;
-    const t = setTimeout(() => setTease(true), 6000);
-    return () => clearTimeout(t);
+    let hide;
+    const show = setTimeout(() => {
+      setTease(true);
+      writeString('sk-tease', '1', 'session');
+      hide = setTimeout(() => setTease(false), 7000);
+    }, 12000);
+    return () => {
+      clearTimeout(show);
+      clearTimeout(hide);
+    };
   }, []);
 
   useEffect(() => {

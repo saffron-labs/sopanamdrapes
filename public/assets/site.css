@@ -35,7 +35,7 @@
   --shadow-drawer: -8px 0 36px rgba(24, 12, 14, 0.28);
   --transition-smooth: all 0.24s cubic-bezier(0.16, 1, 0.3, 1);
   --display: 'Cormorant Garamond', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
-  --body: 'Albert Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --body: 'Figtree', 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -2831,7 +2831,7 @@ footer,
 }
 
 .jharokha-sub {
-  font-family: var(--body, 'Albert Sans', sans-serif);
+  font-family: var(--body, 'Figtree', sans-serif);
   font-size: clamp(8px, 0.8vw, 10.5px);
   font-weight: 600;
   letter-spacing: 0.22em;

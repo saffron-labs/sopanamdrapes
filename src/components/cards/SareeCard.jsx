@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { prepareCarry } from '../../lib/carry';
 import { useShop } from '../../context/ShopContext';
 import { inr } from '../../lib/format';
+import { BagIcon } from '../icons';
 import { SareeImg } from './SareeImg';
 import { WishButton } from './WishButton';
 
@@ -19,6 +20,9 @@ export function SareeCard({ saree: s }) {
           <SareeImg id={s.id} shot="detail" alt={`Weave detail of the ${s.name}`} className="alt" />
         </Link>
         <WishButton id={s.id} name={s.name} />
+        <button className="quick-add" type="button" aria-label={`Add the ${s.name} to your bag`} onClick={() => addSareeOnly(s.id)}>
+          <BagIcon />
+        </button>
       </div>
       <div className="card-copy">
         <h3>
@@ -30,6 +34,7 @@ export function SareeCard({ saree: s }) {
         <div className="price">
           <b>{inr(s.eff)}</b>
           {s.disc > 0 && <s>{inr(s.mrp)}</s>}
+          {s.disc > 0 && <i>{Math.round((1 - s.eff / s.mrp) * 100)}% off</i>}
         </div>
       </div>
       <div className="actions">
