@@ -13,6 +13,7 @@ import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { OrnamentsPage } from './pages/OrnamentsPage';
 import { ProductPage } from './pages/ProductPage';
+import { LookbookPreviewPage } from './pages/LookbookPreviewPage';
 import { StylingRoomPage } from './pages/StylingRoomPage';
 
 const BODY_CLASS = {
@@ -74,6 +75,7 @@ export default function App() {
         <Route path="/ornaments.html" element={<OrnamentsPage />} />
         <Route path="/styling-room.html" element={<StylingRoomPage />} />
         <Route path="/saree.html" element={<ProductPage />} />
+        <Route path="/lookbook.html" element={<LookbookPreviewPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
       <Overlays />
