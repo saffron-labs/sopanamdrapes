@@ -32,7 +32,7 @@ export async function storeProductImage(kind: 'saree' | 'ornament', productId: s
   if (e.STORAGE_DRIVER === 'supabase') {
     if (!e.SUPABASE_URL || !e.SUPABASE_SERVICE_ROLE_KEY) throw new ApiError('internal', 'Image storage is not configured');
     const res = await fetch(`${e.SUPABASE_URL}/storage/v1/object/${e.SUPABASE_BUCKET}/${name}`, {
-      method: 'POST', headers: { authorization: `Bearer ${e.SUPABASE_SERVICE_ROLE_KEY}`, apikey: e.SUPABASE_SERVICE_ROLE_KEY, 'content-type': type.mime, 'cache-control': 'public, max-age=31536000, immutable' },
+      method: 'POST', headers: { ...(e.SUPABASE_SERVICE_ROLE_KEY.startsWith('sb_') ? {} : { authorization: `Bearer ${e.SUPABASE_SERVICE_ROLE_KEY}` }), apikey: e.SUPABASE_SERVICE_ROLE_KEY, 'content-type': type.mime, 'cache-control': 'public, max-age=31536000, immutable' },
       body: Buffer.from(bytes), signal: AbortSignal.timeout(20_000),
     });
     if (!res.ok) {
