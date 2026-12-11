@@ -31,13 +31,27 @@ export function PhoneHome() {
         <BagButton />
       </div>
       {menu && (
-        <nav className="ph-menu" aria-label="Main">
-          {NAV.map(([to, label]) => (
-            <Link key={to} to={to} onClick={() => setMenu(false)}>
-              {label}
-            </Link>
-          ))}
-        </nav>
+        <>
+          <div className="ph-scrim" onClick={() => setMenu(false)} />
+          <div className="ph-drawer" role="dialog" aria-modal="true" aria-label="Menu">
+            <div className="ph-drawer-top">
+              <LogoLockup className="ph-logo-svg" title="Sopanam Drapes" />
+              <button type="button" className="ph-ib sq" aria-label="Close menu" onClick={() => setMenu(false)}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </div>
+            <div className="ph-drawer-links">
+              {NAV.map(([to, label]) => (
+                <Link key={to} to={to} onClick={() => setMenu(false)}>
+                  {label}
+                  <span aria-hidden="true">›</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </>
       )}
 
       <SearchRow />
