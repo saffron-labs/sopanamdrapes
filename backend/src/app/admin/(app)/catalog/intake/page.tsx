@@ -6,6 +6,8 @@ import { can } from '@/lib/rbac';
 import { fullViewOf, listIntakeDrafts, publishProblems } from '@/services/bulk-intake';
 import { intakeCsvAction, intakeQueueAction } from '../../../intake-actions';
 import { AiFillButton } from './ai-fill-button';
+import { GenerateViews } from './generate-views';
+import { listGenerations } from '@/services/view-generation';
 import { Empty, Flash, Head, one, type SP } from '../../../ui';
 import { BulkDrop } from './bulk-drop';
 
@@ -19,6 +21,9 @@ export default async function IntakePage({ searchParams }: { searchParams: SP })
   const rows = await listIntakeDrafts(db(), ctx);
   const stockOk = can(ctx.role, 'stock.adjust');
   const ready = rows.filter((r) => publishProblems(r).length === 0).length;
+  const gens = await listGenerations(db(), ctx, rows.map((r) => r.id));
+  const genPending = gens.filter((g) => g.status === 'queued' || g.status === 'in_progress').length;
+  const genOf = (id: string) => { const mine = gens.filter((g) => g.sareeId === id); return { running: mine.filter((g) => g.status === 'queued' || g.status === 'in_progress').length, ready: mine.filter((g) => g.status === 'ready').length }; };
 
   return (
     <>
@@ -54,6 +59,7 @@ export default async function IntakePage({ searchParams }: { searchParams: SP })
                           </span>))}
                         </div>
                         <div className="sub">{r.images.length} photo{r.images.length === 1 ? '' : 's'} · {VIEW_KEYS.filter((k) => shown[k]).length} of 5 views</div>
+                        {(() => { const g = genOf(r.id); return g.running || g.ready ? <div className="sub">{g.running ? `${g.running} being made by AI` : ''}{g.running && g.ready ? ' · ' : ''}{g.ready ? <Link href={`/admin/catalog/saree/${r.id}`}>{g.ready} AI photo{g.ready === 1 ? '' : 's'} to approve</Link> : null}</div> : null; })()}
                       </td>
                       <td style={{ minWidth: 240 }}>
                         <input name={`name.${r.id}`} defaultValue={r.name} maxLength={120} aria-label={`Name of ${r.id}`} className="bk-in" />
@@ -79,6 +85,7 @@ export default async function IntakePage({ searchParams }: { searchParams: SP })
               <button className="btn ghost" type="submit" name="op" value="save">Save changes</button>
               <button className="btn" type="submit" name="op" value="publish">Save and publish selected</button>
               <button className="btn ghost" type="submit" name="op" value="remove">Move selected to Archived</button>
+              <GenerateViews pending={genPending} label="Generate missing views for selected" />
               <span className="sub">Typed prices and stock are saved first. Anything missing a price, stock, photo or name stays in the queue.</span>
             </div>
           </form>)}

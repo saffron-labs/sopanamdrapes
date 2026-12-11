@@ -12,6 +12,9 @@ import {
   addIntakePhoto, archiveDrafts, autofillSaree, createIntakeDraft, gatewayVision, importPriceStockCsv, publishDrafts,
   saveIntakeRows, setPhotoView, type RowEdit,
 } from '@/services/bulk-intake';
+import { hfConfig } from '@/services/higgsfield';
+import { approveGeneration, isUuid, quoteGeneration, refreshPending, rejectGeneration, startGeneration, type Quote } from '@/services/view-generation';
+import { env } from '@/lib/env';
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 const QUEUE = '/admin/catalog/intake';
@@ -135,5 +138,47 @@ export async function autofillAction(f: FormData) {
     const r = await intakeAutofill(id);
     if (!r.ok) throw new ApiError('bad_request', r.error);
     return r.filled.length ? `AI filled: ${r.filled.join(', ')}` : 'Nothing was empty, so nothing changed';
+  });
+}
+
+// ───────── Higgsfield: generate missing views ─────────
+
+const webhookUrl = () => {
+  const origin = env().APP_ORIGIN;
+  return hfConfig().webhookSecret && origin.startsWith('https://') ? `${origin}/api/v1/webhooks/higgsfield` : undefined;
+};
+const viewList = (only?: string[]) => (only ?? []).map(viewOf).filter((v): v is ViewKey => !!v);
+
+export async function quoteViewsAction(ids: string[], only?: string[]): Promise<Result<{ quote: Quote }>> {
+  try { const ctx = await requireAdmin('catalog.write'); return { ok: true, quote: await quoteGeneration(db(), ctx, ids, viewList(only)) }; } catch (e) { return fail(e); }
+}
+
+export async function startViewsAction(ids: string[], maxUsd: number | null, only?: string[]): Promise<Result<{ started: number; usd: number; skipped: string[] }>> {
+  try {
+    const ctx = await requireAdmin('catalog.write');
+    const r = await startGeneration(db(), ctx, ids, { only: viewList(only), webhookUrl: webhookUrl(), maxUsd: maxUsd ?? undefined });
+    revalidatePath(QUEUE);
+    return { ok: true, ...r };
+  } catch (e) { return fail(e); }
+}
+
+/** Polled by the admin page while generations run (in case the webhook is not set up or is slow). */
+export async function refreshViewsAction(sareeId?: string): Promise<Result<{ changed: number }>> {
+  try {
+    await requireAdmin('catalog.read');
+    if (sareeId !== undefined) productId(sareeId);
+    return { ok: true, changed: await refreshPending(db(), sareeId) };
+  } catch (e) { return fail(e); }
+}
+
+export async function generationDecisionAction(f: FormData) {
+  const ctx = await requireAdmin('catalog.write');
+  const gen = String(f.get('gen') ?? '');
+  const decision = String(f.get('decision') ?? '');
+  const target = String(f.get('back') ?? '') || QUEUE;
+  return back(target, async () => {
+    if (!isUuid(gen)) throw new ApiError('bad_request', 'Invalid photo');
+    if (decision === 'approve') { await approveGeneration(db(), ctx, gen); return 'Photo approved and added to its view'; }
+    await rejectGeneration(db(), ctx, gen); return 'Photo dismissed';
   });
 }

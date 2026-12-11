@@ -20,9 +20,9 @@ export function sniffImage(b: Uint8Array): Sniffed | null {
 }
 
 /** Stores one product image and returns the URL to save on the product. */
-export async function storeProductImage(kind: 'saree' | 'ornament', productId: string, bytes: Uint8Array): Promise<string> {
+export async function storeProductImage(kind: 'saree' | 'ornament', productId: string, bytes: Uint8Array, maxBytes = MAX_IMAGE_BYTES): Promise<string> {
   if (bytes.length === 0) throw new ApiError('bad_request', 'Choose a photo to upload');
-  if (bytes.length > MAX_IMAGE_BYTES) throw new ApiError('bad_request', 'That photo is over 5 MB. Please use a smaller one');
+  if (bytes.length > maxBytes) throw new ApiError('bad_request', 'That photo is over 5 MB. Please use a smaller one');
   const type = sniffImage(bytes);
   if (!type) throw new ApiError('bad_request', 'Please upload a JPG, PNG or WebP photo');
   if (!/^[A-Z]{2}\d{5}$/.test(productId)) throw new ApiError('bad_request', 'Invalid product');

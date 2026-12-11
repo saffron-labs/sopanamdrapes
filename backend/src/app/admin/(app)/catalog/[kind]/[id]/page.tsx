@@ -9,7 +9,10 @@ import { ApiError } from '@/lib/errors';
 import { label, toLocalInput, when } from '@/admin/format';
 import { getProduct, type Kind } from '@/services/admin-catalog';
 import { uploadImageAction, defaultLookAction, productStatusAction, saveProductAction, stockAction } from '../../../../actions';
-import { autofillAction, slotSetAction, slotUploadAction } from '../../../../intake-actions';
+import { autofillAction, generationDecisionAction, slotSetAction, slotUploadAction } from '../../../../intake-actions';
+import { listGenerations } from '@/services/view-generation';
+import { fullViewOf } from '@/services/bulk-intake';
+import { GenerateViews } from '../../intake/generate-views';
 import { Badge, Field, Flash, Head, one, type SP } from '../../../../ui';
 
 export const dynamic = 'force-dynamic';
@@ -29,6 +32,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   const write = can(ctx.role, 'catalog.write');
   const orn = kind === 'saree' && !isNew ? await db().select({ id: ornaments.id, name: ornaments.name, slot: ornaments.slot }).from(ornaments).where(eq(ornaments.status, 'active')).orderBy(asc(ornaments.slot), asc(ornaments.id)) : [];
   const worlds = v<string[]>('worlds', []);
+  const gens = kind === 'saree' && p ? await listGenerations(db(), ctx, [p.id]) : [];
+  const genPending = gens.filter((g) => g.status === 'queued' || g.status === 'in_progress').length;
 
   return (
     <>
@@ -82,6 +87,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         const views = (p.views ?? {}) as Partial<Record<ViewKey, string>>;
         const images = (p.images ?? []) as string[];
         const extras = images.filter((u) => !Object.values(views).includes(u));
+        const mainShown = fullViewOf({ views, images });
         const back = `/admin/catalog/saree/${p.id}`;
         return (
           <div className="card">
@@ -94,7 +100,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
               <div key={k} className="bk-view">
                 <strong>{VIEW_LABELS[k]}</strong>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <div className="ph">{views[k] ? <img src={views[k]} alt={VIEW_LABELS[k]} /> : 'Empty'}</div>
+                <div className="ph">{views[k] ? <img src={views[k]} alt={VIEW_LABELS[k]} /> : k === 'model' && mainShown ? <img src={mainShown} alt="Full view (first photo)" style={{ opacity: .75 }} /> : 'Empty'}</div>
+                {k === 'model' && !views[k] && mainShown ? <div className="sub">Using the first extra photo until you choose one</div> : null}
                 <form action={slotUploadAction} className="actions"><input type="hidden" name="id" value={p.id} /><input type="hidden" name="view" value={k} />
                   <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required aria-label={`Photo for ${VIEW_LABELS[k]}`} />
                   <button className="btn sm" type="submit">{views[k] ? 'Replace' : 'Upload'}</button></form>
@@ -103,6 +110,22 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
                     <button className="btn ghost sm" type="submit">Make it an extra photo</button></form>) : null}
               </div>))}
             </div>
+            <div style={{ marginTop: 16 }}><GenerateViews ids={[p.id]} pending={genPending} pollFor={p.id} /></div>
+            {gens.length ? (<>
+              <h2 style={{ marginTop: 20 }}>Made with AI <span className="hint">check each photo matches the real saree before approving</span></h2>
+              <div className="bk-views">{gens.map((g) => (
+                <div key={g.id} className="bk-view">
+                  <strong>{VIEW_LABELS[g.view]}</strong>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <div className="ph">{g.resultUrl ? <img src={g.resultUrl} alt={`AI ${VIEW_LABELS[g.view]}`} /> : g.status === 'failed' ? 'Failed' : 'Being made…'}</div>
+                  <div className="sub">{g.costUsd ? `$${Number(g.costUsd).toFixed(3)} · ` : ''}{g.status === 'ready' ? 'Waiting for you' : g.status === 'failed' ? (g.error ?? 'Failed') : 'Running'}</div>
+                  {g.status === 'ready' || g.status === 'failed' ? (
+                    <form action={generationDecisionAction} className="actions"><input type="hidden" name="gen" value={g.id} /><input type="hidden" name="back" value={back} />
+                      {g.status === 'ready' ? <button className="btn sm" type="submit" name="decision" value="approve">Approve</button> : null}
+                      <button className="btn ghost sm" type="submit" name="decision" value="reject">Dismiss</button></form>) : null}
+                </div>))}
+              </div>
+              <div className="sub" style={{ marginTop: 8 }}>Dismiss a photo, then generate again to try another one.</div></>) : null}
             {extras.length ? (<>
               <h2 style={{ marginTop: 20 }}>Extra photos</h2>
               <div className="bk-views">{extras.map((u) => (
@@ -114,7 +137,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
                     <button className="btn ghost sm" type="submit">Apply</button></form>
                 </div>))}
               </div></>) : null}
-            <div className="sub" style={{ marginTop: 10 }}>JPG, PNG or WebP up to 5 MB. Replacing a view removes the old photo. Missing views will be able to be generated with AI in the next update.</div>
+            <div className="sub" style={{ marginTop: 10 }}>JPG, PNG or WebP up to 5 MB. Replacing a view removes the old photo. Approving an AI photo puts it in its view and replaces what was there.</div>
           </div>);
       })() : null}
 
