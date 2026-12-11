@@ -1,0 +1,94 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ORN, SLOTS, SLOT_LABEL } from '../data/catalog';
+import { setPageContext } from '../context/shopperContext';
+import { useShop } from '../context/ShopContext';
+import { inr } from '../lib/format';
+import { OrnImg } from '../components/cards/SareeImg';
+import { BagButton, Heart, Ic, PhoneFooter, SearchRow, usePhoneScreen } from './parts';
+
+const ALL = Object.values(ORN);
+const SORTS = [['Featured', null], ['Price: low to high', (a, b) => a.eff - b.eff], ['Price: high to low', (a, b) => b.eff - a.eff]];
+
+function OrnCard({ o }) {
+  const { addOrnament } = useShop();
+  const off = o.mrp > o.eff ? Math.round((1 - o.eff / o.mrp) * 100) : 0;
+  return (
+    <div className="ph-card" data-ctx={`orn:${o.id}`}>
+      <div className="ph-tile sq">
+        <OrnImg id={o.id} alt={o.name} loading="lazy" />
+        <Heart id={o.id} name={o.name} />
+        {off > 0 && <span className="ph-tag">{off}% off</span>}
+        <button type="button" className="ph-add" aria-label={`Add the ${o.name} to your bag`} onClick={() => addOrnament(o.id)}>
+          {Ic.bag}
+        </button>
+      </div>
+      <div className="ph-name">{o.name}</div>
+      <div className="ph-price">
+        <b>{inr(o.eff)}</b>
+        {off > 0 && <s>{inr(o.mrp)}</s>}
+      </div>
+    </div>
+  );
+}
+
+export function PhoneOrnaments() {
+  usePhoneScreen();
+  const navigate = useNavigate();
+  const [slot, setSlot] = useState('all');
+  const [sort, setSort] = useState(0);
+
+  useEffect(() => setPageContext({}), []);
+
+  const list = useMemo(() => {
+    const out = ALL.filter((o) => slot === 'all' || o.slot === slot);
+    const cmp = SORTS[sort][1];
+    return cmp ? [...out].sort(cmp) : out;
+  }, [slot, sort]);
+
+  return (
+    <main id="mainContent" className="ph ph-list" data-ctx="catalogue">
+      <div className="ph-hd">
+        <button type="button" className="ph-ib sq" aria-label="Back" onClick={() => (history.length > 1 ? navigate(-1) : navigate('/'))}>
+          {Ic.back}
+        </button>
+        <h1 className="ph-title">Fine Ornaments</h1>
+        <BagButton square />
+      </div>
+      <SearchRow />
+      <div className="ph-chips" role="tablist" aria-label="Ornament type">
+        {[['all', 'All'], ...SLOTS].map(([key, label]) => (
+          <button key={key} type="button" role="tab" aria-selected={slot === key} className={`ph-chip${slot === key ? ' on' : ''}`} onClick={() => setSlot(key)}>
+            {key === 'all' ? label : SLOT_LABEL[key]}
+          </button>
+        ))}
+      </div>
+      <div className="ph-count">
+        <span>{list.length} pieces · pair two or more in the Styling Room for 10% off</span>
+        <label>
+          <select value={sort} onChange={(e) => setSort(Number(e.target.value))} aria-label="Sort">
+            {SORTS.map(([name], i) => (
+              <option key={name} value={i}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="ph-grid">
+        {list.map((o) => (
+          <OrnCard key={o.id} o={o} />
+        ))}
+      </div>
+      <Link className="ph-room" to="/styling-room.html">
+        <span className="ph-room-i">✦</span>
+        <span>
+          <b>Try it in the Styling Room</b>
+          <small>See any piece on a saree before you buy</small>
+        </span>
+        <span aria-hidden="true">→</span>
+      </Link>
+      <PhoneFooter />
+    </main>
+  );
+}
