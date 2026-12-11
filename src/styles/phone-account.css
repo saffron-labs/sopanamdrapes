@@ -1,0 +1,110 @@
+/* Account panel and Favourites in the light app look, phones only. */
+@media (max-width: 640px) {
+  #accountModal.acct { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #accountModal .acct-box {
+    --acct-pad: 16px;
+    --acct-ivory: #221316;
+    --acct-gold-soft: #6e1b2b;
+    --acct-maroon-deep: #3a0c16;
+    --bg: #ffffff;
+    --surface: #f4f0ec;
+    --ink: #221316;
+    --muted: #6e5e5b;
+    --line: #e6e1dc;
+    --line-subtle: #eee9e4;
+    --accent: #6e1b2b;
+    --zari: #c59b3f;
+    --zari-dark: #9e7928;
+    --zari-glow: rgba(197, 155, 63, 0.25);
+    --tint: #f4f0ec;
+    width: 100%;
+    max-width: none;
+    background: #fff;
+    border-left: 0;
+    color: #221316;
+  }
+  /* A solid bar, so content no longer slides under the title. */
+  #accountModal .acct-bar,
+  #accountModal .acct-box.sub .acct-bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-bottom: 0;
+    color: #221316;
+  }
+  #accountModal .acct-bar-title { font: 600 21px var(--display); color: #221316; }
+  #accountModal .acct-bar-av { color: #e3c27a; background: #6e1b2b; box-shadow: none; }
+  #accountModal .acct-iconbtn { background: #f4f0ec; border-radius: 14px; color: #221316; }
+
+  /* Hero */
+  #accountModal .acct-hero,
+  #accountModal .acct-hero.signed { background: none; color: #221316; }
+  #accountModal .acct-hero h2,
+  #accountModal .acct-hero h3 { color: #221316; }
+  #accountModal .acct-hero h2 em,
+  #accountModal .acct-hero h3 em,
+  #accountModal .acct-hero em { color: #6e1b2b; }
+  #accountModal .acct-hero p { color: #6e5e5b; }
+  #accountModal .acct-eyebrow,
+  #accountModal .acct-hero .eyebrow { color: #c59b3f; }
+
+  /* Cards, rows and perks: soft grey tiles instead of glass on maroon */
+  #accountModal .acct-menu,
+  #accountModal .acct-signin,
+  #accountModal .acct-card,
+  #accountModal .acct-order,
+  #accountModal .acct-empty {
+    background: #f4f0ec;
+    border: 0;
+    border-radius: 20px;
+    box-shadow: none;
+    color: #221316;
+  }
+  #accountModal .acct-menu li { border-color: #e6e1dc; }
+  #accountModal .acct-menu b,
+  #accountModal .acct-perks b,
+  #accountModal .acct-perks h4 { color: #221316; }
+  #accountModal .acct-menu p,
+  #accountModal .acct-menu small,
+  #accountModal .acct-perks p,
+  #accountModal .acct-fine { color: #6e5e5b; }
+  #accountModal .acct-menu-ic,
+  #accountModal .acct-perk-ic { background: #fff; border-color: #e6e1dc; color: #6e1b2b; }
+  #accountModal .acct-section-head h3,
+  #accountModal .acct-section-k { color: #221316; }
+  #accountModal .acct-link { color: #6e1b2b; border-color: #6e1b2b; }
+  #accountModal .acct-primary { background: #6e1b2b; color: #fff; }
+
+  /* Latest-order card keeps the maroon tracking look from the mockup */
+  #accountModal .acct-order.compact,
+  #accountModal .acct-section .acct-order {
+    background: linear-gradient(135deg, #6e1b2b, #3a0c16);
+    color: #fbf0e0;
+  }
+  #accountModal .acct-section .acct-order b,
+  #accountModal .acct-section .acct-order h4,
+  #accountModal .acct-section .acct-order span { color: inherit; }
+
+  /* Sakhi card stays gold-on-ivory (already light) */
+  #accountModal .acct-floral { display: none; }
+
+  /* Favourites: the same tile cards as the shop grid */
+  #accountModal .acct-fav-grid { grid-template-columns: 1fr 1fr; gap: 16px 12px; padding: 0; }
+  #accountModal .acct-fav { background: none; border: 0; box-shadow: none; padding: 0; position: relative; }
+  #accountModal .acct-fav-img { display: block; aspect-ratio: 3 / 4; border-radius: 20px; background: #f2eeea; overflow: hidden; }
+  #accountModal .acct-fav-img img { width: 100%; height: 100%; object-fit: cover; }
+  #accountModal .acct-fav-heart {
+    position: absolute; top: 9px; right: 9px; width: 34px; height: 34px; border-radius: 11px; background: #fff; color: #6e1b2b; border: 0;
+  }
+  #accountModal .acct-fav-heart svg { fill: #6e1b2b; width: 17px; height: 17px; }
+  #accountModal .acct-fav-body { padding: 8px 0 0; }
+  #accountModal .acct-fav-body h4 { font: 400 13px var(--body); color: #6e5e5b; margin: 0; }
+  #accountModal .acct-fav-body p { display: none; }
+  #accountModal .acct-fav-row b { font-size: 16px; color: #221316; }
+  #accountModal .acct-fav-row .acct-link { font-size: 12px; }
+  #accountModal .acct-foot-link { color: #221316; }
+  #accountModal .acct-foot { padding-bottom: 24px; }
+}
