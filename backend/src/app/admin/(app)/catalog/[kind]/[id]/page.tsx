@@ -9,6 +9,7 @@ import { ApiError } from '@/lib/errors';
 import { label, toLocalInput, when } from '@/admin/format';
 import { getProduct, type Kind } from '@/services/admin-catalog';
 import { uploadImageAction, defaultLookAction, productStatusAction, saveProductAction, stockAction } from '../../../../actions';
+import { SlotUpload } from './slot-upload';
 import { autofillAction, generationDecisionAction, slotSetAction, slotUploadAction } from '../../../../intake-actions';
 import { listGenerations } from '@/services/view-generation';
 import { fullViewOf } from '@/services/bulk-intake';
@@ -120,12 +121,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
             <div className="bk-views">{VIEW_KEYS.map((k) => (
               <div key={k} className="bk-view">
                 <strong>{VIEW_LABELS[k]}</strong>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <div className="ph">{views[k] ? <img src={views[k]} alt={VIEW_LABELS[k]} /> : k === 'model' && mainShown ? <img src={mainShown} alt="Full view (first photo)" style={{ opacity: .75 }} /> : 'Empty'}</div>
-                {k === 'model' && !views[k] && mainShown ? <div className="sub">Using the first extra photo until you choose one</div> : null}
-                <form action={slotUploadAction} className="actions"><input type="hidden" name="id" value={p.id} /><input type="hidden" name="view" value={k} />
-                  <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required aria-label={`Photo for ${VIEW_LABELS[k]}`} />
-                  <button className="btn sm" type="submit">{views[k] ? 'Replace' : 'Upload'}</button></form>
+                <SlotUpload id={p.id} view={k} label={VIEW_LABELS[k]} savedUrl={views[k]} fallbackUrl={k === 'model' ? mainShown ?? undefined : undefined} action={slotUploadAction} />
                 {views[k] ? (
                   <form action={slotSetAction}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="url" value={views[k]} /><input type="hidden" name="view" value="" /><input type="hidden" name="back" value={back} />
                     <button className="btn ghost sm" type="submit">Make it an extra photo</button></form>) : null}
