@@ -21,8 +21,9 @@ export function hfConfig() {
   const e = process.env;
   const [idFromPair, secretFromPair] = (e.HIGGSFIELD_API_KEY ?? '').split(':');
   return {
-    keyId: e.HIGGSFIELD_API_KEY_ID || idFromPair || '',
-    keySecret: e.HIGGSFIELD_API_KEY_SECRET || secretFromPair || '',
+    keyId: (e.HIGGSFIELD_API_KEY_ID || idFromPair || '').trim(),
+    // Higgsfield shows "<id>:<secret>" together; if that whole string was pasted as the secret, keep only the part after the colon.
+    keySecret: (e.HIGGSFIELD_API_KEY_SECRET || secretFromPair || '').trim().split(':').pop() ?? '',
     // Cheapest image model on the Higgsfield API that edits from reference photos (Dec 2026 price list: about $0.013/image).
     model: e.HIGGSFIELD_IMAGE_MODEL || 'marketing-studio/image',
     quality: e.HIGGSFIELD_QUALITY || 'medium',
