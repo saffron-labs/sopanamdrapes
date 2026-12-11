@@ -134,3 +134,69 @@
   :root:not([data-theme="light"]) .ph .ph-card { background: var(--surface); }
   :root:not([data-theme="light"]) .ph .ph-card .ph-price { background: rgba(255, 255, 255, 0.07); }
 }
+
+/* ---------- Home plates, product-page "Styled to match" and "You may also love" ---------- */
+.saree-plate.card-a {
+  background: #fff; border-radius: 26px; padding: 8px; gap: 0;
+  box-shadow: 0 14px 32px -14px rgba(34, 19, 22, 0.22), 0 2px 6px rgba(34, 19, 22, 0.05);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.saree-plate.card-a:hover { transform: translateY(-3px); box-shadow: 0 22px 40px -14px rgba(34, 19, 22, 0.28), 0 2px 6px rgba(34, 19, 22, 0.05); }
+.saree-plate.card-a .saree-plate-art { border-radius: 19px; }
+.saree-plate.card-a .saree-plate-info { padding: 12px 8px 4px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.saree-plate.card-a .plate-title { font-family: var(--body); font-size: 15.5px; font-weight: 700; letter-spacing: -0.01em; }
+.saree-plate.card-a .plate-tone { font-size: 13px; font-weight: 600; color: #a09593; margin-bottom: 10px; }
+.saree-plate.card-a .plate-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.saree-plate.card-a .plate-hover-add { border-radius: 99px; padding: 8px 14px; }
+.plate-price, .pdp-pill {
+  display: flex; flex-direction: column-reverse; align-items: flex-start; justify-content: center;
+  background: var(--tint); border-radius: 99px; padding: 0 13px; height: 40px; line-height: 1.1;
+  font-family: var(--body);
+}
+.saree-plate.card-a .plate-price b, .pdp-pill b { font-family: var(--body); font-size: 14px; font-weight: 700; }
+.saree-plate.card-a .plate-price s, .pdp-pill s { font-size: 10.5px; margin: 0 0 -4px; color: var(--muted); }
+.saree-plate.card-a .plate-price:not(:has(s)), .pdp-pill:not(:has(s)) { flex-direction: row; align-items: center; }
+
+.pdp-look-piece {
+  background: #fff; border: 0; border-radius: 22px; padding: 7px 7px 12px; gap: 3px;
+  box-shadow: 0 12px 28px -14px rgba(34, 19, 22, 0.22), 0 2px 6px rgba(34, 19, 22, 0.05);
+}
+.pdp-look-piece img { border-radius: 16px; margin-bottom: 8px; }
+.pdp-look-piece .pdp-look-slot, .pdp-look-piece strong, .pdp-look-piece .pdp-pill { margin-inline: 6px; }
+.pdp-look-piece strong { font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; }
+.pdp-look-piece .pdp-pill { margin-top: 8px; width: fit-content; height: 34px; }
+.pdp-look-piece .pdp-pill b { font-size: 13px; }
+
+.pdp-related-card {
+  background: #fff; border-radius: 26px; padding: 8px; gap: 2px;
+  box-shadow: 0 14px 32px -14px rgba(34, 19, 22, 0.22), 0 2px 6px rgba(34, 19, 22, 0.05);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.pdp-related-card:hover { transform: translateY(-3px); box-shadow: 0 22px 40px -14px rgba(34, 19, 22, 0.28), 0 2px 6px rgba(34, 19, 22, 0.05); }
+.pdp-related-art { position: relative; border-radius: 19px; margin-bottom: 4px; }
+.pdp-related-card strong { font-family: var(--body); font-size: 15.5px; font-weight: 700; letter-spacing: -0.01em; margin: 8px 8px 0; }
+.pdp-related-meta { margin: 0 8px; font-size: 13px; font-weight: 600; color: #a09593; }
+.pdp-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 10px 4px 4px 4px; }
+.pdp-go { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-size: 15px; }
+.pdp-related-art .card-badge { position: absolute; top: 10px; left: 10px; z-index: 2; background: rgba(34, 19, 22, 0.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #fff; font: 600 11px var(--body); padding: 5px 11px; border-radius: 99px; }
+@media (max-width: 600px) {
+  .saree-plate.card-a { border-radius: 20px; padding: 6px; }
+  .saree-plate.card-a .saree-plate-art { border-radius: 15px; }
+  .saree-plate.card-a .saree-plate-info { padding: 9px 5px 3px; }
+  .saree-plate.card-a .plate-title { font-size: 13.5px !important; font-weight: 700; }
+  .saree-plate.card-a .plate-tone { font-size: 11.5px !important; margin-bottom: 8px; }
+  .plate-price { height: 34px; padding: 0 11px; }
+  .saree-plate.card-a .plate-price b { font-size: 13px !important; }
+  .pdp-related-card { border-radius: 20px; padding: 6px; }
+  .pdp-related-art { border-radius: 15px; }
+  .pdp-related-card strong { font-size: 13.5px; margin: 8px 5px 0; }
+  .pdp-related-meta { margin: 0 5px; font-size: 11.5px; }
+  .pdp-pill { height: 34px; padding: 0 11px; }
+  .pdp-go { width: 34px; height: 34px; }
+}
+:root[data-theme="dark"] .saree-plate.card-a, :root[data-theme="dark"] .pdp-look-piece, :root[data-theme="dark"] .pdp-related-card { background: var(--surface); }
+:root[data-theme="dark"] .plate-price, :root[data-theme="dark"] .pdp-pill { background: rgba(255, 255, 255, 0.07); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .saree-plate.card-a, :root:not([data-theme="light"]) .pdp-look-piece, :root:not([data-theme="light"]) .pdp-related-card { background: var(--surface); }
+  :root:not([data-theme="light"]) .plate-price, :root:not([data-theme="light"]) .pdp-pill { background: rgba(255, 255, 255, 0.07); }
+}

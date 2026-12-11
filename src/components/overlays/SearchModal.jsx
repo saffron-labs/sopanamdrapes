@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { BRIDAL_FULL, ORN, SAREES, SLOT_LABEL } from '../../data/catalog';
 import { useShop } from '../../context/ShopContext';
-import { inr } from '../../lib/format';
 import { OrnamentCard } from '../cards/OrnamentCard';
+import { SareeCard } from '../cards/SareeCard';
 import { CloseIcon, SearchIcon } from '../icons';
 
 const FILTERS = [
@@ -38,7 +37,7 @@ function search(query, filter) {
 }
 
 export function SearchModal() {
-  const { overlay, closeOverlay, addSareeOnly } = useShop();
+  const { overlay, closeOverlay } = useShop();
   const open = overlay === 'search';
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
@@ -94,32 +93,7 @@ export function SearchModal() {
           ) : (
             <>
               {sarees.map((s) => (
-                <article className="card" key={s.id}>
-                  <div className="art">
-                    <img src={`img/${s.id}.jpg`} alt={s.name} loading="lazy" />
-                    {s.disc ? <span className="flag">{s.disc}% off</span> : s.stock <= 14 ? <span className="flag">{s.stock} left</span> : null}
-                  </div>
-                  <div>
-                    <h3>
-                      <Link to={`/saree.html?id=${s.id}`}>{s.name}</Link>
-                    </h3>
-                    <div className="meta">
-                      {s.tone} · {s.fabric}
-                    </div>
-                  </div>
-                  <div className="price">
-                    <b>{inr(s.eff)}</b>
-                    {s.disc > 0 && <s>{inr(s.mrp)}</s>}
-                  </div>
-                  <div className="actions">
-                    <Link className="btn small ghost" to={`/styling-room.html?style=${s.id}`}>
-                      Style the look
-                    </Link>
-                    <button className="btn small" type="button" onClick={() => addSareeOnly(s.id)}>
-                      Quick add saree
-                    </button>
-                  </div>
-                </article>
+                <SareeCard key={s.id} saree={s} />
               ))}
               {ornaments.map((id) => (
                 <OrnamentCard key={id} id={id} />

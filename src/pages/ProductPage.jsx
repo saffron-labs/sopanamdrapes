@@ -82,7 +82,7 @@ function CompleteTheLook({ s }) {
             <OrnImg id={o.id} alt={o.name} loading="lazy" />
             <span className="pdp-look-slot">{SLOT_LABEL[o.slot]}</span>
             <strong>{o.name}</strong>
-            <span>{inr(o.eff)}</span>
+            <span className="pdp-pill">{inr(o.eff)}</span>
           </li>
         ))}
       </ul>
@@ -110,13 +110,17 @@ function Related({ s }) {
         {list.map((x) => (
           <Link key={x.id} className="pdp-related-card" to={`/saree.html?id=${x.id}`}>
             <span className="pdp-related-art">
+              {x.disc > 0 && <span className="card-badge">{Math.round((1 - x.eff / x.mrp) * 100)}% off</span>}
               <SareeImg id={x.id} alt={`${x.name}, ${x.tone}`} />
             </span>
             <strong>{x.name}</strong>
-            <span className="pdp-related-meta">{x.tone}</span>
-            <span className="pdp-related-price">
-              <b>{inr(x.eff)}</b>
-              {x.disc > 0 && <s>{inr(x.mrp)}</s>}
+            <span className="pdp-related-meta">{x.tone}, {x.fabric}</span>
+            <span className="pdp-foot">
+              <span className="pdp-related-price pdp-pill">
+                {x.disc > 0 && <s>{inr(x.mrp)}</s>}
+                <b>{inr(x.eff)}</b>
+              </span>
+              <span className="pdp-go" aria-hidden="true">↗</span>
             </span>
           </Link>
         ))}
