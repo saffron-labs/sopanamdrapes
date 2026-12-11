@@ -13,6 +13,7 @@ import { autofillAction, generationDecisionAction, slotSetAction, slotUploadActi
 import { listGenerations } from '@/services/view-generation';
 import { fullViewOf } from '@/services/bulk-intake';
 import { GenerateViews } from '../../intake/generate-views';
+import { ProductWizard } from '../../product-wizard';
 import { Badge, Field, Flash, Head, one, type SP } from '../../../../ui';
 
 export const dynamic = 'force-dynamic';
@@ -47,25 +48,45 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       {p ? <p><Badge v={String(p.status)} /></p> : null}
 
       {/* Keyed by the last update so the form shows fresh values after a photo or view change on this page. */}
-      <form key={p ? new Date(p.updatedAt as Date).getTime() : 'new'} action={saveProductAction} className="card">
-        <input type="hidden" name="kind" value={kind} /><input type="hidden" name="id" value={isNew ? '' : id} />
-        <fieldset disabled={!write} style={{ border: 0, padding: 0, margin: 0 }}>
-          <div className="row"><Field name="name" label="Name"><input id="name" name="name" defaultValue={v('name', '')} required minLength={2} maxLength={120} /></Field>
-            <Field name="status" label="Visibility"><select id="status" name="status" defaultValue={v('status', 'draft')}><option value="draft">Draft (hidden)</option><option value="active">Live</option><option value="archived">Archived</option></select></Field></div>
-          <Field name="description" label="Description"><textarea id="description" name="description" defaultValue={v('description', '')} maxLength={2000} /></Field>
-          <Field name="highlights" label="Highlights" hint="one per line, up to 8"><textarea id="highlights" name="highlights" defaultValue={v<string[]>('highlights', []).join('\n')} /></Field>
-          <div className="row">
-            <Field name="mrp" label="MRP (₹)"><input id="mrp" name="mrp" type="number" min="1" step="1" required defaultValue={p ? Number(p.mrpPaise) / 100 : ''} /></Field>
-            <Field name="discountPercent" label="Discount %"><input id="discountPercent" name="discountPercent" type="number" min="0" max="90" defaultValue={v('discountPercent', 0)} /></Field>
-            <Field name="discountStartsAt" label="Discount starts" hint="optional, IST"><input id="discountStartsAt" name="discountStartsAt" type="datetime-local" defaultValue={toLocalInput(v<Date | null>('discountStartsAt', null))} /></Field>
-            <Field name="discountEndsAt" label="Discount ends" hint="optional, IST"><input id="discountEndsAt" name="discountEndsAt" type="datetime-local" defaultValue={toLocalInput(v<Date | null>('discountEndsAt', null))} /></Field>
-          </div>
-          <div className="row">
-            {isNew ? <Field name="stock" label="Opening stock"><input id="stock" name="stock" type="number" min="0" defaultValue={0} /></Field> : null}
-            <Field name="lowStockThreshold" label="Warn me at or below"><input id="lowStockThreshold" name="lowStockThreshold" type="number" min="0" defaultValue={v('lowStockThreshold', 5)} /></Field>
-            <Field name="position" label="Sort position" hint="lower shows first"><input id="position" name="position" type="number" min="0" defaultValue={v('position', 0)} /></Field>
-          </div>
-          {kind === 'saree' ? (<>
+      <ProductWizard
+        key={p ? new Date(p.updatedAt as Date).getTime() : 'new'}
+        action={saveProductAction}
+        hidden={{ kind, id: isNew ? '' : id }}
+        draftKey={isNew ? `sd-admin-draft-${kind}` : null}
+        clearDraftKey={isNew ? undefined : `sd-admin-draft-${kind}`}
+        canWrite={write}
+        submitLabel={isNew ? `Create ${kind}` : 'Save changes'}
+        summary={[
+          { label: 'Name', name: 'name' }, { label: 'Photos', name: 'images', fmt: 'lines' }, { label: 'MRP', name: 'mrp', fmt: 'rupees' },
+          { label: 'Discount', name: 'discountPercent', fmt: 'percent' },
+          ...(isNew ? [{ label: 'Opening stock', name: 'stock' }] : []),
+          ...(kind === 'saree'
+            ? [{ label: 'Colour', name: 'colour' }, { label: 'Fabric', name: 'fabric' }, { label: 'Blouse', name: 'blouseType' }, { label: 'Shown in', name: 'worlds', fmt: 'multi' as const }]
+            : [{ label: 'Type', name: 'slot' }, { label: 'Material', name: 'material' }]),
+          { label: 'Visibility', name: 'status' },
+        ]}
+        steps={[
+          { id: 'basics', title: 'Photos and name', hint: kind === 'saree' ? 'What is this saree called, and how would you describe it?' : 'What is this piece called, and how would you describe it?', node: (<>
+            <Field name="name" label="Name"><input id="name" name="name" defaultValue={v('name', '')} required minLength={2} maxLength={120} /></Field>
+            <Field name="description" label="Description"><textarea id="description" name="description" defaultValue={v('description', '')} maxLength={2000} /></Field>
+            <Field name="highlights" label="Highlights" hint="one per line, up to 8"><textarea id="highlights" name="highlights" defaultValue={v<string[]>('highlights', []).join('\n')} /></Field>
+            <Field name="images" label="Photo links" hint="one per line: a /path or https:// link. First is the main photo"><textarea id="images" name="images" defaultValue={v<string[]>('images', []).join('\n')} /></Field>
+            <div className="sub">{isNew ? 'To upload photo files from your phone or computer, create the item first. The next page has the upload buttons.' : 'Upload photo files in the sections below the form.'}</div>
+          </>) },
+          { id: 'price', title: 'Price and discount', hint: 'The full price, and an offer if you want one. Dates are optional.', node: (
+            <div className="row">
+              <Field name="mrp" label="MRP (₹)"><input id="mrp" name="mrp" type="number" min="1" step="1" required defaultValue={p ? Number(p.mrpPaise) / 100 : ''} /></Field>
+              <Field name="discountPercent" label="Discount %"><input id="discountPercent" name="discountPercent" type="number" min="0" max="90" defaultValue={v('discountPercent', 0)} /></Field>
+              <Field name="discountStartsAt" label="Discount starts" hint="optional, IST"><input id="discountStartsAt" name="discountStartsAt" type="datetime-local" defaultValue={toLocalInput(v<Date | null>('discountStartsAt', null))} /></Field>
+              <Field name="discountEndsAt" label="Discount ends" hint="optional, IST"><input id="discountEndsAt" name="discountEndsAt" type="datetime-local" defaultValue={toLocalInput(v<Date | null>('discountEndsAt', null))} /></Field>
+            </div>) },
+          { id: 'stock', title: 'Stock', hint: isNew ? 'How many pieces do you have, and when should we warn you?' : 'Change the stock count in the Stock section below the form.', node: (
+            <div className="row">
+              {isNew ? <Field name="stock" label="Opening stock"><input id="stock" name="stock" type="number" min="0" defaultValue={0} /></Field> : null}
+              <Field name="lowStockThreshold" label="Warn me at or below"><input id="lowStockThreshold" name="lowStockThreshold" type="number" min="0" defaultValue={v('lowStockThreshold', 5)} /></Field>
+              <Field name="position" label="Sort position" hint="lower shows first"><input id="position" name="position" type="number" min="0" defaultValue={v('position', 0)} /></Field>
+            </div>) },
+          { id: 'details', title: 'Details', hint: kind === 'saree' ? 'Helps customers find it. Fill what you know.' : 'What kind of piece is it?', node: kind === 'saree' ? (<>
             <div className="row">
               <Field name="colour" label="Colour"><input id="colour" name="colour" defaultValue={v('colour', '')} maxLength={60} /></Field>
               <Field name="fabric" label="Fabric"><input id="fabric" name="fabric" defaultValue={v('fabric', '')} maxLength={80} /></Field>
@@ -77,11 +98,11 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
             <div className="row">
               <Field name="slot" label="Type"><select id="slot" name="slot" defaultValue={v('slot', 'necklace')}>{SLOTS.map((s) => <option key={s} value={s}>{label(s)}</option>)}</select></Field>
               <Field name="material" label="Material"><input id="material" name="material" defaultValue={v('material', 'Fashion jewellery')} maxLength={80} /></Field>
-            </div>)}
-          <Field name="images" label="Images" hint="one per line: a /path or https:// link. First is the main photo"><textarea id="images" name="images" defaultValue={v<string[]>('images', []).join('\n')} /></Field>
-          {write ? <button className="btn" type="submit">{isNew ? `Create ${kind}` : 'Save changes'}</button> : null}
-        </fieldset>
-      </form>
+            </div>) },
+          { id: 'review', title: isNew ? 'Review and create' : 'Review and save', hint: 'Check the summary, then choose who can see it.', node: (
+            <Field name="status" label="Visibility"><select id="status" name="status" defaultValue={v('status', 'draft')}><option value="draft">Draft (hidden)</option><option value="active">Live</option><option value="archived">Archived</option></select></Field>) },
+        ]}
+      />
 
       {kind === 'saree' && p && write ? (() => {
         const views = (p.views ?? {}) as Partial<Record<ViewKey, string>>;
