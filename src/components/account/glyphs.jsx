@@ -40,6 +40,14 @@ export const SparkGlyph = line(
     <path d="m18.5 16 .6 1.9 1.9.6-1.9.6-.6 1.9-.6-1.9-1.9-.6 1.9-.6z" />
   </>
 );
+export const EyeGlyph = line(
+  <>
+    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+    <circle cx="12" cy="12" r="3" />
+  </>
+);
+export const ArrowGlyph = line(<path d="M5 12h14M13 6l6 6-6 6" />);
+export const ChevronDownGlyph = line(<path d="m6 9.5 6 6 6-6" />);
 export const ChevronGlyph = line(<path d="m9.5 6 6 6-6 6" />);
 export const BackGlyph = line(<path d="M15 6l-6 6 6 6" />);
 export const TruckGlyph = line(
@@ -80,6 +88,22 @@ export function PleatMark(props) {
     <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" aria-hidden="true" {...props}>
       <path d="M14 50h36M17 44h30M20 38h24M23 32h18M26 26h12M29 20h6" />
       <path d="M32 8c-3 3-3 7 0 9 3-2 3-6 0-9z" />
+    </svg>
+  );
+}
+
+/** Faint gold line-art lily for the corner of the signed-in panel. */
+export function FloralCorner(props) {
+  return (
+    <svg viewBox="0 0 200 200" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <path d="M190 200c-8-40-30-70-70-95M150 200c4-30-6-58-30-95M120 105c-6-26-4-52 10-78 14 22 16 52-10 78z" />
+      <path d="M120 105c-24-14-50-14-78 6 24 18 54 16 78-6zM120 105c22-24 50-34 80-26-12 28-44 40-80 26z" />
+      <path d="M120 105c-30 4-52 20-62 48 28 6 56-8 62-48zM120 105c8 30 4 60-14 90M120 105c-8 20-30 36-40 62" />
+      <path d="M130 27c-4 24-6 50-10 78M42 111c26 0 52-2 78-6M200 79c-28 8-56 14-80 26" />
+      <circle cx="120" cy="105" r="3" />
+      <circle cx="128" cy="62" r="1.5" />
+      <circle cx="80" cy="108" r="1.5" />
+      <circle cx="165" cy="92" r="1.5" />
     </svg>
   );
 }
