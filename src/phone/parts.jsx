@@ -89,3 +89,42 @@ export function PhoneCard({ s }) {
     </Link>
   );
 }
+
+const FOOT = [
+  ['Shop', [['/bridal.html', 'The Bridal House'], ['/festive.html', 'Festive Kerala'], ['/celebrations.html', 'Celebrations'], ['/occasions.html', 'Occasions & Parties'], ['/everyday.html', 'Everyday & Office'], ['/ornaments.html', 'Fine Ornaments']]],
+  ['Explore', [['/styling-room.html', 'Styling Room'], ['/#heritage', 'Our Heritage']]],
+];
+
+/** Short footer for phones: collapsed link groups, one contact row, copyright. */
+export function PhoneFooter() {
+  return (
+    <footer className="ph-foot">
+      <div className="ph-foot-brand">
+        <b>Sopanam Drapes</b>
+        <p>South Indian sarees &amp; matching ornaments, ready to wear.</p>
+      </div>
+      {FOOT.map(([title, links]) => (
+        <details key={title}>
+          <summary>{title}</summary>
+          <ul>
+            {links.map(([to, label]) => (
+              <li key={to}>
+                <Link to={to}>{label}</Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ))}
+      <details>
+        <summary>Help &amp; contact</summary>
+        <ul>
+          <li><a href="https://wa.me/919847012345" target="_blank" rel="noopener noreferrer">WhatsApp stylist · +91 98470 12345</a></li>
+          <li><a href="mailto:care@sopanamdrapes.com">care@sopanamdrapes.com</a></li>
+          <li><span>Fort Kochi Store · Mon – Sat, 10 AM – 7 PM</span></li>
+          <li><span>Silk Mark certified · Insured delivery · 7-day returns</span></li>
+        </ul>
+      </details>
+      <p className="ph-foot-c">&copy; 2026 Sopanam Drapes Private Limited</p>
+    </footer>
+  );
+}
