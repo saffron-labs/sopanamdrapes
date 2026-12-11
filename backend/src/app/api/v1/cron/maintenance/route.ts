@@ -5,6 +5,8 @@ import { purgeRateLimits } from '@/lib/rate-limit';
 import { closeSettledOrders, expireStaleOrders } from '@/services/orders';
 import { purgeExpiredAuth } from '@/services/auth';
 import { purgeExpiredAdminSessions } from '@/services/admin-auth';
+import { hfConfigured } from '@/services/higgsfield';
+import { refreshPending } from '@/services/view-generation';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,5 +19,7 @@ export async function GET(req: Request) {
   const expired = await expireStaleOrders(d);
   const closed = await closeSettledOrders(d);
   await Promise.all([purgeExpiredAuth(d), purgeExpiredAdminSessions(d), purgeRateLimits(d)]);
-  return Response.json({ ok: true, expired, closed });
+  // Generated Styling Room views: pick up results the webhook missed.
+  const views = hfConfigured() ? await refreshPending(d).catch((e) => { console.error('[cron] views', e); return 0; }) : 0;
+  return Response.json({ ok: true, expired, closed, views });
 }

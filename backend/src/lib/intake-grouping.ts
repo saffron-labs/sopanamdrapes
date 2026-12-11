@@ -1,6 +1,7 @@
 // Pure helpers for bulk upload, shared by the admin's browser code and the tests. No server imports here.
 
 export type ViewKey = 'model' | 'close' | 'back' | 'pallu' | 'detail';
+export const VIEW_LABELS: Record<ViewKey, string> = { model: 'Full view', close: 'Close-up', back: 'Back', pallu: 'Pallu', detail: 'The weave' };
 export type IntakeFile = { path: string; size: number };
 export type IntakeGroup<F extends IntakeFile = IntakeFile> = { key: string; title: string; photos: { file: F; view: ViewKey | null }[] };
 

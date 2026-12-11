@@ -220,3 +220,4 @@ body{margin:0}
 .lg .bk-view input[type=file]{padding:6px;font-size:12px}
 .lg .bk-group.sent .bk-photos{grid-template-columns:repeat(auto-fill,minmax(52px,1fr))}
 .lg .bk-group.sent .bk-photo figcaption{font-size:10.5px}
+.lg .bk-quote{border-radius:14px;padding:12px 14px;background:var(--cb-glass-2);box-shadow:inset 0 0 0 1px var(--cb-line-2);max-width:640px}

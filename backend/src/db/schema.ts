@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
-  bigint, bigserial, boolean, check, date, index, integer, jsonb, pgTable, primaryKey, text,
+  bigint, bigserial, boolean, check, date, index, integer, jsonb, numeric, pgTable, primaryKey, text,
   timestamp, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -77,6 +77,28 @@ export const sarees = pgTable('sarees', {
   check('sarees_discount_range', sql`${t.discountPercent} between 0 and 90`),
   check('sarees_stock_nonneg', sql`${t.stock} >= 0`),
   index('sarees_status_idx').on(t.status),
+]);
+
+export const GENERATION_STATUSES = ['queued', 'in_progress', 'ready', 'failed', 'approved', 'rejected'] as const;
+/** A Styling Room photo made by Higgsfield from the saree's real photos. It is used only after an admin approves it. */
+export const viewGenerations = pgTable('view_generations', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  sareeId: text('saree_id').notNull().references(() => sarees.id, { onDelete: 'cascade' }),
+  view: text('view', { enum: VIEW_KEYS }).notNull(),
+  status: text('status', { enum: GENERATION_STATUSES }).notNull().default('queued'),
+  requestId: text('request_id'),
+  model: text('model').notNull(),
+  prompt: text('prompt').notNull(),
+  sourceUrls: text('source_urls').array().notNull().default(sql`'{}'::text[]`),
+  resultUrl: text('result_url'),
+  costUsd: numeric('cost_usd', { precision: 10, scale: 4 }),
+  error: text('error'),
+  createdBy: text('created_by').notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  index('view_generations_saree_idx').on(t.sareeId),
+  uniqueIndex('view_generations_request_idx').on(t.requestId),
 ]);
 
 export const ornaments = pgTable('ornaments', {
@@ -387,7 +409,7 @@ export const rateLimits = pgTable('rate_limits', {
 export const tableNames = [
   'sarees', 'ornaments', 'default_looks', 'customers', 'addresses', 'wishlist', 'sessions', 'otp_challenges', 'orders', 'order_items',
   'order_events', 'payments', 'refunds', 'return_requests', 'webhook_events', 'promo_codes', 'promo_redemptions', 'stock_movements',
-  'settings', 'admin_users', 'admin_sessions', 'audit_log', 'rate_limits',
+  'settings', 'admin_users', 'admin_sessions', 'audit_log', 'rate_limits', 'view_generations',
 ] as const;
 
 // ---- Intelligence room: first-party, anonymous traffic. No IP addresses are stored. ----
