@@ -35,7 +35,12 @@ export async function storeProductImage(kind: 'saree' | 'ornament', productId: s
       method: 'POST', headers: { authorization: `Bearer ${e.SUPABASE_SERVICE_ROLE_KEY}`, apikey: e.SUPABASE_SERVICE_ROLE_KEY, 'content-type': type.mime, 'cache-control': 'public, max-age=31536000, immutable' },
       body: Buffer.from(bytes), signal: AbortSignal.timeout(20_000),
     });
-    if (!res.ok) { console.error('[storage] upload failed', res.status); throw new ApiError('internal', 'Could not store the photo. Please try again'); }
+    if (!res.ok) {
+      const detail = (await res.text().catch(() => '')).slice(0, 200);
+      console.error('[storage] upload failed', res.status, detail);
+      const why = res.status === 404 ? `the storage bucket "${e.SUPABASE_BUCKET}" was not found` : res.status === 401 || res.status === 403 ? 'the storage key was refused' : `storage answered ${res.status}`;
+      throw new ApiError('internal', `Could not store the photo: ${why}`);
+    }
     return `${e.SUPABASE_URL}/storage/v1/object/public/${e.SUPABASE_BUCKET}/${name}`;
   }
   await fs.mkdir(LOCAL_DIR, { recursive: true });
