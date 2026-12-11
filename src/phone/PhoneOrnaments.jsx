@@ -24,9 +24,12 @@ function OrnCard({ o }) {
         </button>
       </div>
       <div className="ph-name">{o.name}</div>
-      <div className="ph-price">
-        <b>{inr(o.eff)}</b>
-        {off > 0 && <s>{inr(o.mrp)}</s>}
+      <div className="ph-sub">{SLOT_LABEL[o.slot]}</div>
+      <div className="ph-foot2">
+        <div className="ph-price">
+          <b>{inr(o.eff)}</b>
+          {off > 0 && <s>{inr(o.mrp)}</s>}
+        </div>
       </div>
     </div>
   );

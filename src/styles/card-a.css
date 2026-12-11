@@ -1,0 +1,136 @@
+/* Product cards, option A: a rounded floating card with an inset photo, a soft price pill and a pill button. */
+.card.catalog-card.card-a {
+  background: #fff;
+  border: 0;
+  border-radius: 26px;
+  padding: 8px;
+  gap: 0;
+  box-shadow: 0 14px 32px -14px rgba(34, 19, 22, 0.22), 0 2px 6px rgba(34, 19, 22, 0.05);
+}
+.card.catalog-card.card-a:hover {
+  transform: translateY(-3px);
+  border: 0;
+  box-shadow: 0 22px 40px -14px rgba(34, 19, 22, 0.28), 0 2px 6px rgba(34, 19, 22, 0.05);
+}
+.card.catalog-card.card-a .art { border-radius: 19px; }
+.card.catalog-card.card-a .art.orn-frame { border: 0; }
+.card-a .card-badge {
+  position: absolute; top: 10px; left: 10px; z-index: 3;
+  background: rgba(34, 19, 22, 0.55);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  color: #fff; font: 600 11px var(--body);
+  padding: 5px 11px; border-radius: 99px;
+}
+.card-a .card-dots {
+  position: absolute; bottom: 10px; left: 0; right: 0; z-index: 2;
+  display: flex; justify-content: center; gap: 5px; pointer-events: none;
+}
+.card-a .card-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.55); transition: background 0.25s; }
+.card-a .card-dots i:first-child { background: #fff; }
+.card-a .art:hover .card-dots i:first-child { background: rgba(255, 255, 255, 0.55); }
+.card-a .art:hover .card-dots i:last-child { background: #fff; }
+@media (hover: none) { .card-a .card-dots { display: none; } }
+.card.catalog-card.card-a .wish-btn {
+  top: 8px; right: 8px; width: 34px; height: 34px;
+  background: #fff; border: 0; color: var(--accent);
+  box-shadow: 0 2px 8px rgba(34, 19, 22, 0.14);
+}
+.card.catalog-card.card-a .wish-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.card-a .card-copy { padding: 12px 8px 4px; gap: 2px; min-width: 0; }
+.card.catalog-card.card-a h3 { font-size: 15.5px; font-weight: 700; letter-spacing: -0.01em; }
+.card.catalog-card.card-a .meta { font-size: 13px; font-weight: 600; color: #a09593; }
+.card-a .card-desc { margin: 3px 0 12px; font-size: 12px; font-weight: 500; color: #a09593; }
+.card-a .card-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.card.catalog-card.card-a .price {
+  margin: 0; gap: 6px; flex-direction: column-reverse; align-items: flex-start;
+  background: var(--tint); border-radius: 99px; padding: 0 13px; line-height: 1.1;
+  height: 40px; justify-content: center;
+}
+.card.catalog-card.card-a .price b { font-family: var(--body); font-size: 14px; font-weight: 700; }
+.card.catalog-card.card-a .price s { font-size: 10.5px; margin-bottom: -4px; }
+.card.catalog-card.card-a .price:not(:has(s)) { flex-direction: row; align-items: center; }
+.card-a .card-go {
+  display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+  background: var(--accent); color: var(--on-accent); text-decoration: none;
+  font: 700 12.5px var(--body); border: 0; cursor: pointer;
+  border-radius: 99px; padding: 6px 6px 6px 14px;
+  transition: background 0.2s, transform 0.2s;
+}
+.card-a .card-go span {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--on-accent); color: var(--accent);
+  display: grid; place-items: center; font-size: 13px;
+}
+.card-a .card-go:hover { background: var(--accent-hover); transform: translateY(-1px); }
+.card.catalog-card.card-a .actions { margin-top: 0; }
+.card-a .catalog-quick { padding: 9px 0 5px; margin-top: 0; }
+
+/* Phones: two across, so the pill button shrinks to a round arrow and the bag icon stays on the photo. */
+@media (max-width: 600px) {
+  .catalog-grid:not(.is-list) .card.catalog-card.card-a,
+  .grid .card.catalog-card.card-a {
+    padding: 6px !important;
+    border-radius: 20px;
+    background: #fff !important;
+    box-shadow: 0 10px 24px -12px rgba(34, 19, 22, 0.25) !important;
+  }
+  .card.catalog-card.card-a .art,
+  .card.catalog-card.card-a .art.orn-frame { border-radius: 15px; }
+  .card.catalog-card.card-a .card-copy { padding: 9px 5px 3px !important; }
+  .card.catalog-card.card-a h3 { font-size: 13.5px; }
+  .card.catalog-card.card-a .meta { font-size: 11.5px; }
+  .card-a .card-desc { display: none; }
+  .card-a .card-foot { margin-top: 8px; }
+  .catalog-grid:not(.is-list),
+  .catalog-main .catalog-grid.grid,
+  .grid.orn,
+  #picks,
+  #more.catalog-grid.grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .card.catalog-card.card-a .price { padding: 0 11px; height: 34px; }
+  .card-a .card-foot .card-go span { flex: none; }
+  .card.catalog-card.card-a .price b { font-size: 13px; }
+  .card-a .card-go { padding: 0; font-size: 0; gap: 0; background: none; }
+  .card-a .card-go span { width: 34px; height: 34px; background: var(--accent); color: var(--on-accent); font-size: 15px; }
+  .card-a .card-badge { font-size: 10px; padding: 4px 9px; top: 8px; left: 8px; }
+  .card.catalog-card.card-a .wish-btn { top: 6px; right: 6px; }
+}
+/* Dark mode keeps the card as a lifted dark surface. */
+:root[data-theme="dark"] .card.catalog-card.card-a,
+:root[data-theme="dark"] .catalog-grid:not(.is-list) .card.catalog-card.card-a { background: var(--surface) !important; }
+:root[data-theme="dark"] .card.catalog-card.card-a .price { background: rgba(255, 255, 255, 0.07); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .card.catalog-card.card-a,
+  :root:not([data-theme="light"]) .catalog-grid:not(.is-list) .card.catalog-card.card-a { background: var(--surface) !important; }
+  :root:not([data-theme="light"]) .card.catalog-card.card-a .price { background: rgba(255, 255, 255, 0.07); }
+}
+
+/* The phone skin gives photos 18px corners and a squarish heart; option A keeps its own roundness. */
+@media (max-width: 760px) {
+  .card.catalog-card.card-a .art,
+  .card.catalog-card.card-a .art.orn-frame { border-radius: 15px !important; }
+  .card.catalog-card.card-a .wish-btn { border-radius: 50% !important; width: 34px; height: 34px; color: var(--accent); }
+  .card.catalog-card.card-a .wish-btn[aria-pressed="true"] { color: var(--on-accent); }
+}
+
+/* Phone screens (home, listings, ornaments) use their own card parts; same option A look. */
+.ph .ph-card {
+  background: #fff; border-radius: 22px; padding: 6px;
+  box-shadow: 0 10px 24px -12px rgba(34, 19, 22, 0.25), 0 1px 4px rgba(34, 19, 22, 0.05);
+}
+.ph .ph-card .ph-tile { border-radius: 16px; }
+.ph .ph-card .ph-hb { border-radius: 50%; color: var(--accent); }
+.ph .ph-card .ph-name { margin: 9px 6px 0; font-size: 13.5px; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
+.ph .ph-card .ph-sub { margin: 1px 6px 0; font-size: 11.5px; font-weight: 600; color: #a09593; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph .ph-card .ph-foot2 { margin: 8px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ph .ph-card .ph-price { flex-direction: column-reverse; align-items: flex-start; gap: 0; background: var(--tint); border-radius: 99px; padding: 0 11px; height: 34px; justify-content: center; line-height: 1.1; min-width: 0; }
+.ph .ph-card .ph-price:not(:has(s)) { flex-direction: row; align-items: center; }
+.ph .ph-card .ph-price b { font-size: 13px; font-weight: 700; }
+.ph .ph-card .ph-price s { font-size: 10px; margin-bottom: -3px; }
+.ph .ph-card .ph-go { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-size: 15px; }
+.ph .ph-card .ph-add { border-radius: 50%; }
+:root[data-theme="dark"] .ph .ph-card { background: var(--surface); }
+:root[data-theme="dark"] .ph .ph-card .ph-price { background: rgba(255, 255, 255, 0.07); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ph .ph-card { background: var(--surface); }
+  :root:not([data-theme="light"]) .ph .ph-card .ph-price { background: rgba(255, 255, 255, 0.07); }
+}
