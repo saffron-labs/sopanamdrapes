@@ -52,6 +52,12 @@ export function buildBody(model: string, prompt: string, imageUrls: string[]): R
 
 class HfError extends Error {}
 
+/** Lengths and odd characters only, never the key itself: enough to spot a swapped, truncated or padded paste. */
+function keyShape(id: string, secret: string): string {
+  const odd = (v: string) => (/\s/.test(v) ? ' has spaces or line breaks' : v.includes(':') ? ' contains a colon' : '');
+  return `Check Vercel: ID is ${id.length} characters${odd(id)}, secret is ${secret.length} characters${odd(secret)}.`;
+}
+
 export function httpClient(): HfClient {
   const c = hfConfig();
   const auth = { Authorization: `Key ${c.keyId}:${c.keySecret}`, Accept: 'application/json' };
@@ -60,7 +66,7 @@ export function httpClient(): HfClient {
     const text = await r.text();
     if (!r.ok) {
       console.error('[higgsfield]', path, r.status, text.slice(0, 300));
-      throw new HfError(r.status === 401 || r.status === 403 ? 'Higgsfield refused the API key' : r.status === 402 ? 'Higgsfield account is out of credits' : r.status === 422 || r.status === 400 ? `Higgsfield rejected the request (${text.slice(0, 160)})` : `Higgsfield answered ${r.status}`);
+      throw new HfError(r.status === 401 || r.status === 403 ? `Higgsfield refused the API key. ${keyShape(c.keyId, c.keySecret)}` : r.status === 402 ? 'Higgsfield account is out of credits' : r.status === 422 || r.status === 400 ? `Higgsfield rejected the request (${text.slice(0, 160)})` : `Higgsfield answered ${r.status}`);
     }
     return text ? JSON.parse(text) : {};
   };
