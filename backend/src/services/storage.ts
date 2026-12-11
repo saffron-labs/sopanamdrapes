@@ -38,7 +38,9 @@ export async function storeProductImage(kind: 'saree' | 'ornament', productId: s
     if (!res.ok) {
       const detail = (await res.text().catch(() => '')).slice(0, 200);
       console.error('[storage] upload failed', res.status, detail);
-      const why = res.status === 404 ? `the storage bucket "${e.SUPABASE_BUCKET}" was not found` : res.status === 401 || res.status === 403 ? 'the storage key was refused' : `storage answered ${res.status}`;
+      const said = (() => { try { const j = JSON.parse(detail) as { message?: string; error?: string }; return j.message ?? j.error ?? ''; } catch { return ''; } })();
+      const missing = res.status === 404 || /bucket not found/i.test(said);
+      const why = said && !missing && res.status !== 401 && res.status !== 403 ? `storage said "${said.slice(0, 120)}"` : missing ? `the storage bucket "${e.SUPABASE_BUCKET}" was not found` : res.status === 401 || res.status === 403 ? 'the storage key was refused' : `storage answered ${res.status}`;
       throw new ApiError('internal', `Could not store the photo: ${why}`);
     }
     return `${e.SUPABASE_URL}/storage/v1/object/public/${e.SUPABASE_BUCKET}/${name}`;
