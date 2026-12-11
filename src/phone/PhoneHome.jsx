@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FEATURED_ORDER, saree } from '../data/catalog';
 import { NAV } from '../data/pages';
-import { Footer } from '../components/layout/Footer';
-import { BagButton, Ic, PhoneCard, SearchRow, usePhoneScreen } from './parts';
+import { PhoneFooter, BagButton, Ic, PhoneCard, SearchRow, usePhoneScreen } from './parts';
 
 const OCCASIONS = [
   ['Bridal', '/bridal.html', 'edit-bridal'],
@@ -98,7 +97,7 @@ export function PhoneHome() {
         </span>
         <span aria-hidden="true">→</span>
       </Link>
-      <Footer />
+      <PhoneFooter />
     </main>
   );
 }

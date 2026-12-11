@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { saree } from '../data/catalog';
 import { setPageContext } from '../context/shopperContext';
-import { Footer } from '../components/layout/Footer';
-import { BagButton, Ic, PhoneCard, SearchRow, usePhoneScreen } from './parts';
+import { PhoneFooter, BagButton, Ic, PhoneCard, SearchRow, usePhoneScreen } from './parts';
 
 const CHIPS = [['All', null], ['Silk', /silk/i], ['Cotton', /cotton/i], ['Organza', /organza/i], ['Georgette', /georgette/i], ['Kasavu', /kasavu/i]];
 const SORTS = [['Popular', null], ['Price: low to high', (a, b) => a.eff - b.eff], ['Price: high to low', (a, b) => b.eff - a.eff]];
@@ -67,7 +66,7 @@ export function PhoneListing({ page }) {
       ) : (
         <p className="ph-empty">No sarees in this fabric yet. Try another chip.</p>
       )}
-      <Footer />
+      <PhoneFooter />
     </main>
   );
 }
