@@ -18,6 +18,7 @@ import { LookbookPreviewPage } from './pages/LookbookPreviewPage';
 import { usePhone } from './phone/usePhone';
 import { PhoneHome } from './phone/PhoneHome';
 import { PhoneListing } from './phone/PhoneListing';
+import { PhoneOrnaments } from './phone/PhoneOrnaments';
 import { PhoneProduct } from './phone/PhoneProduct';
 import { StylingRoomPage } from './pages/StylingRoomPage';
 
@@ -79,7 +80,7 @@ export default function App() {
         {Object.values(COLLECTION_PAGES).map((p) => (
           <Route key={p.key} path={p.path} element={phone ? <PhoneListing key={p.key} page={p} /> : <CollectionPage key={p.key} page={p} />} />
         ))}
-        <Route path="/ornaments.html" element={<OrnamentsPage />} />
+        <Route path="/ornaments.html" element={phone ? <PhoneOrnaments /> : <OrnamentsPage />} />
         <Route path="/styling-room.html" element={<StylingRoomPage />} />
         <Route path="/saree.html" element={phone ? <PhoneProduct /> : <ProductPage />} />
         <Route path="/lookbook.html" element={<LookbookPreviewPage />} />

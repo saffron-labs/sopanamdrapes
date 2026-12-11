@@ -376,3 +376,37 @@ html.embed .sk-here,html.room .sk-here{width:calc(100% - 28px)}
 .oc-go.on{background:transparent;color:var(--accent)}
 .oc-go:disabled{opacity:.7;cursor:default}
 .m.bot .oc-row{margin-left:0}
+
+/* ==========================================================================
+   Phone: app look (standalone page only; the store drawer is html.embed)
+   ========================================================================== */
+.sk-back { display: none; }
+@media (max-width: 640px) {
+  html:not(.embed) .site-head { display: none; }
+  html:not(.embed) body { padding: 0; }
+  html:not(.embed) .sk { height: 100dvh; }
+  html:not(.embed) .sk-back { display: grid; }
+  html:not(.embed) .sk-top { padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 8px; }
+  html:not(.embed) .sk-who { gap: 10px; }
+  html:not(.embed) .sk-ib { width: 42px; height: 42px; border-radius: 14px; background: var(--tint); color: var(--ink); }
+  html:not(.embed) .sk-top .sk-av { width: 38px; height: 38px; font-size: 19px; }
+  html:not(.embed) .sk-who b { font-size: 21px; }
+  html:not(.embed) .sk-who small { font-size: 11.5px; }
+
+  /* empty state: greeting in the middle, starters in a tidy grid, composer at the bottom */
+  html:not(.embed) .sk-chat.is-empty { justify-content: flex-start; }
+  html:not(.embed) .sk-chat.is-empty .sk-log { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; padding-bottom: 8px; }
+  html:not(.embed) .sk-chat.is-empty .sk-dock { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  html:not(.embed) .sk-dock { display: flex; flex-direction: column; padding: 4px 14px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  html:not(.embed) .sk-starters { order: -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; }
+  html:not(.embed) .sk-starters:empty { display: none; }
+  html:not(.embed) .starter { justify-content: center; min-height: 46px; padding: 8px 10px; border: 0; border-radius: 16px; background: var(--tint); font-size: 13px; text-align: center; }
+  html:not(.embed) .starter.q { color: var(--ink); }
+  html:not(.embed) .sk-hello h1 { font-size: 32px; }
+  html:not(.embed) .sk-hello p { font-size: 14.5px; padding: 0 6px; }
+  html:not(.embed) .sk-input { min-height: 54px; border: 0; background: var(--tint); box-shadow: none; }
+  html:not(.embed) .sk-send { background: #6e1b2b; color: #fff; }
+  html:not(.embed) .sk-send:disabled { background: #c9bdb9; }
+  html:not(.embed) .sk-chips { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -14px; padding-inline: 14px; }
+  html:not(.embed) .sk-chips .chip, html:not(.embed) .sk-chips button { flex: none; border-radius: 999px; }
+}

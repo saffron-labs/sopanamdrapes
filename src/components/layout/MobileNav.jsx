@@ -25,7 +25,7 @@ const Me = () => (
 export function MobileSearch() {
   const { setOverlay } = useShop();
   const page = pageName(useLocation().pathname);
-  if (page !== 'ornaments') return null;
+  if (page) return null; // every phone screen now has its own search row
   return (
     <div className="m-search">
       <button type="button" className="m-search-field" onClick={() => setOverlay('search')}>
