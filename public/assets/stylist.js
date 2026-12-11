@@ -140,8 +140,9 @@ function bodyFit(s,p){
   return {v:Math.max(0,Math.min(1,v)),why};
 }
 function colorFit(s,p){
-  if(!p.skinTone)return {v:.85,why:null};
-  const t=COLOR_FIT[s.col];let v=t[p.skinTone]||.85;
+  const fav=Array.isArray(p.colours)&&p.colours.includes(s.col)?.06:0; // colours picked in My Account > Style profile
+  if(!p.skinTone)return {v:Math.min(1,.85+fav),why:null};
+  const t=COLOR_FIT[s.col];let v=(t[p.skinTone]||.85)+fav;
   if(p.undertone==='warm')v+=t.warm;if(p.undertone==='cool')v+=t.cool;
   return {v:Math.max(0,Math.min(1,v)),why:COLOR_WHY[s.col](p.skinTone)};
 }

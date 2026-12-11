@@ -57,6 +57,15 @@ export function ShopProvider({ children }) {
     [toast]
   );
 
+  /** Called after a WhatsApp OTP sign-in succeeds. */
+  const signedIn = useCallback(
+    (customer) => {
+      setAccount(customer);
+      toast(`Welcome, ${(customer?.name || 'there').split(' ')[0]}`);
+    },
+    [toast]
+  );
+
   const signOut = useCallback(async () => {
     await signOutSession();
     setAccount(null);
@@ -155,6 +164,12 @@ export function ShopProvider({ children }) {
     [wish, toast]
   );
 
+  /** Adds favourites saved on the account (another device) to this browser's list, quietly. */
+  const mergeWish = useCallback((ids) => {
+    if (!ids?.length) return;
+    setWish((current) => (ids.every((id) => current.has(id)) ? current : new Set([...current, ...ids])));
+  }, []);
+
   const openCheckout = useCallback(() => {
     if (!readJson('sd-bag', []).length) {
       toast('Your bag is empty');
@@ -187,7 +202,9 @@ export function ShopProvider({ children }) {
       orders,
       account,
       signInWithGoogle,
+      signedIn,
       signOut,
+      mergeWish,
       overlay,
       setOverlay,
       closeOverlay: () => setOverlay(null),
@@ -207,7 +224,7 @@ export function ShopProvider({ children }) {
       openCheckout,
       placeOrder,
     }),
-    [bag, wish, lead, orders, account, signInWithGoogle, signOut, overlay, leadPrompt, openLead, closeLead, setLead, toast, toastMsg, addOrnament, addSareeOnly, addLook, removeItem, reloadBag, afterAdd, toggleWish, openCheckout, placeOrder]
+    [bag, wish, lead, orders, account, signInWithGoogle, signedIn, signOut, mergeWish, overlay, leadPrompt, openLead, closeLead, setLead, toast, toastMsg, addOrnament, addSareeOnly, addLook, removeItem, reloadBag, afterAdd, toggleWish, openCheckout, placeOrder]
   );
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;

@@ -79,6 +79,12 @@ export function SakhiLauncher() {
     document.documentElement.style.overflow = 'hidden';
   }, [page, dropTease]);
 
+  // Other parts of the site (My Account) can open Sakhi without knowing how she is shown.
+  useEffect(() => {
+    addEventListener('sd-ask-sakhi', open);
+    return () => removeEventListener('sd-ask-sakhi', open);
+  }, [open]);
+
   // One gentle nudge per visit: after the shopper has looked around for a bit,
   // shown for a few seconds, then gone for the rest of the visit even if ignored.
   useEffect(() => {

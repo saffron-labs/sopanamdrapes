@@ -1,117 +1,305 @@
-import { Link } from 'react-router-dom';
-import { ORN, saree } from '../../data/catalog';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShop } from '../../context/ShopContext';
-import { inr } from '../../lib/format';
+import { readJson } from '../../lib/storage';
+import { fetchAccountDetails, fetchAccountOrders, googleEnabled } from '../../lib/googleAuth';
+import { plural } from '../../lib/format';
 import { CloseIcon } from '../icons';
-import { googleEnabled } from '../../lib/googleAuth';
-import { GoogleSignIn } from './GoogleSignIn';
+import { SignInCard } from '../account/SignInCard';
+import { mergeOrders, PROFILE_KEY, profileProgress } from '../account/accountData';
+import { AddressesView, FavouritesView, LooksView, OrderCard, OrdersView, StyleProfileView, readSavedLooks } from '../account/views';
+import {
+  BackGlyph,
+  ChevronGlyph,
+  ExitGlyph,
+  HeartGlyph,
+  HelpGlyph,
+  LooksGlyph,
+  ParcelGlyph,
+  PinGlyph,
+  PleatMark,
+  ProfileGlyph,
+  SparkGlyph,
+  TruckGlyph,
+} from '../account/glyphs';
 
-function OrderLine({ item }) {
-  if (item.kind === 'orn') {
-    const o = ORN[item.oid] || { name: 'Ornament' };
-    return (
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <img src={`img/orn/${item.oid}-s.jpg`} alt="" style={{ width: 38, height: 26, objectFit: 'cover', border: '1px solid var(--line)', borderRadius: 2 }} />
-        <span style={{ flex: 1 }}>{item.names?.[0] || o.name}</span>
-        <span style={{ fontWeight: 600 }}>{inr(item.total)}</span>
-      </div>
-    );
-  }
-  const s = saree(item.sid) || { name: 'Saree', tone: '' };
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-      <img src={`img/${item.sid}.jpg`} alt="" style={{ width: 38, height: 48, objectFit: 'cover', border: '1px solid var(--line)', borderRadius: 2 }} />
-      <div style={{ flex: 1 }}>
-        <div style={{ fontWeight: 600, fontSize: 13 }}>
-          {s.name}
-          {s.tone ? ', ' + s.tone : ''}
-        </div>
-        <div style={{ fontSize: 11, color: 'var(--muted)' }}>{item.names?.length ? item.names.join(' · ') : 'Saree only'}</div>
-      </div>
-      <span style={{ fontWeight: 600 }}>{inr(item.total)}</span>
-    </div>
-  );
-}
+const TITLES = {
+  orders: 'My orders',
+  favourites: 'Favourites',
+  looks: 'Saved looks',
+  profile: 'My style profile',
+  addresses: 'Addresses',
+};
 
-export function AccountModal() {
-  const { overlay, closeOverlay, lead, orders, account, signInWithGoogle, signOut } = useShop();
-  const open = overlay === 'account';
-  const name = account?.name || lead?.name || 'Guest';
-  const initials = name
-    .split(' ')
+const firstName = (n) => (n || '').trim().split(/\s+/)[0] || '';
+const initialsOf = (n) =>
+  (n || 'S')
+    .split(/\s+/)
+    .filter(Boolean)
     .map((w) => w[0])
     .join('')
     .slice(0, 2)
     .toUpperCase();
 
+/** Server data for a signed-in customer: orders, addresses, wishlist. Refetched each time the panel opens. */
+function useAccountData(account, open) {
+  const { mergeWish } = useShop();
+  const [data, setData] = useState({ orders: [], addresses: [], loaded: false });
+  const load = useCallback(() => {
+    if (!account) return;
+    Promise.all([fetchAccountOrders(), fetchAccountDetails()]).then(([orders, d]) => {
+      setData({ orders, addresses: d.addresses, loaded: true });
+      mergeWish(d.wishlist);
+    });
+  }, [account, mergeWish]);
+  useEffect(() => {
+    if (open && account) load();
+    if (!account) setData({ orders: [], addresses: [], loaded: false });
+  }, [open, account, load]);
+  return [data, load];
+}
+
+function Hero({ account, lead, stats }) {
+  if (account) {
+    const name = account.name || lead?.name || 'there';
+    const contact = account.email || (account.phone ? '+91 ' + String(account.phone).slice(-10).replace(/(\d{5})(\d{5})/, '$1 $2') : '');
+    return (
+      <div className="acct-hero signed">
+        <div className="acct-id">
+          <div className="acct-avatar" aria-hidden="true">
+            {initialsOf(name)}
+          </div>
+          <div>
+            <p className="acct-eyebrow">Welcome back</p>
+            <h2 className="acct-name">{name}</h2>
+            {contact && <p className="acct-contact">{contact}</p>}
+          </div>
+        </div>
+        <dl className="acct-stats">
+          {stats.map(([label, n]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{n}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    );
+  }
+  const name = firstName(lead?.name);
   return (
-    <div className="modal account-modal" id="accountModal" hidden={!open} role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
-      <div className="modal-box modal-drawer account-box">
-        <div className="modal-head">
-          <h3 id="accountModalTitle">My Account</h3>
-          <button className="ibtn modal-close" type="button" aria-label="Close account" onClick={closeOverlay}>
+    <div className="acct-hero">
+      <PleatMark className="acct-hero-mark" />
+      <p className="acct-eyebrow">The Sopanam Circle</p>
+      <h2 className="acct-welcome">
+        {name ? `Hello, ${name}.` : 'Step inside.'}
+        <em>Your drapes, remembered.</em>
+      </h2>
+      <p className="acct-hero-p">Sign in to keep your looks, favourites and orders together, on every device.</p>
+    </div>
+  );
+}
+
+const PERKS = [
+  [LooksGlyph, 'Looks you style, saved', 'Every look from the Styling Room and Sakhi, ready to add to your bag.'],
+  [TruckGlyph, 'Track every order', 'From our atelier to your door, with updates on WhatsApp.'],
+  [HeartGlyph, 'Favourites that follow you', 'Your saved sarees on your phone and your laptop.'],
+];
+
+function MenuRow({ icon: Icon, title, note, onClick }) {
+  return (
+    <li>
+      <button type="button" className="acct-row" onClick={onClick}>
+        <span className="acct-row-ic">
+          <Icon />
+        </span>
+        <span className="acct-row-txt">
+          <b>{title}</b>
+          <small>{note}</small>
+        </span>
+        <ChevronGlyph className="acct-row-chev" />
+      </button>
+    </li>
+  );
+}
+
+export function AccountModal() {
+  const { overlay, closeOverlay, lead, orders: localOrders, wish, account, signOut } = useShop();
+  const open = overlay === 'account';
+  const [view, setView] = useState('home');
+  const [data, reload] = useAccountData(account, open);
+  const scroller = useRef(null);
+  const closeBtn = useRef(null);
+
+  // Re-read things Sakhi and the Styling Room keep in storage each time the panel opens.
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (open) {
+      setTick((t) => t + 1);
+      setTimeout(() => closeBtn.current?.focus({ focusVisible: false }), 40);
+    } else setView('home');
+  }, [open]);
+  const looks = useMemo(() => (tick ? readSavedLooks() : []), [tick, view]);
+  const profile = useMemo(() => (tick ? readJson(PROFILE_KEY, {}) : {}), [tick, view]);
+
+  const allOrders = useMemo(() => mergeOrders(data.orders, localOrders), [data.orders, localOrders]);
+  const latest = allOrders[0];
+  const prog = profileProgress(profile);
+
+  const go = (v) => {
+    setView(v);
+    scroller.current?.scrollTo({ top: 0 });
+  };
+  const askSakhi = () => {
+    closeOverlay();
+    setTimeout(() => window.dispatchEvent(new Event('sd-ask-sakhi')), 60);
+  };
+
+  const sub = view !== 'home';
+  return (
+    <div
+      className="modal account-modal acct"
+      id="accountModal"
+      hidden={!open}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="accountModalTitle"
+      onClick={(e) => e.target === e.currentTarget && closeOverlay()}
+    >
+      <div className={'acct-box' + (sub ? ' sub' : '')} ref={scroller}>
+        <div className="acct-bar">
+          {sub ? (
+            <button type="button" className="acct-iconbtn" aria-label="Back to my account" onClick={() => go('home')}>
+              <BackGlyph />
+            </button>
+          ) : (
+            <span className="acct-bar-k">My Account</span>
+          )}
+          <h3 id="accountModalTitle" className={sub ? 'acct-bar-title' : 'sr-only'}>
+            {sub ? TITLES[view] : 'My Account'}
+          </h3>
+          <button ref={closeBtn} className="acct-iconbtn" type="button" aria-label="Close account" onClick={closeOverlay}>
             <CloseIcon />
           </button>
         </div>
-        <div className="profile-card">
-          <div className="profile-avatar">{initials}</div>
-          <div className="profile-info">
-            <h4 className="profile-name">{name}</h4>
-            <span className="profile-phone">
-              {account?.email ||
-                (lead?.phone ? '+91 ' + lead.phone.replace(/(\d{5})(\d{5})/, '$1 $2') : 'Add your WhatsApp number at checkout')}
-            </span>
-            {account && (
-              <button type="button" className="btn small" style={{ marginTop: 8 }} onClick={signOut}>
-                Sign out
-              </button>
-            )}
-            <span className="profile-location"></span>
-          </div>
-        </div>
-        {googleEnabled && !account && open && <GoogleSignIn onCredential={signInWithGoogle} />}
-        <div className="account-body">
-          <h4 className="orders-title">My Orders</h4>
-          <div className="orders-list" id="ordersList">
-            {orders.length === 0 ? (
-              <div className="orders-empty">
-                <p>You have not placed any orders yet.</p>
-                <Link className="btn small" to="/#collection" onClick={closeOverlay}>
-                  Browse Sarees
-                </Link>
-              </div>
-            ) : (
-              orders.map((ord) => (
-                <article className="order-card" key={ord.id}>
-                  <div className="order-header">
-                    <div>
-                      <div className="order-id">{ord.id}</div>
-                      <div className="order-date">{ord.date}</div>
-                    </div>
-                    <span className="badge-confirmed">{ord.status || 'Confirmed'}</span>
-                  </div>
-                  <div style={{ fontSize: 12.5, color: 'var(--muted)', paddingBottom: 10, borderBottom: '1px solid var(--line)', marginBottom: 10 }}>
-                    <div>
-                      Delivery: <strong style={{ color: 'var(--ink)' }}>{ord.estDelivery || '4-6 business days'}</strong>
-                    </div>
-                    <div>To: {ord.customer ? `${ord.customer.name}, ${ord.customer.address} (${ord.customer.pincode})` : 'Kochi, Kerala'}</div>
-                  </div>
-                  <div className="order-items-preview">
-                    {(ord.items || []).map((item, i) => (
-                      <OrderLine key={i} item={item} />
-                    ))}
-                  </div>
-                  <div className="order-total-bar">
-                    <span style={{ color: 'var(--muted)', fontSize: 12 }}>{ord.paymentMethod || 'UPI Payment'}</span>
-                    <span>
-                      Total: <b>{inr(ord.total)}</b>
+
+        {view === 'home' && (
+          <div className="acct-home" key="home">
+            <Hero
+              account={account}
+              lead={lead}
+              stats={[
+                ['Orders', allOrders.length],
+                ['Favourites', wish.size],
+                ['Looks', looks.length],
+              ]}
+            />
+
+            {!account && googleEnabled && <SignInCard />}
+
+            {!account && (
+              <ul className="acct-perks">
+                {PERKS.map(([Icon, title, body]) => (
+                  <li key={title}>
+                    <span className="acct-perk-ic">
+                      <Icon />
                     </span>
-                  </div>
-                </article>
-              ))
+                    <div>
+                      <b>{title}</b>
+                      <p>{body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {latest && (
+              <div className="acct-section">
+                <div className="acct-section-head">
+                  <h3>Latest order</h3>
+                  <button type="button" className="acct-link" onClick={() => go('orders')}>
+                    View all
+                  </button>
+                </div>
+                <OrderCard order={latest} compact />
+              </div>
+            )}
+
+            <div className="acct-section">
+              {!account && <h3 className="acct-section-k">On this device</h3>}
+              <ul className="acct-menu">
+                <MenuRow
+                  icon={ParcelGlyph}
+                  title="My orders"
+                  note={allOrders.length ? plural(allOrders.length, 'order', 'orders') + ' · track and get help' : 'Track every parcel'}
+                  onClick={() => go('orders')}
+                />
+                <MenuRow icon={HeartGlyph} title="Favourites" note={wish.size ? plural(wish.size, 'saree', 'sarees') + ' saved' : 'Tap the heart on any saree'} onClick={() => go('favourites')} />
+                <MenuRow
+                  icon={LooksGlyph}
+                  title="Saved looks"
+                  note={looks.length ? plural(looks.length, 'look', 'looks') + ' from the Styling Room' : 'Looks you style with Sakhi'}
+                  onClick={() => go('looks')}
+                />
+                <MenuRow
+                  icon={ProfileGlyph}
+                  title="My style profile"
+                  note={prog.done ? `${prog.done} of ${prog.total} answered · Sakhi uses this` : 'Colours, skin tone, height. Sakhi uses this'}
+                  onClick={() => go('profile')}
+                />
+                {account && (
+                  <MenuRow
+                    icon={PinGlyph}
+                    title="Addresses"
+                    note={data.addresses.length ? plural(data.addresses.length, 'address', 'addresses') + ' saved' : 'Save one for faster checkout'}
+                    onClick={() => go('addresses')}
+                  />
+                )}
+              </ul>
+            </div>
+
+            <button type="button" className="acct-sakhi" onClick={askSakhi}>
+              <span className="acct-sakhi-ic">
+                <SparkGlyph />
+              </span>
+              <span className="acct-sakhi-txt">
+                <small>Your personal stylist</small>
+                <b>Ask Sakhi what to wear</b>
+                <span>Tell her the occasion; she&apos;ll build the look.</span>
+              </span>
+              <ChevronGlyph className="acct-row-chev" />
+            </button>
+
+            <div className="acct-foot">
+              <a href="https://wa.me/919847012345" target="_blank" rel="noopener noreferrer" className="acct-foot-link">
+                <HelpGlyph /> Help on WhatsApp
+              </a>
+              {account && (
+                <button type="button" className="acct-foot-link" onClick={signOut}>
+                  <ExitGlyph /> Sign out
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {sub && (
+          <div className="acct-view" key={view}>
+            {view === 'orders' && <OrdersView orders={allOrders} onClose={closeOverlay} />}
+            {view === 'favourites' && <FavouritesView onClose={closeOverlay} />}
+            {view === 'looks' && <LooksView onClose={closeOverlay} />}
+            {view === 'profile' && <StyleProfileView />}
+            {view === 'addresses' && <AddressesView addresses={data.addresses} reload={reload} />}
+            {!account && googleEnabled && view !== 'profile' && (
+              <p className="acct-fine acct-view-note">
+                Saved on this device.{' '}
+                <button type="button" className="acct-link" onClick={() => go('home')}>
+                  Sign in
+                </button>{' '}
+                to keep them everywhere.
+              </p>
             )}
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

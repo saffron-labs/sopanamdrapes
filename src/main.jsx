@@ -7,6 +7,7 @@ import './styles/home.css';
 import './styles/motion.css';
 import './styles/product.css';
 import './styles/mobile.css';
+import './styles/account.css';
 
 /**
  * Where the site lives: '/sopanamdrapes' on GitHub Pages, '' on Vercel or locally.
