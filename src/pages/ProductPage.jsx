@@ -13,7 +13,7 @@ import { Footer } from '../components/layout/Footer';
 import { NotFoundPage } from './NotFoundPage';
 
 /** One line on the weave, by the catalogue's weave key. */
-const WEAVE_NOTE = {
+export const WEAVE_NOTE = {
   zari: 'A rich zari border and pallu, with fine buttas scattered across the body.',
   temple: 'Classic temple border and a heavy contrast pallu, woven to hold its shape all day.',
   floral: 'Soft printed florals on a fluid drape that falls easily and stays light.',
