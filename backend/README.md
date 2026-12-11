@@ -25,6 +25,13 @@ npm test && npm run typecheck
 
 OTP codes print in the server log while `OTP_DRIVER=console`. Production refuses to start with the console driver.
 
+## Where it deploys
+
+One branch, `main`, feeds everything:
+- **GitHub Pages** (saffronlabs.in/sopanamdrapes): storefront-only demo, built by `.github/workflows/deploy.yml`.
+- **Vercel `sopanam-drapes-test`** (team saffronlabs, root directory `backend/`): the whole app (storefront, `/api/v1/*`, `/api/chat` for Sakhi, `/admin`), built by `scripts/build-unified.sh`. Production branch is `main`; every other branch gets a preview without the production database or secrets.
+- Testing before go-live: point `test.sopanamdrapes.com` at this project, set `APP_ORIGIN` to it, and add it to the Google OAuth client's authorised JavaScript origins.
+
 ## Go-live checklist
 
 1. **Supabase**: create the project (Mumbai region), copy the *pooled* connection string into `DATABASE_URL`, create a **public** storage bucket `product-images`, set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (server only; never expose it to the browser).
