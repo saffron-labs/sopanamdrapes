@@ -17,7 +17,8 @@ export default async function Catalogue({ searchParams }: { searchParams: SP }) 
   return (
     <>
       <Head title="Catalogue" sub={`${rows.length} ${kind === 'saree' ? 'sarees' : 'ornaments'}`}>
-        {can(ctx.role, 'catalog.write') ? <Link className="btn" href={`/admin/catalog/${kind}/new`}>Add {kind}</Link> : null}
+        {can(ctx.role, 'catalog.write') && kind === 'saree' ? <Link className="btn" href="/admin/catalog/intake">Bulk upload sarees</Link> : null}
+        {can(ctx.role, 'catalog.write') ? <Link className={`btn${kind === 'saree' ? ' ghost' : ''}`} href={`/admin/catalog/${kind}/new`}>Add {kind}</Link> : null}
       </Head>
       <Flash ok={one(sp.ok)} err={one(sp.err)} />
       <div className="tabs"><Link href="/admin/catalog?kind=saree" className={kind === 'saree' ? 'on' : ''}>Sarees</Link><Link href="/admin/catalog?kind=ornament" className={kind === 'ornament' ? 'on' : ''}>Ornaments</Link></div>

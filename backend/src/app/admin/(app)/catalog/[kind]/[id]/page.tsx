@@ -2,13 +2,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { asc, eq } from 'drizzle-orm';
 import { db } from '@/db/client';
-import { ornaments, SLOTS, WORLDS } from '@/db/schema';
+import { ornaments, SLOTS, VIEW_KEYS, VIEW_LABELS, WORLDS, type ViewKey } from '@/db/schema';
 import { requireAdmin } from '@/admin/session';
 import { can } from '@/lib/rbac';
 import { ApiError } from '@/lib/errors';
 import { label, toLocalInput, when } from '@/admin/format';
 import { getProduct, type Kind } from '@/services/admin-catalog';
 import { uploadImageAction, defaultLookAction, productStatusAction, saveProductAction, stockAction } from '../../../../actions';
+import { autofillAction, slotSetAction, slotUploadAction } from '../../../../intake-actions';
 import { Badge, Field, Flash, Head, one, type SP } from '../../../../ui';
 
 export const dynamic = 'force-dynamic';
@@ -40,7 +41,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       <Flash ok={one(sp.ok)} err={one(sp.err)} />
       {p ? <p><Badge v={String(p.status)} /></p> : null}
 
-      <form action={saveProductAction} className="card">
+      {/* Keyed by the last update so the form shows fresh values after a photo or view change on this page. */}
+      <form key={p ? new Date(p.updatedAt as Date).getTime() : 'new'} action={saveProductAction} className="card">
         <input type="hidden" name="kind" value={kind} /><input type="hidden" name="id" value={isNew ? '' : id} />
         <fieldset disabled={!write} style={{ border: 0, padding: 0, margin: 0 }}>
           <div className="row"><Field name="name" label="Name"><input id="name" name="name" defaultValue={v('name', '')} required minLength={2} maxLength={120} /></Field>
@@ -76,7 +78,47 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         </fieldset>
       </form>
 
-      {p && write ? (
+      {kind === 'saree' && p && write ? (() => {
+        const views = (p.views ?? {}) as Partial<Record<ViewKey, string>>;
+        const images = (p.images ?? []) as string[];
+        const extras = images.filter((u) => !Object.values(views).includes(u));
+        const back = `/admin/catalog/saree/${p.id}`;
+        return (
+          <div className="card">
+            <div className="head" style={{ marginBottom: 12 }}>
+              <h2 style={{ margin: 0 }}>Styling Room views <span className="hint">the photos behind Full view, Close-up, Back, Pallu and The weave</span></h2>
+              <form action={autofillAction}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="back" value={back} />
+                <button className="btn ghost sm" type="submit" disabled={!images.length}>Fill empty details with AI</button></form>
+            </div>
+            <div className="bk-views">{VIEW_KEYS.map((k) => (
+              <div key={k} className="bk-view">
+                <strong>{VIEW_LABELS[k]}</strong>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <div className="ph">{views[k] ? <img src={views[k]} alt={VIEW_LABELS[k]} /> : 'Empty'}</div>
+                <form action={slotUploadAction} className="actions"><input type="hidden" name="id" value={p.id} /><input type="hidden" name="view" value={k} />
+                  <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required aria-label={`Photo for ${VIEW_LABELS[k]}`} />
+                  <button className="btn sm" type="submit">{views[k] ? 'Replace' : 'Upload'}</button></form>
+                {views[k] ? (
+                  <form action={slotSetAction}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="url" value={views[k]} /><input type="hidden" name="view" value="" /><input type="hidden" name="back" value={back} />
+                    <button className="btn ghost sm" type="submit">Make it an extra photo</button></form>) : null}
+              </div>))}
+            </div>
+            {extras.length ? (<>
+              <h2 style={{ marginTop: 20 }}>Extra photos</h2>
+              <div className="bk-views">{extras.map((u) => (
+                <div key={u} className="bk-view">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <div className="ph"><img src={u} alt="" /></div>
+                  <form action={slotSetAction} className="actions"><input type="hidden" name="id" value={p.id} /><input type="hidden" name="url" value={u} /><input type="hidden" name="back" value={back} />
+                    <select name="view" aria-label="Use this photo as" defaultValue=""><option value="" disabled>Use as…</option>{VIEW_KEYS.map((k) => <option key={k} value={k}>{VIEW_LABELS[k]}</option>)}<option value="remove">Remove photo</option></select>
+                    <button className="btn ghost sm" type="submit">Apply</button></form>
+                </div>))}
+              </div></>) : null}
+            <div className="sub" style={{ marginTop: 10 }}>JPG, PNG or WebP up to 5 MB. Replacing a view removes the old photo. Missing views will be able to be generated with AI in the next update.</div>
+          </div>);
+      })() : null}
+
+      {p && write && kind !== 'saree' ? (
         <form action={uploadImageAction} className="card"><input type="hidden" name="kind" value={kind} /><input type="hidden" name="id" value={p.id} />
           <h2>Add a photo</h2>
           <div className="actions"><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required aria-label="Photo" style={{ maxWidth: 360 }} /><button className="btn sm" type="submit">Upload</button></div>

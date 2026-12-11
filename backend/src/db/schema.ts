@@ -32,6 +32,19 @@ const updatedAt = () => ts('updated_at').notNull().defaultNow();
 
 // ───────────────────────── Catalogue ─────────────────────────
 
+/** The Styling Room's photo views, in the order the storefront shows them. */
+export const VIEW_KEYS = ['model', 'close', 'back', 'pallu', 'detail'] as const;
+export type ViewKey = (typeof VIEW_KEYS)[number];
+export const VIEW_LABELS: Record<ViewKey, string> = { model: 'Full view', close: 'Close-up', back: 'Back', pallu: 'Pallu', detail: 'The weave' };
+export type Intake = {
+  batch?: string;
+  source?: string;
+  nameFromFile?: boolean;
+  ai?: 'pending' | 'done' | 'failed';
+  aiError?: string;
+  aiAt?: string;
+};
+
 export const sarees = pgTable('sarees', {
   id: text('id').primaryKey(), // SA00001
   name: text('name').notNull(),
@@ -50,12 +63,17 @@ export const sarees = pgTable('sarees', {
   lowStockThreshold: integer('low_stock_threshold').notNull().default(5),
   images: text('images').array().notNull().default(sql`'{}'::text[]`),
   specs: jsonb('specs').$type<Record<string, string>>().notNull().default(sql`'{}'::jsonb`),
+  /** Styling Room photo for each view ('model' is the full view). Every URL here is also in `images`. */
+  views: jsonb('views').$type<Partial<Record<ViewKey, string>>>().notNull().default(sql`'{}'::jsonb`),
+  /** Bulk-upload bookkeeping: which batch and file group it came from, and the AI auto-fill state. */
+  intake: jsonb('intake').$type<Intake>().notNull().default(sql`'{}'::jsonb`),
   status: text('status', { enum: ['active', 'draft', 'archived'] }).notNull().default('draft'),
   position: integer('position').notNull().default(0),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [
-  check('sarees_mrp_positive', sql`${t.mrpPaise} > 0`),
+  // A draft from bulk upload may wait for its price; nothing without a price can go live.
+  check('sarees_mrp_positive', sql`${t.mrpPaise} > 0 or ${t.status} <> 'active'`),
   check('sarees_discount_range', sql`${t.discountPercent} between 0 and 90`),
   check('sarees_stock_nonneg', sql`${t.stock} >= 0`),
   index('sarees_status_idx').on(t.status),

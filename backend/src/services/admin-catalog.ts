@@ -6,6 +6,7 @@ import { audit, type AdminCtx } from '@/lib/audit';
 import { badRequest, notFound } from '@/lib/errors';
 import { assertCan } from '@/lib/rbac';
 import { storeProductImage } from './storage';
+import { orderImages, pruneViews } from './bulk-intake';
 
 export type Kind = 'saree' | 'ornament';
 const table = (k: Kind) => (k === 'saree' ? sarees : ornaments);
@@ -68,7 +69,7 @@ export async function getProduct(db: Db, ctx: AdminCtx, kind: Kind, id: string) 
   return { row, moves, looks };
 }
 
-async function nextId(db: Db, kind: Kind): Promise<string> {
+export async function nextId(db: Db, kind: Kind): Promise<string> {
   const prefix = kind === 'saree' ? 'SA' : 'OR';
   const t = table(kind);
   const [r] = await db.select({ m: sql<string | null>`max(${t.id})` }).from(t).where(sql`${t.id} ~ '^${sql.raw(prefix)}[0-9]{5}$'`);
@@ -90,6 +91,13 @@ export async function saveProduct(db: Db, ctx: AdminCtx, kind: Kind, raw: unknow
       if (!before) throw notFound('Product not found');
       // Stock is changed only through adjustStock() so every change has a reason and a ledger row.
       const { stock: _ignored, ...patch } = values;
+      // The Images list is the source of truth: a photo removed there also leaves its Styling Room view.
+      if (kind === 'saree') {
+        const views = pruneViews((before as typeof sarees.$inferSelect).views, patch.images);
+        Object.assign(patch, { views, images: orderImages(views, patch.images) });
+        // Leaving the bulk-upload queue by hand: the name is the admin's now, not the filename's.
+        Object.assign(patch, { intake: { ...(before as typeof sarees.$inferSelect).intake, nameFromFile: false } });
+      }
       await tx.update(t).set(patch as never).where(eq(t.id, id));
       await audit(tx, ctx, `${kind}.update`, kind, id, before, { ...patch, stock: before.stock });
       return id;
