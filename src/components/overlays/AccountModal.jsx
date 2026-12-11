@@ -143,6 +143,11 @@ export function AccountModal() {
       setTimeout(() => closeBtn.current?.focus({ focusVisible: false }), 40);
     } else setView('home');
   }, [open]);
+  useEffect(() => {
+    const onView = (e) => setView(e.detail);
+    addEventListener('sd-account-view', onView);
+    return () => removeEventListener('sd-account-view', onView);
+  }, []);
   const looks = useMemo(() => (tick ? readSavedLooks() : []), [tick, view]);
   const profile = useMemo(() => (tick ? readJson(PROFILE_KEY, {}) : {}), [tick, view]);
 
