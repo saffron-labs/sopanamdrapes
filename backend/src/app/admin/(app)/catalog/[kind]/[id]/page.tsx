@@ -121,7 +121,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
             <div className="bk-views">{VIEW_KEYS.map((k) => (
               <div key={k} className="bk-view">
                 <strong>{VIEW_LABELS[k]}</strong>
-                <SlotUpload id={p.id} view={k} label={VIEW_LABELS[k]} savedUrl={views[k]} fallbackUrl={k === 'model' ? mainShown ?? undefined : undefined} action={slotUploadAction} />
+                <SlotUpload id={p.id} view={k} label={VIEW_LABELS[k]} savedUrl={views[k]} fallbackUrl={k === 'model' ? mainShown ?? undefined : undefined} making={gens.some((g) => g.view === k && (g.status === 'queued' || g.status === 'in_progress'))} action={slotUploadAction} />
                 {views[k] ? (
                   <form action={slotSetAction}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="url" value={views[k]} /><input type="hidden" name="view" value="" /><input type="hidden" name="back" value={back} />
                     <button className="btn ghost sm" type="submit">Make it an extra photo</button></form>) : null}
@@ -134,7 +134,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
                 <div key={g.id} className="bk-view">
                   <strong>{VIEW_LABELS[g.view]}</strong>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <div className="ph">{g.resultUrl ? <img src={g.resultUrl} alt={`AI ${VIEW_LABELS[g.view]}`} /> : g.status === 'failed' ? 'Failed' : 'Being made…'}</div>
+                  <div className={g.resultUrl || g.status === 'failed' ? 'ph' : 'ph making'}>{g.resultUrl ? <img src={g.resultUrl} alt={`AI ${VIEW_LABELS[g.view]}`} /> : g.status === 'failed' ? 'Failed' : 'Being made…'}</div>
                   <div className="sub">{g.costUsd ? `$${Number(g.costUsd).toFixed(3)} · ` : ''}{g.status === 'ready' ? 'Waiting for you' : g.status === 'failed' ? (g.error ?? 'Failed') : 'Running'}</div>
                   {g.status === 'ready' || g.status === 'failed' ? (
                     <form action={generationDecisionAction} className="actions"><input type="hidden" name="gen" value={g.id} /><input type="hidden" name="back" value={back} />
