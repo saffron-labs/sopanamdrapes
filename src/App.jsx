@@ -5,6 +5,7 @@ import { setContextPage, startContextTracking } from './context/shopperContext';
 import { pageName } from './lib/pageName';
 import { startHeartbeat, track } from './lib/track';
 import { Header } from './components/layout/Header';
+import { MobileNav, MobileSearch } from './components/layout/MobileNav';
 import { PageCurtain } from './components/layout/PageCurtain';
 import { Overlays } from './components/overlays/Overlays';
 import { SakhiLauncher } from './components/sakhi/SakhiLauncher';
@@ -66,6 +67,7 @@ export default function App() {
   return (
     <div id="app">
       <Header />
+      <MobileSearch />
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/index.html" element={<HomePage />} />
@@ -80,6 +82,7 @@ export default function App() {
       </Routes>
       <Overlays />
       <SakhiLauncher />
+      <MobileNav />
       <PageCurtain />
     </div>
   );
