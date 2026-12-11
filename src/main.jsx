@@ -10,6 +10,7 @@ import './styles/mobile.css';
 import './styles/account.css';
 import './styles/phone.css';
 import './styles/phone-screens.css';
+import './styles/phone-account.css';
 
 /**
  * Where the site lives: '/sopanamdrapes' on GitHub Pages, '' on Vercel or locally.
