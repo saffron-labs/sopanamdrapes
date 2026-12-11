@@ -200,3 +200,7 @@
   :root:not([data-theme="light"]) .saree-plate.card-a, :root:not([data-theme="light"]) .pdp-look-piece, :root:not([data-theme="light"]) .pdp-related-card { background: var(--surface); }
   :root:not([data-theme="light"]) .plate-price, :root:not([data-theme="light"]) .pdp-pill { background: rgba(255, 255, 255, 0.07); }
 }
+
+/* The home reel clips what overflows it, which cut off the cards' bottom edge and shadow.
+   Give it room above and below, and pull the surrounding layout back by the same amount. */
+.saree-reel { padding-block: 14px 48px; margin-block: -14px -32px; }
