@@ -88,8 +88,10 @@ describe('drafts, views and publishing', () => {
     const id = await createIntakeDraft(d, ctx(), { title: '', batch: 'b1' });
     const back = await photo(d, id, 'back');
     const extra = await photo(d, id, null);
-    const model = await photo(d, id, 'model');
     let r = await get(d, id);
+    expect(r.images).toEqual([extra, back]); // with no full view chosen, the first unplaced photo leads
+    const model = await photo(d, id, 'model');
+    r = await get(d, id);
     expect(r.images).toEqual([model, back, extra]);
     expect(r.views).toEqual({ model, back });
     const back2 = await photo(d, id, 'back');
@@ -111,7 +113,7 @@ describe('drafts, views and publishing', () => {
     let prompt = '';
     setVisionClient(async (p, imgs) => {
       prompt = p; expect(imgs).toHaveLength(3); expect(imgs[0]!.url).toMatch(/^data:image\/jpeg;base64,/);
-      return 'Here you go: ' + JSON.stringify({ name: 'Banarasi Silk Saree', colour: 'Royal Maroon', fabric: 'Banarasi Silk', description: 'A rich maroon drape.', highlights: ['Gold zari border'], blouseType: 'unstitched', worlds: ['bridal', 'moon'], tags: ['Wedding'], views: { 1: 'close', 2: 'pallu', 3: 'model' } });
+      return 'Here you go: ' + JSON.stringify({ name: 'Banarasi Silk Saree', colour: 'Royal Maroon', fabric: 'Banarasi Silk', description: 'A rich maroon drape.', highlights: ['Gold zari border'], blouseType: 'unstitched', worlds: ['bridal', 'moon'], tags: ['Wedding'], views: { 1: 'pallu', 2: 'close', 3: 'model' } });
     });
     const out = await autofillSaree(d, ctx(), id);
     const r = await get(d, id);

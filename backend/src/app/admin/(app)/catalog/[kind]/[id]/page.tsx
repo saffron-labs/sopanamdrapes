@@ -41,7 +41,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       <Flash ok={one(sp.ok)} err={one(sp.err)} />
       {p ? <p><Badge v={String(p.status)} /></p> : null}
 
-      <form action={saveProductAction} className="card">
+      {/* Keyed by the last update so the form shows fresh values after a photo or view change on this page. */}
+      <form key={p ? new Date(p.updatedAt as Date).getTime() : 'new'} action={saveProductAction} className="card">
         <input type="hidden" name="kind" value={kind} /><input type="hidden" name="id" value={isNew ? '' : id} />
         <fieldset disabled={!write} style={{ border: 0, padding: 0, margin: 0 }}>
           <div className="row"><Field name="name" label="Name"><input id="name" name="name" defaultValue={v('name', '')} required minLength={2} maxLength={120} /></Field>

@@ -19,10 +19,16 @@ type Views = Partial<Record<ViewKey, string>>;
 const MAX_IMAGES = 8;
 const isView = (v: string): v is ViewKey => (VIEW_KEYS as readonly string[]).includes(v);
 
-/** Views first (in Styling Room order), then the other photos; the full view is always the main photo. */
+/**
+ * The full view first (the main photo on cards), then the other views in Styling Room order, then extra photos.
+ * Without a chosen full view, the first photo not used by another view stays first, so a weave close-up or an
+ * AI-made view never becomes the main photo by accident.
+ */
 export function orderImages(views: Views, images: string[]): string[] {
+  const placed = new Set(Object.values(views));
+  const main = views.model ?? images.find((u) => !placed.has(u));
   const fromViews = VIEW_KEYS.map((k) => views[k]).filter((u): u is string => !!u);
-  return [...new Set([...fromViews, ...images])].slice(0, MAX_IMAGES);
+  return [...new Set([...(main ? [main] : []), ...fromViews, ...images])].slice(0, MAX_IMAGES);
 }
 
 /** Drops view entries whose photo is no longer in the product's images (e.g. removed in the Images list). */
