@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { carryJustStarted } from '../../lib/carry';
+import { LogoMark } from '../brand/Logo';
 
 /**
  * Moving to another page: a maroon panel with the gold S lifts off the new page.
@@ -28,7 +29,7 @@ export function PageCurtain() {
   if (!play) return null;
   return (
     <div key={play} className="sd-curtain" aria-hidden="true">
-      <span>S</span>
+      <LogoMark className="sd-curtain-mark" />
     </div>
   );
 }

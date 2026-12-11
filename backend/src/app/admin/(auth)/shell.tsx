@@ -2,10 +2,9 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ADMIN_SLIDES } from '../slides';
+import { SopanamMark } from '@/components/brand/sopanam-mark';
 
-const Mark = () => (
-  <svg width="30" height="30" viewBox="0 0 34 34" fill="none" aria-hidden="true"><path d="M3 31h28M7 31V23h6M13 23v-8h6M19 15V7h8" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-);
+const Mark = () => <SopanamMark className="authmark" />;
 
 function Slider({ images, interval = 4500 }: { images: string[]; interval?: number }) {
   const [i, setI] = useState(0);

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { LogoStacked } from '../brand/Logo';
 
 /**
  * Site footer. On the home page it carries its own .wrap; on the other pages it
@@ -9,7 +10,9 @@ export function Footer({ ownWrap = false }) {
     <>
       <div className="footer-top">
         <div className="footer-brand-block">
-          <h3 className="footer-brand">Sopanam Drapes</h3>
+          <h3 className="footer-brand">
+            <LogoStacked className="footer-logo" title="Sopanam Drapes" />
+          </h3>
           <p className="footer-tagline">South Indian sarees &amp; matching ornaments, ready to wear for the moments that matter.</p>
           <div className="footer-atelier-meta">
             <span>Fort Kochi Store · Kerala 682001</span>

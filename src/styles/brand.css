@@ -1,0 +1,14 @@
+/* Sopanam Drapes logo placement. The SVGs paint with currentColor, so colour is chosen here:
+   maroon on white, gold on dark (the theme's --accent flips), light gold over the home hero. */
+
+body.home-page header:not(.is-scrolled):not(.open) .brand {
+  color: var(--zari-light);
+  filter: drop-shadow(0 1px 8px rgba(12, 9, 7, 0.45));
+}
+
+.footer-brand { line-height: 0; text-transform: none; letter-spacing: 0; }
+.footer-logo { display: block; width: auto; height: 132px; color: var(--accent); }
+
+@media (max-width: 640px) {
+  .footer-logo { height: 112px; }
+}

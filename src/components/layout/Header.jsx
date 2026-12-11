@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { NAV } from '../../data/pages';
 import { useShop } from '../../context/ShopContext';
 import { writeString } from '../../lib/storage';
+import { LogoLockup } from '../brand/Logo';
 import { AccountIcon, BagIcon, MenuIcon, SearchIcon, ThemeIcon } from '../icons';
 
 function toggleTheme() {
@@ -51,7 +52,7 @@ export function Header() {
           <MenuIcon />
         </button>
         <Link className="brand" to="/" aria-label="Sopanam Drapes home">
-          Sopanam Drapes<span>Sarees &amp; ornaments</span>
+          <LogoLockup className="brand-logo" title="Sopanam Drapes" />
         </Link>
         <nav id="mainNav" aria-label="Main">
           {NAV.map(([to, label]) => (
