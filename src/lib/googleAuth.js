@@ -43,3 +43,28 @@ export const signInWithGoogleCredential = (credential) =>
 export const fetchSession = () => api('/me').then((b) => b.customer).catch(() => null);
 
 export const signOutSession = () => api('/auth/logout', { method: 'POST' }).catch(() => {});
+
+const post = (path, data) => api(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+
+/** WhatsApp OTP: sends a 6-digit code. Resolves to { expiresInSec, resendInSec }. */
+export const requestOtpCode = (phone) => post('/auth/otp/request', { phone });
+
+/** Checks the code and starts a session. Resolves to the customer. */
+export const verifyOtpCode = (phone, code) => post('/auth/otp/verify', { phone, code }).then((b) => b.customer);
+
+/** Profile extras for the account panel: { addresses, wishlist }. Never throws. */
+export const fetchAccountDetails = () =>
+  api('/me')
+    .then((b) => ({ addresses: b.addresses || [], wishlist: b.wishlist || [] }))
+    .catch(() => ({ addresses: [], wishlist: [] }));
+
+/** The customer's orders from the server, newest first. Never throws. */
+export const fetchAccountOrders = () => api('/orders').then((b) => (Array.isArray(b) ? b : b?.orders || b?.data || [])).catch(() => []);
+
+/** Saved delivery addresses. */
+export const saveAddress = (address, id) =>
+  api(id ? `/addresses/${id}` : '/addresses', { method: id ? 'PUT' : 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(address) }).then((b) => b.address);
+export const deleteAddress = (id) => api(`/addresses/${id}`, { method: 'DELETE' });
+
+/** One order with its timeline and tracking number. */
+export const fetchOrderDetail = (id) => api(`/orders/${id}`);
