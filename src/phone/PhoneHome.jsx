@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FEATURED_ORDER, saree } from '../data/catalog';
+import { LogoLockup } from '../components/brand/Logo';
 import { NAV } from '../data/pages';
 import { PhoneFooter, BagButton, Ic, PhoneCard, SearchRow, usePhoneScreen } from './parts';
 
@@ -25,11 +26,7 @@ export function PhoneHome() {
           {Ic.menu}
         </button>
         <Link className="ph-logo" to="/" aria-label="Sopanam Drapes home">
-          <span className="lg">S</span>
-          <span>
-            <b>SOPANAM</b>
-            <small>DRAPES</small>
-          </span>
+          <LogoLockup className="ph-logo-svg" title="Sopanam Drapes" />
         </Link>
         <BagButton />
       </div>

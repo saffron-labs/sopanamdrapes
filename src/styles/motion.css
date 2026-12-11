@@ -36,10 +36,9 @@
     background: linear-gradient(90deg, transparent, var(--zari-light) 20%, var(--zari) 50%, var(--zari-light) 80%, transparent);
   }
 
-  .sd-curtain span {
-    font-family: var(--display, 'Cormorant Garamond', serif);
-    font-size: clamp(54px, 7vw, 88px);
-    line-height: 1;
+  .sd-curtain .sd-curtain-mark {
+    width: auto;
+    height: clamp(84px, 13vw, 132px);
     color: var(--zari-light);
     animation: sd-curtain-mark 0.62s var(--sd-ease-silk) both;
   }

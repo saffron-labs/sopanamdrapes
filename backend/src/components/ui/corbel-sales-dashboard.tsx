@@ -4,6 +4,7 @@
  * Full Corbel app, every page: https://codeandchill.store/templates/corbel?utm_source=21st&utm_medium=code
  */
 
+import { SopanamMark } from "@/components/brand/sopanam-mark";
 import {
   useCallback,
   useEffect,
@@ -494,9 +495,7 @@ const STYLE = `
    ========================================================================= */
 function Logo({ className = "" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-      <path d="M4.5 3.5h15v4.2h-4.6v4.4h-4.4v4.4H6.6v4h-2.1z" fill="currentColor" />
-    </svg>
+    <SopanamMark className={className} />
   );
 }
 

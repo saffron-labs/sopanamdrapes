@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useShop } from '../context/ShopContext';
 import { inr } from '../lib/format';
+import { LogoLockup } from '../components/brand/Logo';
 import { SareeImg } from '../components/cards/SareeImg';
 
 const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' };
@@ -100,7 +101,7 @@ export function PhoneFooter() {
   return (
     <footer className="ph-foot">
       <div className="ph-foot-brand">
-        <b>Sopanam Drapes</b>
+        <LogoLockup className="ph-foot-logo" title="Sopanam Drapes" />
         <p>South Indian sarees &amp; matching ornaments, ready to wear.</p>
       </div>
       {FOOT.map(([title, links]) => (
