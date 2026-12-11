@@ -27,7 +27,7 @@ function SareePlate({ s }) {
   const view = () => navigate(`/saree.html?id=${s.id}`);
 
   return (
-    <article className="saree-plate">
+    <article className="saree-plate card-a">
       <div
         ref={artRef}
         className="saree-plate-art"
@@ -42,12 +42,10 @@ function SareePlate({ s }) {
           }
         }}
       >
+        {s.disc > 0 && <span className="card-badge">{Math.round((1 - s.eff / s.mrp) * 100)}% off</span>}
         <SareeImg id={s.id} alt={`${s.name}, ${s.tone}, worn by a model`} />
         {HAS_DETAIL.includes(s.id) && <SareeImg id={s.id} shot="detail" alt={`Weave detail of the ${s.name}`} className="alt" />}
         <div className="plate-hover-bar">
-          <button className="plate-hover-btn" type="button" onClick={style}>
-            Style Look →
-          </button>
           <button className="plate-hover-add" type="button" onClick={() => addSareeOnly(s.id)}>
             + Bag
           </button>
@@ -57,10 +55,15 @@ function SareePlate({ s }) {
         <h3 className="plate-title">
           <Link to={`/saree.html?id=${s.id}`}>{s.name}</Link>
         </h3>
-        <div className="plate-tone">{s.tone}</div>
-        <div className="plate-price">
-          <b>{inr(s.eff)}</b>
-          {s.disc > 0 && <s>{inr(s.mrp)}</s>}
+        <div className="plate-tone">{s.tone}, {s.fabric}</div>
+        <div className="plate-foot">
+          <div className="plate-price">
+            {s.disc > 0 && <s>{inr(s.mrp)}</s>}
+            <b>{inr(s.eff)}</b>
+          </div>
+          <button className="card-go" type="button" onClick={style}>
+            Style it <span aria-hidden="true">↗</span>
+          </button>
         </div>
       </div>
     </article>
