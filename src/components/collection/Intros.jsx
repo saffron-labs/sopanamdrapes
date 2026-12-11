@@ -90,15 +90,7 @@ const CELEB_CARDS = [
   ['#look', 'img/celeb-pongal.jpg', 'Pongal Royal Blue Silk Saree', 'Pongal', 'Tradition in style'],
 ];
 
-const MOODBOARD = [
-  ['/festive.html', 'Explore Kasavu & Silk Sarees', 'img/celeb-mood-1.jpg', 'Folded ivory and gold Kasavu saree'],
-  ['/ornaments.html', 'Explore Polki & Kundan Necklaces', 'img/celeb-mood-2.jpg', 'Temple Nakshi Choker Necklace in antique gold'],
-  ['/ornaments.html', 'Explore Chandbali & Jhumka Earrings', 'img/celeb-mood-3.jpg', 'Antique Gold Jhumka Earrings'],
-  ['/bridal.html', 'Explore Temple Lamp', 'img/celeb-mood-4.jpg', 'Brass Nilavilakku Temple Lamp with flowers'],
-];
-
-
-/** Celebrations page: shop by celebration and the festive moodboard, above the catalogue. */
+/** Celebrations page: shop by celebration, above the catalogue. */
 export function CelebrationsIntro({ crumb }) {
   return (
     <>
@@ -123,39 +115,6 @@ export function CelebrationsIntro({ crumb }) {
                 </div>
               </Link>
             ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="festive-occasions-band full-bleed-edge">
-        <img className="margin-botanical margin-botanical-right" src="img/bg-botanical-branch.png" alt="" aria-hidden="true" width="896" height="1200" loading="lazy" />
-        <div className="wrap">
-          <div className="celeb-edit-split" style={{ position: 'relative' }}>
-            <div className="festive-intro-col">
-              <p className="eyebrow" style={{ color: 'var(--zari-dark)', marginBottom: 8 }}>
-                THE FESTIVE EDIT
-              </p>
-              <h2>
-                Timeless Looks
-                <br />
-                for Every Celebration
-              </h2>
-              <p>Discover handpicked sarees, ornaments and styling ideas for the festive season.</p>
-              <Link className="btn" to="/festive.html">
-                Shop Festive Collection <span aria-hidden="true">→</span>
-              </Link>
-            </div>
-            <div className="moodboard-row">
-              {MOODBOARD.map(([to, label, img, alt]) => (
-                <Link key={img} className="moodboard-tile jharokha-cameo" to={to} aria-label={label}>
-                  <div className="jharokha-inner">
-                    <img src={img} alt={alt} width="600" height="600" loading="lazy" />
-                  </div>
-                  <span className="jharokha-border-frame" aria-hidden="true"></span>
-                </Link>
-              ))}
-            </div>
-            <img className="filter-lotus-art celeb-lotus-watermark" src="img/bg-lotus-motif.png" alt="" aria-hidden="true" width="1024" height="1024" loading="lazy" />
           </div>
         </div>
       </section>
