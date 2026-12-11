@@ -5,13 +5,13 @@
    ========================================================================== */
 
 :root {
-  --bg: #f8f4ea;                  /* Rich ivory */
-  --surface: #fffdf8;             /* Pure warm boutique surface */
+  --bg: #ffffff;                  /* White */
+  --surface: #fafaf9;             /* soft neutral card, separates from white */
   --surface-elevated: #ffffff;
   --ink: #221316;                 /* Fine charcoal / deep espresso */
   --muted: #6e5e5b;               /* Refined warm taupe neutral */
-  --line: #e3d8c2;                /* Warm antique border line */
-  --line-subtle: #ede5d3;
+  --line: #e6e4df;                /* Warm antique border line */
+  --line-subtle: #efede9;
   --accent: #6e1b2b;              /* Deep temple maroon */
   --accent-hover: #7b1e2c;
   --accent-glow: rgba(110, 27, 43, 0.22);
@@ -20,7 +20,7 @@
   --zari-light: #dfb75c;
   --zari-dark: #9e7928;
   --zari-glow: rgba(197, 155, 63, 0.28);
-  --tint: #f1e9d8;                /* Warm ivory tint */
+  --tint: #f5f5f3;                /* Warm ivory tint */
   --good: #1e4d3a;                /* Jade emerald */
   --good-bg: #edf6f1;
   --good-border: #a8dac0;
@@ -29,7 +29,7 @@
   --radius-sm: 2px;
   --radius-md: 4px;
   --radius-lg: 8px;
-  --shadow-sm: 0 2px 8px rgba(34, 19, 22, 0.05);
+  --shadow-sm: 0 1px 3px rgba(34, 19, 22, 0.06);
   --shadow-md: 0 10px 28px -6px rgba(34, 19, 22, 0.1);
   --shadow-lg: 0 20px 48px -10px rgba(34, 19, 22, 0.18);
   --shadow-drawer: -8px 0 36px rgba(24, 12, 14, 0.28);
