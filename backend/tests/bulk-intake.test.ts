@@ -1,0 +1,184 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import fs from 'node:fs/promises';
+import { eq } from 'drizzle-orm';
+import { sarees, stockMovements } from '@/db/schema';
+import type { AdminCtx } from '@/lib/audit';
+import { baseOf, groupPhotos, parseCsv, viewFromName } from '@/lib/intake-grouping';
+import { saveProduct } from '@/services/admin-catalog';
+import {
+  addIntakePhoto, archiveDrafts, autofillSaree, createIntakeDraft, importPriceStockCsv, publishDrafts, saveIntakeRows,
+  setPhotoView, setVisionClient,
+} from '@/services/bulk-intake';
+import { getPublicCatalogue } from '@/services/catalogue';
+import { LOCAL_DIR } from '@/services/storage';
+import { freshDb } from './helpers';
+
+const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1, 1]);
+const ctx = (role: AdminCtx['role'] = 'manager'): AdminCtx => ({ id: '00000000-0000-0000-0000-000000000001', email: 'a@b.test', role, ip: '1.1.1.1', ua: 't' });
+const f = (path: string) => ({ path, size: 1 });
+const created: string[] = [];
+const get = async (d: Awaited<ReturnType<typeof freshDb>>, id: string) => (await d.select().from(sarees).where(eq(sarees.id, id)))[0]!;
+
+beforeEach(async () => { await freshDb(); setVisionClient(undefined); });
+afterEach(async () => { setVisionClient(undefined); for (const u of created.splice(0)) await fs.rm(`${LOCAL_DIR}/${u.replace('/media/', '')}`, { force: true }); });
+
+async function photo(d: Awaited<ReturnType<typeof freshDb>>, id: string, view: Parameters<typeof addIntakePhoto>[4]) {
+  const url = await addIntakePhoto(d, ctx(), id, jpg, view); created.push(url); return url;
+}
+
+describe('grouping dropped photos', () => {
+  it('reads the view from the filename', () => {
+    expect(viewFromName('maroon-banarasi_back.jpg')).toBe('back');
+    expect(viewFromName('Maroon Banarasi Close-up.JPG')).toBe('close');
+    expect(viewFromName('emerald pallu 2.png')).toBe('pallu');
+    expect(viewFromName('emerald-weave.webp')).toBe('detail');
+    expect(viewFromName('emerald-front.jpg')).toBe('model');
+    expect(viewFromName('backwater-blue.jpg')).toBeNull(); // whole words only
+    expect(baseOf('Maroon_Banarasi-back 2.jpg')).toBe('maroon banarasi');
+  });
+
+  it('makes one saree per folder, per shared filename, and per camera photo', () => {
+    const g = groupPhotos([
+      f('drop/Maroon Banarasi/1.jpg'), f('drop/Maroon Banarasi/back.jpg'), f('drop/Maroon Banarasi/pallu.jpg'),
+      f('drop/emerald-kanjivaram-1.jpg'), f('drop/emerald-kanjivaram-back.jpg'), f('drop/emerald-kanjivaram-weave.jpg'),
+      f('drop/IMG_2034.jpg'), f('drop/IMG_2035.jpg'), f('drop/notes.txt'), f('__MACOSX/drop/._x.jpg'),
+    ]);
+    expect(g.map((x) => x.title)).toEqual(['Emerald Kanjivaram', '', '', 'Maroon Banarasi']);
+    const maroon = g.find((x) => x.title === 'Maroon Banarasi')!;
+    expect(maroon.photos.map((p) => p.view)).toEqual([null, 'back', 'pallu']);
+    expect(g[0]!.photos.map((p) => p.view)).toEqual([null, 'back', 'detail']);
+  });
+
+  it('treats a single dropped folder as the drop, not as one saree', () => {
+    const g = groupPhotos([f('New stock/rose-organza.jpg'), f('New stock/rose-organza-back.jpg'), f('New stock/mustard-cotton.jpg')]);
+    expect(g.map((x) => x.title).sort()).toEqual(['Mustard Cotton', 'Rose Organza']);
+  });
+
+  it('takes one dropped folder of camera photos as one saree', () => {
+    const g = groupPhotos([f('Rose Organza/IMG_1.jpg'), f('Rose Organza/IMG_2.jpg'), f('Rose Organza/IMG_3-back.jpg')]);
+    expect(g).toHaveLength(1);
+    expect(g[0]!.title).toBe('Rose Organza');
+    expect(g[0]!.photos.map((p) => p.view)).toEqual([null, null, 'back']);
+  });
+
+  it('keeps one photo per view; a second "back" becomes an extra', () => {
+    const [g] = groupPhotos([f('a/back.jpg'), f('a/back 2.jpg'), f('b/x.jpg')]);
+    expect(g!.photos.map((p) => p.view)).toEqual(['back', null]);
+  });
+
+  it('parses CSV with quotes and BOM', () => {
+    expect(parseCsv('﻿File,MRP\n"Maroon, Banarasi","8,999"\r\nx,1\n')).toEqual([['File', 'MRP'], ['Maroon, Banarasi', '8,999'], ['x', '1']]);
+  });
+});
+
+describe('drafts, views and publishing', () => {
+  it('creates a hidden draft without a price that the store never shows', async () => {
+    const d = await freshDb();
+    await expect(createIntakeDraft(d, ctx('staff'), { title: 'X', batch: 'b1' })).rejects.toThrow();
+    const id = await createIntakeDraft(d, ctx(), { title: 'Maroon Banarasi', source: 'Maroon Banarasi', batch: 'b1' });
+    const r = await get(d, id);
+    expect(r).toMatchObject({ status: 'draft', mrpPaise: 0, name: 'Maroon Banarasi', intake: { batch: 'b1', ai: 'pending', nameFromFile: true } });
+    expect((await getPublicCatalogue(d)).sarees.find((s) => s.id === id)).toBeUndefined();
+    // the database itself refuses a live saree without a price
+    await expect(d.update(sarees).set({ status: 'active' }).where(eq(sarees.id, id))).rejects.toThrow();
+  });
+
+  it('puts photos in view slots, replaces a slot, and keeps the full view first', async () => {
+    const d = await freshDb();
+    const id = await createIntakeDraft(d, ctx(), { title: '', batch: 'b1' });
+    const back = await photo(d, id, 'back');
+    const extra = await photo(d, id, null);
+    const model = await photo(d, id, 'model');
+    let r = await get(d, id);
+    expect(r.images).toEqual([model, back, extra]);
+    expect(r.views).toEqual({ model, back });
+    const back2 = await photo(d, id, 'back');
+    r = await get(d, id);
+    expect(r.views.back).toBe(back2);
+    expect(r.images).not.toContain(back);
+    await setPhotoView(d, ctx(), id, extra, 'pallu');
+    await setPhotoView(d, ctx(), id, model, 'remove');
+    r = await get(d, id);
+    expect(r.views).toEqual({ back: back2, pallu: extra });
+    expect(r.images).toEqual([back2, extra]);
+  });
+
+  it('AI fills only empty fields and sorts unknown photos into empty slots', async () => {
+    const d = await freshDb();
+    const id = await createIntakeDraft(d, ctx(), { title: 'Img Name', source: 'maroon.jpg', batch: 'b1' });
+    const a = await photo(d, id, null); const b = await photo(d, id, null); const c = await photo(d, id, 'back');
+    await d.update(sarees).set({ fabric: 'Typed by admin' }).where(eq(sarees.id, id));
+    let prompt = '';
+    setVisionClient(async (p, imgs) => {
+      prompt = p; expect(imgs).toHaveLength(3); expect(imgs[0]!.url).toMatch(/^data:image\/jpeg;base64,/);
+      return 'Here you go: ' + JSON.stringify({ name: 'Banarasi Silk Saree', colour: 'Royal Maroon', fabric: 'Banarasi Silk', description: 'A rich maroon drape.', highlights: ['Gold zari border'], blouseType: 'unstitched', worlds: ['bridal', 'moon'], tags: ['Wedding'], views: { 1: 'close', 2: 'pallu', 3: 'model' } });
+    });
+    const out = await autofillSaree(d, ctx(), id);
+    const r = await get(d, id);
+    expect(prompt).toContain('maroon.jpg');
+    expect(r).toMatchObject({ name: 'Banarasi Silk Saree', colour: 'Royal Maroon', fabric: 'Typed by admin', worlds: ['bridal'], tags: ['Wedding'], intake: { ai: 'done', nameFromFile: false } });
+    // c was placed by its filename as "back"; the AI's "close" for it is ignored
+    expect(r.views).toEqual({ back: c, pallu: a, model: b });
+    expect(r.images[0]).toBe(b);
+    expect(out.filled).toContain('views');
+    // a second run changes nothing the admin or the first run set
+    await d.update(sarees).set({ name: 'Admin name', intake: { ...r.intake, nameFromFile: false } }).where(eq(sarees.id, id));
+    await autofillSaree(d, ctx(), id);
+    expect((await get(d, id)).name).toBe('Admin name');
+  });
+
+  it('records an AI failure on the draft and tells the admin', async () => {
+    const d = await freshDb();
+    const id = await createIntakeDraft(d, ctx(), { title: '', batch: 'b1' });
+    await expect(autofillSaree(d, ctx(), id)).rejects.toThrow(/not set up/);
+    await photo(d, id, null);
+    setVisionClient(async () => 'not json at all');
+    await expect(autofillSaree(d, ctx(), id)).rejects.toThrow(/AI auto-fill failed/);
+    expect((await get(d, id)).intake.ai).toBe('failed');
+  });
+
+  it('publishes only drafts with price, stock, photo and name, with stock in the ledger', async () => {
+    const d = await freshDb();
+    const ready = await createIntakeDraft(d, ctx(), { title: 'Rose Organza', batch: 'b1' });
+    const noPrice = await createIntakeDraft(d, ctx(), { title: '', batch: 'b1' });
+    const weave = await photo(d, ready, 'detail'); const main = await photo(d, ready, null);
+    await saveIntakeRows(d, ctx(), [{ id: ready, mrpRupees: 4499, discountPercent: 10, stock: 6 }, { id: noPrice, stock: 2 }]);
+    const r = await publishDrafts(d, ctx(), [ready, noPrice]);
+    expect(r.published).toEqual([ready]);
+    expect(r.blocked).toEqual([{ id: noPrice, problems: ['add a price', 'add a photo', 'give it a name'] }]);
+    const live = await get(d, ready);
+    expect(live).toMatchObject({ status: 'active', mrpPaise: 449900, stock: 6 });
+    expect(live.views).toEqual({ model: main, detail: weave }); // never the weave photo twice
+    expect(live.images).toEqual([main, weave]);
+    const moves = await d.select().from(stockMovements).where(eq(stockMovements.productId, ready));
+    expect(moves).toMatchObject([{ delta: 6, reason: 'initial' }]);
+    const pub = (await getPublicCatalogue(d)).sarees.find((s) => s.id === ready)!;
+    expect(pub.views).toEqual(live.views);
+    expect(await archiveDrafts(d, ctx(), [noPrice, ready])).toBe(1);
+  });
+
+  it('imports prices and stock from a sheet matched by code, file or name', async () => {
+    const d = await freshDb();
+    const a = await createIntakeDraft(d, ctx(), { title: 'Maroon Banarasi', source: 'Maroon Banarasi', batch: 'b1' });
+    const b = await createIntakeDraft(d, ctx(), { title: '', source: 'IMG_2034.jpg', batch: 'b1' });
+    const csv = `File,MRP (₹),Discount %,Stock\nmaroon banarasi,"₹8,999",10,12\nIMG_2034.JPG,2499,,3\nUnknown saree,100,,1\n${a},abc,,\n`;
+    const r = await importPriceStockCsv(d, ctx(), csv.replace(`${a},abc`, 'maroon banarasi,abc'));
+    expect(r.updated).toBe(2);
+    expect(r.unmatched).toEqual(['Unknown saree']);
+    expect(r.errors).toEqual(['maroon banarasi: not a number']);
+    expect(await get(d, a)).toMatchObject({ mrpPaise: 899900, discountPercent: 10, stock: 12 });
+    expect(await get(d, b)).toMatchObject({ mrpPaise: 249900, stock: 3 });
+    await expect(importPriceStockCsv(d, ctx(), 'Colour,Size\nred,1')).rejects.toThrow(/MRP, Stock or Discount/);
+  });
+
+  it('removing a photo in the full editor also clears its view', async () => {
+    const d = await freshDb();
+    const id = await createIntakeDraft(d, ctx(), { title: 'Rose Organza', batch: 'b1' });
+    const m = await photo(d, id, 'model'); const bk = await photo(d, id, 'back');
+    await saveProduct(d, ctx(), 'saree', { name: 'Rose Organza', mrpRupees: 4499, stock: 0, images: [bk] }, id);
+    const r = await get(d, id);
+    expect(r.views).toEqual({ back: bk });
+    expect(r.images).toEqual([bk]);
+    expect(r.images).not.toContain(m);
+  });
+});

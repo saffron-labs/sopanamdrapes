@@ -19,7 +19,7 @@ function priceView(p: { mrpPaise: number; discountPercent: number; discountStart
 
 export const publicSaree = (r: Row, now = new Date()) => ({
   id: r.id, name: r.name, colour: r.colour, fabric: r.fabric, description: r.description, highlights: r.highlights,
-  blouseType: r.blouseType, worlds: r.worlds, tags: r.tags, images: r.images, specs: r.specs,
+  blouseType: r.blouseType, worlds: r.worlds, tags: r.tags, images: r.images, views: r.views, specs: r.specs,
   ...priceView(r, now), ...stockView(r.stock, r.lowStockThreshold),
 });
 
