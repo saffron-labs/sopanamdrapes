@@ -15,6 +15,10 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { OrnamentsPage } from './pages/OrnamentsPage';
 import { ProductPage } from './pages/ProductPage';
 import { LookbookPreviewPage } from './pages/LookbookPreviewPage';
+import { usePhone } from './phone/usePhone';
+import { PhoneHome } from './phone/PhoneHome';
+import { PhoneListing } from './phone/PhoneListing';
+import { PhoneProduct } from './phone/PhoneProduct';
 import { StylingRoomPage } from './pages/StylingRoomPage';
 
 const BODY_CLASS = {
@@ -63,20 +67,21 @@ function usePageEffects() {
 
 export default function App() {
   usePageEffects();
+  const phone = usePhone();
 
   return (
     <div id="app">
       <Header />
       <MobileSearch />
       <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/index.html" element={<HomePage />} />
+        <Route path="/" element={phone ? <PhoneHome /> : <HomePage />} />
+        <Route path="/index.html" element={phone ? <PhoneHome /> : <HomePage />} />
         {Object.values(COLLECTION_PAGES).map((p) => (
-          <Route key={p.key} path={p.path} element={<CollectionPage key={p.key} page={p} />} />
+          <Route key={p.key} path={p.path} element={phone ? <PhoneListing key={p.key} page={p} /> : <CollectionPage key={p.key} page={p} />} />
         ))}
         <Route path="/ornaments.html" element={<OrnamentsPage />} />
         <Route path="/styling-room.html" element={<StylingRoomPage />} />
-        <Route path="/saree.html" element={<ProductPage />} />
+        <Route path="/saree.html" element={phone ? <PhoneProduct /> : <ProductPage />} />
         <Route path="/lookbook.html" element={<LookbookPreviewPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

@@ -25,7 +25,7 @@ const Me = () => (
 export function MobileSearch() {
   const { setOverlay } = useShop();
   const page = pageName(useLocation().pathname);
-  if (page === 'saree' || page === 'styling-room') return null;
+  if (page !== 'ornaments') return null;
   return (
     <div className="m-search">
       <button type="button" className="m-search-field" onClick={() => setOverlay('search')}>
