@@ -14,7 +14,7 @@
 .sk-tease button{position:absolute;top:6px;right:6px;width:24px;height:24px;border:0;border-radius:50%;background:none;color:var(--muted,#6e5e5b);font-size:16px;line-height:1;cursor:pointer}
 .sk-tease button:hover{background:var(--tint,#f1e9d8)}
 
-.sk-drawer{position:fixed;top:0;right:0;bottom:0;width:min(480px,100vw);z-index:61;background:var(--bg,#f8f4ea);box-shadow:-16px 0 48px rgba(0,0,0,.2)}
+.sk-drawer{position:fixed;top:0;right:0;bottom:0;width:min(480px,100vw);z-index:61;background:var(--bg,#fff);box-shadow:-16px 0 48px rgba(0,0,0,.2)}
 .sk-drawer iframe{width:100%;height:100%;border:0;display:block}
 .sk-dscrim{position:fixed;inset:0;z-index:60;background:rgba(20,8,10,.42)}
 @media(prefers-reduced-motion:no-preference){
