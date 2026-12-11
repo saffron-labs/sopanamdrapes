@@ -10,6 +10,7 @@ import { label, toLocalInput, when } from '@/admin/format';
 import { getProduct, type Kind } from '@/services/admin-catalog';
 import { uploadImageAction, defaultLookAction, productStatusAction, saveProductAction, stockAction } from '../../../../actions';
 import { SlotUpload } from './slot-upload';
+import { PhotoZoom } from './photo-zoom';
 import { autofillAction, generationDecisionAction, slotSetAction, slotUploadAction } from '../../../../intake-actions';
 import { listGenerations } from '@/services/view-generation';
 import { fullViewOf } from '@/services/bulk-intake';
@@ -39,6 +40,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
 
   return (
     <>
+      <PhotoZoom />
       <Head title={isNew ? `New ${kind}` : `${p?.id} · ${String(v('name', ''))}`} sub={p ? `Updated ${when(p.updatedAt as Date)}` : undefined}>
         <Link className="btn ghost" href={`/admin/catalog?kind=${kind}`}>Back to list</Link>
         {p && write ? (['active', 'draft', 'archived'] as const).filter((s) => s !== p.status).map((s) => (
