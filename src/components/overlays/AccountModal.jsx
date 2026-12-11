@@ -9,11 +9,15 @@ import { mergeOrders, PROFILE_KEY, profileProgress } from '../account/accountDat
 import { AddressesView, FavouritesView, LooksView, OrderCard, OrdersView, StyleProfileView, readSavedLooks } from '../account/views';
 import {
   BackGlyph,
+  ChevronDownGlyph,
   ChevronGlyph,
+  EyeGlyph,
+  FloralCorner,
   ExitGlyph,
   HeartGlyph,
-  HelpGlyph,
+  WhatsAppGlyph,
   LooksGlyph,
+  ArrowGlyph,
   ParcelGlyph,
   PinGlyph,
   PleatMark,
@@ -75,8 +79,9 @@ function Hero({ account, lead, stats }) {
           </div>
         </div>
         <dl className="acct-stats">
-          {stats.map(([label, n]) => (
+          {stats.map(([label, n, Icon]) => (
             <div key={label}>
+              <Icon className="acct-stat-ic" />
               <dt>{label}</dt>
               <dd>{n}</dd>
             </div>
@@ -172,7 +177,15 @@ export function AccountModal() {
               <BackGlyph />
             </button>
           ) : (
-            <span className="acct-bar-k">My Account</span>
+            <span className="acct-bar-k">
+              {account && (
+                <span className="acct-bar-av" aria-hidden="true">
+                  {initialsOf(account.name || lead?.name)}
+                </span>
+              )}
+              My Account
+              <ChevronDownGlyph className="acct-bar-chev" />
+            </span>
           )}
           <h3 id="accountModalTitle" className={sub ? 'acct-bar-title' : 'sr-only'}>
             {sub ? TITLES[view] : 'My Account'}
@@ -188,9 +201,9 @@ export function AccountModal() {
               account={account}
               lead={lead}
               stats={[
-                ['Orders', allOrders.length],
-                ['Favourites', wish.size],
-                ['Looks', looks.length],
+                ['Orders', allOrders.length, ParcelGlyph],
+                ['Favourites', wish.size, HeartGlyph],
+                ['Looks', looks.length, EyeGlyph],
               ]}
             />
 
@@ -229,21 +242,21 @@ export function AccountModal() {
               <ul className="acct-menu">
                 <MenuRow
                   icon={ParcelGlyph}
-                  title="My orders"
+                  title="My Orders"
                   note={allOrders.length ? plural(allOrders.length, 'order', 'orders') + ' · track and get help' : 'Track every parcel'}
                   onClick={() => go('orders')}
                 />
                 <MenuRow icon={HeartGlyph} title="Favourites" note={wish.size ? plural(wish.size, 'saree', 'sarees') + ' saved' : 'Tap the heart on any saree'} onClick={() => go('favourites')} />
                 <MenuRow
                   icon={LooksGlyph}
-                  title="Saved looks"
+                  title="Saved Looks"
                   note={looks.length ? plural(looks.length, 'look', 'looks') + ' from the Styling Room' : 'Looks you style with Sakhi'}
                   onClick={() => go('looks')}
                 />
                 <MenuRow
                   icon={ProfileGlyph}
-                  title="My style profile"
-                  note={prog.done ? `${prog.done} of ${prog.total} answered · Sakhi uses this` : 'Colours, skin tone, height. Sakhi uses this'}
+                  title="My Style Profile"
+                  note={prog.done ? `${prog.done} of ${prog.total} answered` : 'Colours, skin tone, height and more'}
                   onClick={() => go('profile')}
                 />
                 {account && (
@@ -258,20 +271,23 @@ export function AccountModal() {
             </div>
 
             <button type="button" className="acct-sakhi" onClick={askSakhi}>
+              <img className="acct-sakhi-img" src="img/SA00005.jpg" alt="" loading="lazy" />
               <span className="acct-sakhi-ic">
                 <SparkGlyph />
               </span>
               <span className="acct-sakhi-txt">
                 <small>Your personal stylist</small>
                 <b>Ask Sakhi what to wear</b>
-                <span>Tell her the occasion; she&apos;ll build the look.</span>
+                <span>Tell her the occasion, and she&apos;ll build the look.</span>
               </span>
-              <ChevronGlyph className="acct-row-chev" />
+              <span className="acct-sakhi-go">
+                <ArrowGlyph />
+              </span>
             </button>
 
             <div className="acct-foot">
               <a href="https://wa.me/919847012345" target="_blank" rel="noopener noreferrer" className="acct-foot-link">
-                <HelpGlyph /> Help on WhatsApp
+                <WhatsAppGlyph /> Help on WhatsApp
               </a>
               {account && (
                 <button type="button" className="acct-foot-link" onClick={signOut}>
@@ -279,6 +295,7 @@ export function AccountModal() {
                 </button>
               )}
             </div>
+            <FloralCorner className="acct-floral" />
           </div>
         )}
 
