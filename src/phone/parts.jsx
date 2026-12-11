@@ -83,9 +83,13 @@ export function PhoneCard({ s }) {
         {tag && <span className="ph-tag">{tag}</span>}
       </div>
       <div className="ph-name">{s.name}</div>
-      <div className="ph-price">
-        <b>{inr(s.eff)}</b>
-        {s.disc > 0 && <s>{inr(s.mrp)}</s>}
+      <div className="ph-sub">{s.tone}, {s.fabric}</div>
+      <div className="ph-foot2">
+        <div className="ph-price">
+          <b>{inr(s.eff)}</b>
+          {s.disc > 0 && <s>{inr(s.mrp)}</s>}
+        </div>
+        <span className="ph-go" aria-hidden="true">↗</span>
       </div>
     </Link>
   );

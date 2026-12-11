@@ -103,3 +103,34 @@
   :root:not([data-theme="light"]) .catalog-grid:not(.is-list) .card.catalog-card.card-a { background: var(--surface) !important; }
   :root:not([data-theme="light"]) .card.catalog-card.card-a .price { background: rgba(255, 255, 255, 0.07); }
 }
+
+/* The phone skin gives photos 18px corners and a squarish heart; option A keeps its own roundness. */
+@media (max-width: 760px) {
+  .card.catalog-card.card-a .art,
+  .card.catalog-card.card-a .art.orn-frame { border-radius: 15px !important; }
+  .card.catalog-card.card-a .wish-btn { border-radius: 50% !important; width: 34px; height: 34px; color: var(--accent); }
+  .card.catalog-card.card-a .wish-btn[aria-pressed="true"] { color: var(--on-accent); }
+}
+
+/* Phone screens (home, listings, ornaments) use their own card parts; same option A look. */
+.ph .ph-card {
+  background: #fff; border-radius: 22px; padding: 6px;
+  box-shadow: 0 10px 24px -12px rgba(34, 19, 22, 0.25), 0 1px 4px rgba(34, 19, 22, 0.05);
+}
+.ph .ph-card .ph-tile { border-radius: 16px; }
+.ph .ph-card .ph-hb { border-radius: 50%; color: var(--accent); }
+.ph .ph-card .ph-name { margin: 9px 6px 0; font-size: 13.5px; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
+.ph .ph-card .ph-sub { margin: 1px 6px 0; font-size: 11.5px; font-weight: 600; color: #a09593; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph .ph-card .ph-foot2 { margin: 8px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ph .ph-card .ph-price { flex-direction: column-reverse; align-items: flex-start; gap: 0; background: var(--tint); border-radius: 99px; padding: 0 11px; height: 34px; justify-content: center; line-height: 1.1; min-width: 0; }
+.ph .ph-card .ph-price:not(:has(s)) { flex-direction: row; align-items: center; }
+.ph .ph-card .ph-price b { font-size: 13px; font-weight: 700; }
+.ph .ph-card .ph-price s { font-size: 10px; margin-bottom: -3px; }
+.ph .ph-card .ph-go { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-size: 15px; }
+.ph .ph-card .ph-add { border-radius: 50%; }
+:root[data-theme="dark"] .ph .ph-card { background: var(--surface); }
+:root[data-theme="dark"] .ph .ph-card .ph-price { background: rgba(255, 255, 255, 0.07); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ph .ph-card { background: var(--surface); }
+  :root:not([data-theme="light"]) .ph .ph-card .ph-price { background: rgba(255, 255, 255, 0.07); }
+}
