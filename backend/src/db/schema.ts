@@ -101,6 +101,31 @@ export const viewGenerations = pgTable('view_generations', {
   uniqueIndex('view_generations_request_idx').on(t.requestId),
 ]);
 
+/** The three photos every ornament should have: the product itself, then two worn/close-up shots. */
+export const SHOT_KEYS = ['product', 'worn', 'close'] as const;
+export type ShotKey = (typeof SHOT_KEYS)[number];
+
+/** A worn or close-up ornament photo made by Higgsfield from the product photo. Used only after an admin approves it. */
+export const ornamentGenerations = pgTable('ornament_generations', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  ornamentId: text('ornament_id').notNull().references(() => ornaments.id, { onDelete: 'cascade' }),
+  shot: text('shot', { enum: SHOT_KEYS }).notNull(),
+  status: text('status', { enum: GENERATION_STATUSES }).notNull().default('queued'),
+  requestId: text('request_id'),
+  model: text('model').notNull(),
+  prompt: text('prompt').notNull(),
+  sourceUrls: text('source_urls').array().notNull().default(sql`'{}'::text[]`),
+  resultUrl: text('result_url'),
+  costUsd: numeric('cost_usd', { precision: 10, scale: 4 }),
+  error: text('error'),
+  createdBy: text('created_by').notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  index('ornament_generations_ornament_idx').on(t.ornamentId),
+  uniqueIndex('ornament_generations_request_idx').on(t.requestId),
+]);
+
 export const ornaments = pgTable('ornaments', {
   id: text('id').primaryKey(), // OR00001
   slot: text('slot', { enum: SLOTS }).notNull(),
@@ -115,6 +140,8 @@ export const ornaments = pgTable('ornaments', {
   stock: integer('stock').notNull().default(0),
   lowStockThreshold: integer('low_stock_threshold').notNull().default(5),
   images: text('images').array().notNull().default(sql`'{}'::text[]`),
+  /** Which photo is the product shot, the worn shot and the close-up. Every URL here is also in `images`. */
+  shots: jsonb('shots').$type<Partial<Record<ShotKey, string>>>().notNull().default(sql`'{}'::jsonb`),
   specs: jsonb('specs').$type<Record<string, string>>().notNull().default(sql`'{}'::jsonb`),
   status: text('status', { enum: ['active', 'draft', 'archived'] }).notNull().default('draft'),
   position: integer('position').notNull().default(0),

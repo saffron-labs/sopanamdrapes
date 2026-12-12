@@ -59,7 +59,7 @@ export function missingViews(row: Pick<Row, 'views' | 'images'>, open: Pick<Gen,
   return VIEW_KEYS.filter((k) => !row.views[k] && !busy.has(k) && !(k === 'model' && hasMain));
 }
 
-async function spentTodayUsd(db: Db): Promise<number> {
+export async function spentTodayUsd(db: Db): Promise<number> {
   // "Today" in India, where the shop is.
   const IST = 5.5 * 3600_000;
   const d = new Date(Date.now() + IST); d.setUTCHours(0, 0, 0, 0);

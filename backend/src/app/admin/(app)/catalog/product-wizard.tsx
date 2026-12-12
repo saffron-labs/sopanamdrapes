@@ -17,7 +17,8 @@ type Props = {
   submitLabel: string;
 };
 
-const fieldsOf = (root: HTMLElement) => Array.from(root.querySelectorAll<HTMLInputElement>('input[name],select[name],textarea[name]'));
+// File inputs are skipped: a chosen file cannot be restored from a draft, and the browser blocks setting its value.
+const fieldsOf = (root: HTMLElement) => Array.from(root.querySelectorAll<HTMLInputElement>('input[name],select[name],textarea[name]')).filter((el) => el.type !== 'file');
 
 const readDraft = (key: string): Record<string, string | string[]> => {
   try { return JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, string | string[]>; } catch { return {}; }

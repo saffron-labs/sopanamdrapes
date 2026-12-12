@@ -491,3 +491,12 @@
 .card h3 a:hover {
   color: var(--accent);
 }
+
+/* accessory page: photos are landscape crops, so the stage is 4:3 and the zoomed "Detail" view is clipped by the frame */
+.pdp-orn .pdp-stage { aspect-ratio: 4 / 3; max-height: max(320px, calc(100svh - 200px)); width: 100%; }
+.pdp-orn .pdp-thumb { aspect-ratio: 4 / 3; }
+.pdp-orn .orn-zoom { transform: scale(1.9); }
+.pdp-orn .pdp-stage:hover .orn-zoom { transform: scale(2.05); }
+.pdp-orn .pdp-thumb .orn-zoom { transform: scale(1.9); }
+.pdp-orn .orn-related-art { aspect-ratio: 16 / 10; position: relative; }
+.pdp-orn .orn-related-art img { height: 100%; }

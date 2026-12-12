@@ -17,6 +17,7 @@ export const PAGE_FILES = [
   'ornaments.html', // old URL: still a real file so it boots the app, which redirects to accessories.html
   'styling-room.html',
   'saree.html',
+  'accessory.html',
   'lookbook.html',
 ];
 

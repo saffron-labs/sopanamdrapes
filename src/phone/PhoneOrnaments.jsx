@@ -4,6 +4,7 @@ import { ORN, SLOTS, SLOT_LABEL } from '../data/catalog';
 import { setPageContext } from '../context/shopperContext';
 import { useShop } from '../context/ShopContext';
 import { inr } from '../lib/format';
+import { accessoryLink } from '../lib/ornPhotos';
 import { OrnImg } from '../components/cards/SareeImg';
 import { BagButton, Heart, Ic, PhoneFooter, SearchRow, usePhoneScreen } from './parts';
 
@@ -16,14 +17,16 @@ function OrnCard({ o }) {
   return (
     <div className="ph-card" data-ctx={`orn:${o.id}`}>
       <div className="ph-tile sq">
-        <OrnImg id={o.id} alt={o.name} loading="lazy" />
+        <Link className="ph-tile-link" to={accessoryLink(o.id)} aria-label={`View ${o.name}`}>
+          <OrnImg id={o.id} alt={o.name} loading="lazy" />
+        </Link>
         <Heart id={o.id} name={o.name} />
         {off > 0 && <span className="ph-tag">{off}% off</span>}
         <button type="button" className="ph-add" aria-label={`Add the ${o.name} to your bag`} onClick={() => addOrnament(o.id)}>
           {Ic.bag}
         </button>
       </div>
-      <div className="ph-name">{o.name}</div>
+      <Link className="ph-name" to={accessoryLink(o.id)}>{o.name}</Link>
       <div className="ph-sub">{SLOT_LABEL[o.slot]}</div>
       <div className="ph-foot2">
         <div className="ph-price">

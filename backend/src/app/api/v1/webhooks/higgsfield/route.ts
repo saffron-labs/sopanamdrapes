@@ -3,6 +3,7 @@ import { db } from '@/db/client';
 import { readTextCapped } from '@/lib/http';
 import { hfConfig, parseStatus, verifyWebhook } from '@/services/higgsfield';
 import { handleWebhookDelivery } from '@/services/view-generation';
+import { handleShotWebhook } from '@/services/ornament-shots';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,6 +18,9 @@ export async function POST(req: Request): Promise<Response> {
   let body: Record<string, unknown>;
   try { body = JSON.parse(raw); } catch { return new Response('Bad JSON', { status: 400 }); }
   const requestId = typeof body.request_id === 'string' ? body.request_id : '';
-  if (requestId) await handleWebhookDelivery(db(), requestId, parseStatus(body));
+  if (requestId) {
+    const st = parseStatus(body);
+    if (!(await handleWebhookDelivery(db(), requestId, st))) await handleShotWebhook(db(), requestId, st);
+  }
   return new Response(null, { status: 204 });
 }
