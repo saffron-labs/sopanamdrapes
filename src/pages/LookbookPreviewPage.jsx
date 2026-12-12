@@ -42,7 +42,7 @@ export function LookbookPreviewPage() {
         looks={LOOKS}
         eyebrow="The Sopanam Runway"
         title="Festive Edit"
-        blurb="Seven drapes, each styled with its matching ornaments. Scroll to bring the next look forward."
+        blurb="Seven drapes, each styled with its matching accessories. Scroll to bring the next look forward."
         topOffset={Math.round(header)}
         onShopLook={(i) => navigate(`/styling-room.html?style=${ORDER[i]}`)}
       />

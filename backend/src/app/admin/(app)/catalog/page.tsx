@@ -16,12 +16,12 @@ export default async function Catalogue({ searchParams }: { searchParams: SP }) 
   const rows = await listProducts(db(), ctx, kind, { q, status, lowStock });
   return (
     <>
-      <Head title="Catalogue" sub={`${rows.length} ${kind === 'saree' ? 'sarees' : 'ornaments'}`}>
+      <Head title="Catalogue" sub={`${rows.length} ${kind === 'saree' ? 'sarees' : 'accessories'}`}>
         {can(ctx.role, 'catalog.write') && kind === 'saree' ? <Link className="btn" href="/admin/catalog/intake">Bulk upload sarees</Link> : null}
         {can(ctx.role, 'catalog.write') ? <Link className={`btn${kind === 'saree' ? ' ghost' : ''}`} href={`/admin/catalog/${kind}/new`}>Add {kind}</Link> : null}
       </Head>
       <Flash ok={one(sp.ok)} err={one(sp.err)} />
-      <div className="tabs"><Link href="/admin/catalog?kind=saree" className={kind === 'saree' ? 'on' : ''}>Sarees</Link><Link href="/admin/catalog?kind=ornament" className={kind === 'ornament' ? 'on' : ''}>Ornaments</Link></div>
+      <div className="tabs"><Link href="/admin/catalog?kind=saree" className={kind === 'saree' ? 'on' : ''}>Sarees</Link><Link href="/admin/catalog?kind=ornament" className={kind === 'ornament' ? 'on' : ''}>Accessories</Link></div>
       <form className="filters" method="get"><input type="hidden" name="kind" value={kind} />
         <div><label htmlFor="q">Search</label><input id="q" name="q" defaultValue={q} maxLength={60} placeholder="Name or code" /></div>
         <div><label htmlFor="status">Status</label><select id="status" name="status" defaultValue={status}><option value="">All</option><option value="active">Live</option><option value="draft">Draft</option><option value="archived">Archived</option></select></div>

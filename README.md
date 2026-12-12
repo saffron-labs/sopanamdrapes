@@ -16,7 +16,7 @@ Node 22 or newer.
 
 ## What's in it
 
-- Home, five collection pages (Bridal, Festive, Celebrations, Occasions, Everyday), Ornaments and the Styling Room.
+- Home, five collection pages (Bridal, Festive, Celebrations, Occasions, Everyday), Accessories and the Styling Room.
 - Saree pages (`saree.html?id=SA00001`): photo gallery, price, details, care, delivery and returns, the matched ornaments with their total, and similar sarees. Product photos and names on the home page, collection pages and search open it; "Style this saree" still goes to the Styling Room.
 - A strip of the store's promises (Silk Mark, insured delivery, 7-day returns, Fort Kochi styling) under the home hero and on saree pages.
 - Collection filters: occasion, colour, fabric, price, sort, grid or list, and a slide-in filter panel on phones.

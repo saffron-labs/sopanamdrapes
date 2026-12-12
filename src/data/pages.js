@@ -76,7 +76,7 @@ export const NAV = [
   ['/celebrations.html', 'Celebrations'],
   ['/occasions.html', 'Occasions'],
   ['/everyday.html', 'Everyday'],
-  ['/ornaments.html', 'Ornaments'],
+  ['/accessories.html', 'Accessories'],
   ['/styling-room.html', 'Styling Room'],
 ];
 
@@ -97,5 +97,5 @@ export const SAKHI_LINES = {
   celebrations: 'Style my festive look',
   occasions: 'Style my party look',
   everyday: 'Style my office look',
-  ornaments: 'Help me pick ornaments',
+  ornaments: 'Help me pick accessories',
 };

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { COLLECTION_PAGES } from './data/pages';
 import { setContextPage, startContextTracking } from './context/shopperContext';
 import { pageName } from './lib/pageName';
@@ -29,7 +29,7 @@ const BODY_CLASS = {
 
 const TITLES = {
   'styling-room': 'Styling Room · Sopanam Drapes',
-  ornaments: 'Ornaments · Sopanam Drapes',
+  ornaments: 'Accessories · Sopanam Drapes',
 };
 
 /** Per-page body class and title, scroll position, and Sakhi's page context. */
@@ -80,7 +80,8 @@ export default function App() {
         {Object.values(COLLECTION_PAGES).map((p) => (
           <Route key={p.key} path={p.path} element={phone ? <PhoneListing key={p.key} page={p} /> : <CollectionPage key={p.key} page={p} />} />
         ))}
-        <Route path="/ornaments.html" element={phone ? <PhoneOrnaments /> : <OrnamentsPage />} />
+        <Route path="/accessories.html" element={phone ? <PhoneOrnaments /> : <OrnamentsPage />} />
+        <Route path="/ornaments.html" element={<Navigate to="/accessories.html" replace />} />
         <Route path="/styling-room.html" element={<StylingRoomPage />} />
         <Route path="/saree.html" element={phone ? <PhoneProduct /> : <ProductPage />} />
         <Route path="/lookbook.html" element={<LookbookPreviewPage />} />

@@ -41,7 +41,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   return (
     <>
       <PhotoZoom />
-      <Head title={isNew ? `New ${kind}` : `${p?.id} · ${String(v('name', ''))}`} sub={p ? `Updated ${when(p.updatedAt as Date)}` : undefined}>
+      <Head title={isNew ? `New ${kind === 'ornament' ? 'accessory' : kind}` : `${p?.id} · ${String(v('name', ''))}`} sub={p ? `Updated ${when(p.updatedAt as Date)}` : undefined}>
         <Link className="btn ghost" href={`/admin/catalog?kind=${kind}`}>Back to list</Link>
         {p && write ? (['active', 'draft', 'archived'] as const).filter((s) => s !== p.status).map((s) => (
           <form key={s} action={productStatusAction}><input type="hidden" name="kind" value={kind} /><input type="hidden" name="id" value={p.id} /><input type="hidden" name="status" value={s} /><input type="hidden" name="back" value={`/admin/catalog/${kind}/${p.id}`} />
@@ -58,7 +58,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         draftKey={isNew ? `sd-admin-draft-${kind}` : null}
         clearDraftKey={isNew ? undefined : `sd-admin-draft-${kind}`}
         canWrite={write}
-        submitLabel={isNew ? `Create ${kind}` : 'Save changes'}
+        submitLabel={isNew ? `Create ${kind === 'ornament' ? 'accessory' : kind}` : 'Save changes'}
         summary={[
           { label: 'Name', name: 'name' }, { label: 'Photos', name: 'images', fmt: 'lines' }, { label: 'MRP', name: 'mrp', fmt: 'rupees' },
           { label: 'Discount', name: 'discountPercent', fmt: 'percent' },
@@ -181,7 +181,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
 
       {kind === 'saree' && p && write ? (
         <form action={defaultLookAction} className="card"><input type="hidden" name="id" value={p.id} />
-          <h2>Default look <span className="hint">the ornaments shown with this saree at first</span></h2>
+          <h2>Default look <span className="hint">the accessories shown with this saree at first</span></h2>
           {SLOTS.map((slot) => { const opts = orn.filter((o) => o.slot === slot); if (!opts.length) return null; return (
             <div key={slot} className="field"><label style={{ textTransform: 'capitalize' }}>{slot}</label><div className="actions">{opts.map((o) => <label key={o.id} style={{ fontWeight: 400 }}><input type="checkbox" name="ornaments" value={o.id} defaultChecked={data!.looks.includes(o.id)} /> {o.name}</label>)}</div></div>); })}
           <button className="btn sm" type="submit">Save default look</button>
