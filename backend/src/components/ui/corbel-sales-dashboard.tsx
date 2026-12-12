@@ -68,6 +68,7 @@ import {
   Tag,
   type LucideIcon,
   MessageCircle,
+  Truck,
 } from "lucide-react";
 
 /** The template marks its preview pages with a lock; this admin has none, so the mark draws nothing. */
@@ -3017,7 +3018,7 @@ export default function CorbelDashboard({
   const curTab: TabId | null = ext ? (TABS.includes(active as TabId) ? (active as TabId) : null) : tabOf(view);
   const moreOn = ext && curTab === null;
   const tabValue: TabId | "more" | null = moreOn ? "more" : curTab;
-  const EXTRA_ICON: Record<string, LucideIcon> = { promos: Tag, whatsapp: MessageCircle, team: ShieldCheck, audit: History, store: SlidersHorizontal, orderlist: Download };
+  const EXTRA_ICON: Record<string, LucideIcon> = { promos: Tag, delivery: Truck, whatsapp: MessageCircle, team: ShieldCheck, audit: History, store: SlidersHorizontal, orderlist: Download };
   const moreItems: MoreItem[] = extras.map((x) => ({
     id: x.id,
     label: x.label,
