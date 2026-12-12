@@ -130,6 +130,25 @@ h1, h2, h3, h4,
   .sd-promise-text small,
   .sd-promise-text span:not(:first-child) { display: none; }
 
+  /* Home strip: glass card with a sideways-scrolling row inside it */
+  .sd-promise:not(.is-compact) { margin-top: -28px; margin-bottom: 8px; padding-inline: 12px; }
+  .sd-promise:not(.is-compact) .sd-promise-list {
+    padding: 14px 6px !important;
+    gap: 0;
+    border-radius: 18px;
+  }
+  .sd-promise:not(.is-compact) .sd-promise-item {
+    border: 0;
+    border-radius: 0;
+    padding: 2px 16px !important;
+    gap: 10px;
+  }
+  .sd-promise:not(.is-compact) .sd-promise-item + .sd-promise-item {
+    border-left: 1px solid rgba(223, 183, 92, 0.28);
+  }
+  .sd-promise:not(.is-compact) .sd-promise-item svg { width: 22px; height: 22px; }
+  .sd-promise:not(.is-compact) .sd-promise-text { color: #fcf8ee; }
+
   /* ---------- Section spacing: half of what it was ---------- */
   .band-section,
   .subpage-wrap-band { padding-block: 28px !important; }
