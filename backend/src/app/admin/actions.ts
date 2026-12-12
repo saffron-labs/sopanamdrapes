@@ -4,13 +4,14 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { ZodError } from 'zod';
 import { db } from '@/db/client';
-import { ADMIN_ROLES, ORDER_STATUSES, type AdminRole, type OrderStatus } from '@/db/schema';
+import { ADMIN_ROLES, ORDER_STATUSES, SHOT_KEYS, type AdminRole, type OrderStatus } from '@/db/schema';
 import { ApiError } from '@/lib/errors';
 import { encryptSecret } from '@/lib/crypto';
 import { ADMIN_COOKIE, PENDING_COOKIE, cookieOpts, requestMeta, requireAdmin } from '@/admin/session';
 import { fromLocalInput } from '@/admin/format';
 import { adminLogout, adminPasswordLogin, adminVerifyTotp, changeOwnPassword } from '@/services/admin-auth';
 import { createAdminUser, resetAdminCredentials, updateAdmin } from '@/services/admin-users';
+import { setShotPhoto } from '@/services/ornament-shots';
 import { addProductImage, adjustStock, saveProduct, setDefaultLook, setProductStatus, type Kind } from '@/services/admin-catalog';
 import { adminRefund, adminResolveReturn, adminSetNote, adminTransition } from '@/services/admin-orders';
 import { savePromo, setCustomerBlocked, setPromoActive, updateSettings } from '@/services/admin-misc';
@@ -136,7 +137,20 @@ export async function saveProductAction(f: FormData) {
     ? { ...base, colour: str(f, 'colour'), fabric: str(f, 'fabric'), blouseType: str(f, 'blouseType') || 'unstitched', worlds: f.getAll('worlds').map(String), tags: str(f, 'tags').split(',').map((s) => s.trim()).filter(Boolean) }
     : { ...base, slot: str(f, 'slot'), material: str(f, 'material') };
   let newId = id ?? '';
-  return run(`/admin/catalog/${kind}/${id ?? 'new'}`, async () => { newId = await saveProduct(db(), ctx, kind, raw, id); revalidatePath('/admin/catalog'); return 'Saved'; }, () => `/admin/catalog/${kind}/${newId}`);
+  return run(`/admin/catalog/${kind}/${id ?? 'new'}`, async () => {
+    newId = await saveProduct(db(), ctx, kind, raw, id);
+    revalidatePath('/admin/catalog');
+    // Ornament photos chosen in the form (product, worn, close-up). The item is already saved, so a bad photo is reported, not fatal.
+    const problems: string[] = [];
+    if (kind === 'ornament') {
+      for (const shot of SHOT_KEYS) {
+        const file = f.get(`shot_${shot}`);
+        if (!(file instanceof File) || file.size === 0) continue;
+        try { await setShotPhoto(db(), ctx, newId, shot, new Uint8Array(await file.arrayBuffer())); } catch (e) { problems.push(`${shot === 'product' ? 'product photo' : shot === 'worn' ? 'worn photo' : 'close-up'}: ${messageOf(e)}`); }
+      }
+    }
+    return problems.length ? `Saved, but ${problems.join('; ')}. Add it again below` : 'Saved';
+  }, () => `/admin/catalog/${kind}/${newId}`);
 }
 
 export async function productStatusAction(f: FormData) {

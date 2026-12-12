@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { asc, eq } from 'drizzle-orm';
 import { db } from '@/db/client';
-import { ornaments, SLOTS, VIEW_KEYS, VIEW_LABELS, WORLDS, type ViewKey } from '@/db/schema';
+import { ornaments, SHOT_KEYS, SLOTS, VIEW_KEYS, VIEW_LABELS, WORLDS, type ViewKey } from '@/db/schema';
 import { requireAdmin } from '@/admin/session';
 import { can } from '@/lib/rbac';
 import { ApiError } from '@/lib/errors';
@@ -11,6 +11,9 @@ import { getProduct, type Kind } from '@/services/admin-catalog';
 import { uploadImageAction, defaultLookAction, productStatusAction, saveProductAction, stockAction } from '../../../../actions';
 import { SlotUpload } from './slot-upload';
 import { PhotoZoom } from './photo-zoom';
+import { GenerateShots, ShotPicker } from './ornament-photos';
+import { shotDecisionAction, shotUploadAction } from '../../../../ornament-shot-actions';
+import { listShotGenerations, shotLabel } from '@/services/ornament-shots';
 import { autofillAction, generationDecisionAction, slotSetAction, slotUploadAction } from '../../../../intake-actions';
 import { listGenerations } from '@/services/view-generation';
 import { fullViewOf } from '@/services/bulk-intake';
@@ -36,6 +39,9 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   const orn = kind === 'saree' && !isNew ? await db().select({ id: ornaments.id, name: ornaments.name, slot: ornaments.slot }).from(ornaments).where(eq(ornaments.status, 'active')).orderBy(asc(ornaments.slot), asc(ornaments.id)) : [];
   const worlds = v<string[]>('worlds', []);
   const gens = kind === 'saree' && p ? await listGenerations(db(), ctx, [p.id]) : [];
+  const shotGens = kind === 'ornament' && p ? await listShotGenerations(db(), ctx, p.id) : [];
+  const shotPending = shotGens.filter((g) => g.status === 'queued' || g.status === 'in_progress').length;
+  const orSlot = (kind === 'ornament' ? v('slot', 'necklace') : 'necklace') as (typeof SLOTS)[number];
   const genPending = gens.filter((g) => g.status === 'queued' || g.status === 'in_progress').length;
 
   return (
@@ -74,7 +80,14 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
             <Field name="description" label="Description"><textarea id="description" name="description" defaultValue={v('description', '')} maxLength={2000} /></Field>
             <Field name="highlights" label="Highlights" hint="one per line, up to 8"><textarea id="highlights" name="highlights" defaultValue={v<string[]>('highlights', []).join('\n')} /></Field>
             <Field name="images" label="Photo links" hint="one per line: a /path or https:// link. First is the main photo"><textarea id="images" name="images" defaultValue={v<string[]>('images', []).join('\n')} /></Field>
-            <div className="sub">{isNew ? 'To upload photo files from your phone or computer, create the item first. The next page has the upload buttons.' : 'Upload photo files in the sections below the form.'}</div>
+            {isNew && kind === 'ornament' ? (<div className="field">
+              <label>Photos <span className="hint">three per piece: the product, then two more. You can make the last two with AI after you save</span></label>
+              <div className="bk-views">
+                <ShotPicker name="shot_product" label="Product photo" hint="Your own photo of the piece" />
+                <ShotPicker name="shot_worn" label="Worn photo (optional)" hint="On a hand, ear, neck… Upload one, or make it with AI after saving" />
+                <ShotPicker name="shot_close" label="Close-up (optional)" hint="Upload one, or make it with AI after saving" />
+              </div></div>) : null}
+            <div className="sub">{isNew ? (kind === 'ornament' ? 'After you save, the next page lets you make the worn and close-up photos with AI.' : 'To upload photo files from your phone or computer, create the item first. The next page has the upload buttons.') : 'Upload photo files in the sections below the form.'}</div>
           </>) },
           { id: 'price', title: 'Price and discount', hint: 'The full price, and an offer if you want one. Dates are optional.', node: (
             <div className="row">
@@ -160,12 +173,50 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           </div>);
       })() : null}
 
-      {p && write && kind !== 'saree' ? (
-        <form action={uploadImageAction} className="card"><input type="hidden" name="kind" value={kind} /><input type="hidden" name="id" value={p.id} />
-          <h2>Add a photo</h2>
-          <div className="actions"><input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required aria-label="Photo" style={{ maxWidth: 360 }} /><button className="btn sm" type="submit">Upload</button></div>
-          <div className="sub" style={{ marginTop: 6 }}>JPG, PNG or WebP, up to 5 MB. It is added to the Images list above; edit that list to reorder or remove.</div>
-        </form>) : null}
+      {p && write && kind === 'ornament' ? (() => {
+        const shots = (p.shots ?? {}) as Partial<Record<(typeof SHOT_KEYS)[number], string>>;
+        const images = (p.images ?? []) as string[];
+        const extras = images.filter((u) => !Object.values(shots).includes(u));
+        const labels = Object.fromEntries(SHOT_KEYS.map((k) => [k, shotLabel(orSlot, k)])) as Record<(typeof SHOT_KEYS)[number], string>;
+        return (
+          <div className="card">
+            <div className="head" style={{ marginBottom: 12 }}>
+              <h2 style={{ margin: 0 }}>Photos <span className="hint">three per piece: the product, {labels.worn.toLowerCase()} and a close-up</span></h2>
+            </div>
+            <div className="bk-views">{SHOT_KEYS.map((k) => (
+              <div key={k} className="bk-view">
+                <strong>{labels[k]}</strong>
+                <SlotUpload id={p.id} view={k} label={labels[k]} savedUrl={shots[k]} fallbackUrl={k === 'product' ? extras[0] : undefined} making={shotGens.some((g) => g.shot === k && (g.status === 'queued' || g.status === 'in_progress'))} action={shotUploadAction} />
+              </div>))}
+            </div>
+            <div style={{ marginTop: 16 }}><GenerateShots id={p.id} pending={shotPending} labels={labels} /></div>
+            {shotGens.length ? (<>
+              <h2 style={{ marginTop: 20 }}>Made with AI <span className="hint">check each photo matches the real piece before approving</span></h2>
+              <div className="bk-views">{shotGens.map((g) => (
+                <div key={g.id} className="bk-view">
+                  <strong>{labels[g.shot]}</strong>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <div className={g.resultUrl || g.status === 'failed' ? 'ph' : 'ph making'}>{g.resultUrl ? <img src={g.resultUrl} alt={`AI ${labels[g.shot]}`} /> : g.status === 'failed' ? 'Failed' : 'Being made…'}</div>
+                  <div className="sub">{g.costUsd ? `$${Number(g.costUsd).toFixed(3)} · ` : ''}{g.status === 'ready' ? 'Waiting for you' : g.status === 'failed' ? (g.error ?? 'Failed') : 'Running'}</div>
+                  {g.status === 'ready' || g.status === 'failed' ? (
+                    <form action={shotDecisionAction} className="actions"><input type="hidden" name="gen" value={g.id} /><input type="hidden" name="id" value={p.id} />
+                      {g.status === 'ready' ? <button className="btn sm" type="submit" name="decision" value="approve">Approve</button> : null}
+                      <button className="btn ghost sm" type="submit" name="decision" value="reject">Dismiss</button></form>) : null}
+                </div>))}
+              </div>
+              <div className="sub" style={{ marginTop: 8 }}>Dismiss a photo, then generate again to try another one.</div></>) : null}
+            {extras.length ? (<>
+              <h2 style={{ marginTop: 20 }}>Other photos</h2>
+              <div className="bk-views">{extras.map((u) => (
+                <div key={u} className="bk-view">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <div className="ph"><img src={u} alt="" /></div>
+                </div>))}
+              </div>
+              <div className="sub">To remove one, delete its link from the Photo links box above and save.</div></>) : null}
+            <div className="sub" style={{ marginTop: 10 }}>JPG, PNG or WebP up to 5 MB. Uploading into a slot replaces its photo. Approving an AI photo replaces what was in that slot.</div>
+          </div>);
+      })() : null}
 
       {p && can(ctx.role, 'stock.adjust') ? (
         <div className="grid g2">
