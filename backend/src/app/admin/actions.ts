@@ -15,6 +15,7 @@ import { setShotPhoto } from '@/services/ornament-shots';
 import { addProductImage, adjustStock, saveProduct, setDefaultLook, setProductStatus, type Kind } from '@/services/admin-catalog';
 import { adminRefund, adminResolveReturn, adminSetNote, adminTransition } from '@/services/admin-orders';
 import { saveStage, sendTest } from '@/services/whatsapp';
+import { savePartners } from '@/services/delivery';
 import { savePromo, setCustomerBlocked, setPromoActive, updateSettings } from '@/services/admin-misc';
 
 // ───────── helpers ─────────
@@ -262,4 +263,13 @@ export async function saveWhatsappStageAction(f: FormData) {
 export async function sendWhatsappTestAction(f: FormData) {
   const ctx = await requireAdmin('settings.write');
   return run('/admin/whatsapp', () => sendTest(db(), ctx, str(f, 'stage'), str(f, 'phone')));
+}
+
+// ───────── Delivery partners ─────────
+export async function saveDeliveryPartnersAction(f: FormData) {
+  const ctx = await requireAdmin('settings.write');
+  return run('/admin/delivery', async () => {
+    await savePartners(db(), ctx, { enabled: f.getAll('enabled').map(String), defaultCourier: str(f, 'defaultCourier') });
+    return 'Saved';
+  });
 }

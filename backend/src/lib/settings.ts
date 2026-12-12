@@ -3,7 +3,14 @@ import type { Executor } from '@/db/client';
 import { settings as settingsTable } from '@/db/schema';
 
 // Every business rule the client may want to change lives here, not in code.
+export const COURIERS = ['shiprocket', 'delhivery', 'other'] as const;
+export type Courier = (typeof COURIERS)[number];
+
 export const settingsSchema = z.object({
+  /** Delivery partners offered in the "Mark shipped" form. */
+  couriersEnabled: z.array(z.enum(COURIERS)),
+  /** Preselected when marking an order shipped. Must be one of the enabled partners. */
+  defaultCourier: z.enum(COURIERS),
   /** Percent off ornaments when a look contains at least `bundleMinPieces` ornaments. */
   bundlePercent: z.number().int().min(0).max(50),
   bundleMinPieces: z.number().int().min(1).max(7),
@@ -28,6 +35,8 @@ export const settingsSchema = z.object({
 export type Settings = z.infer<typeof settingsSchema>;
 
 export const DEFAULT_SETTINGS: Settings = {
+  couriersEnabled: ['shiprocket', 'delhivery', 'other'],
+  defaultCourier: 'shiprocket',
   bundlePercent: 10,
   bundleMinPieces: 2,
   codEnabled: true,

@@ -11,6 +11,7 @@ export const dynamic = 'force-dynamic';
 const EXTRAS: { id: string; label: string; href: string; perm: Permission }[] = [
   { id: 'orderlist', label: 'Order list and CSV', href: '/admin/orders', perm: 'orders.read' },
   { id: 'promos', label: 'Promo codes', href: '/admin/promos', perm: 'orders.read' },
+  { id: 'delivery', label: 'Delivery partners', href: '/admin/delivery', perm: 'settings.write' },
   { id: 'whatsapp', label: 'WhatsApp messages', href: '/admin/whatsapp', perm: 'settings.write' },
   { id: 'team', label: 'Team', href: '/admin/team', perm: 'orders.read' },
   { id: 'audit', label: 'Activity log', href: '/admin/audit', perm: 'audit.read' },

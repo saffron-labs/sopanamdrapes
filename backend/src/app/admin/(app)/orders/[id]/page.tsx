@@ -8,6 +8,8 @@ import { inrExact, label, when } from '@/admin/format';
 import { ApiError } from '@/lib/errors';
 import { adminOrder } from '@/services/admin-orders';
 import { TRANSITIONS } from '@/services/orders';
+import { COURIER_INFO } from '@/services/delivery';
+import { getSettings } from '@/lib/settings';
 import { orderNoteAction, orderRefundAction, orderTransitionAction, returnDecisionAction } from '../../../actions';
 import { Badge, Flash, Head, one, type SP } from '../../../ui';
 
@@ -21,6 +23,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   let d: Awaited<ReturnType<typeof adminOrder>>;
   try { d = await adminOrder(db(), ctx, id); } catch (e) { if (e instanceof ApiError && e.status === 404) notFound(); throw e; }
   const o = d.order;
+  const st = await getSettings(db());
+  const carriers = st.couriersEnabled.filter((c) => c !== 'other').map((c) => ({ id: c, name: COURIER_INFO[c].name }));
   const canUpdate = can(ctx.role, 'orders.update');
   const targets = TRANSITIONS[o.status].filter((s) => s !== 'pending_payment' && s !== 'closed');
   const refunded = d.refunds.filter((r) => r.status !== 'failed').reduce((a, r) => a + r.amountPaise, 0);
@@ -53,7 +57,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           {canUpdate && targets.length > 0 && o.status !== 'return_requested' ? targets.map((t) => (
             <form key={t} action={orderTransitionAction} className="field" style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>
               <input type="hidden" name="id" value={o.id} /><input type="hidden" name="to" value={t} />
-              {t === 'shipped' ? <div className="row"><div><label htmlFor="carrier">Courier</label><input id="carrier" name="carrier" maxLength={60} /></div><div><label htmlFor="awb">Tracking / AWB</label><input id="awb" name="awb" maxLength={60} required /></div></div> : null}
+              {t === 'shipped' ? <div className="row"><div><label htmlFor="carrier">Courier</label><input id="carrier" name="carrier" maxLength={60} required list="couriers" defaultValue={carriers.find((c) => c.id === st.defaultCourier)?.name} /><datalist id="couriers">{carriers.map((c) => <option key={c.id} value={c.name} />)}</datalist></div><div><label htmlFor="awb">Tracking / AWB</label><input id="awb" name="awb" maxLength={60} required /></div></div> : null}
               {t === 'cancelled' ? <div className="field"><label htmlFor="cnote">Reason</label><input id="cnote" name="note" maxLength={200} required /></div> : null}
               {t === 'returned' ? <label><input type="checkbox" name="restock" /> Put the items back in stock</label> : null}
               <button className={`btn sm ${t === 'cancelled' ? 'danger' : ''}`} type="submit">Mark {label(t).toLowerCase()}</button>
