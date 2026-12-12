@@ -16,6 +16,7 @@ export const PAGE_FILES = [
   'ornaments.html',
   'styling-room.html',
   'saree.html',
+  'accessory.html',
   'lookbook.html',
 ];
 

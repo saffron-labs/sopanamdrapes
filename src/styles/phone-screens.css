@@ -170,3 +170,16 @@ body.ph-screen { padding-bottom: 0; }
 .ph-drawer-links a { display: flex; justify-content: space-between; align-items: center; padding: 16px 4px; border-bottom: 1px solid var(--line); font: 500 17px var(--display); }
 .ph-drawer-links a span { color: var(--muted); font-size: 20px; }
 @media (prefers-reduced-motion: reduce) { .ph-drawer { animation: none; } }
+
+/* accessory product page */
+.ph-acc .ph-pdp-img { height: auto; aspect-ratio: 4 / 3.4; max-height: 520px; }
+.ph-acc .ph-rail img { object-position: 50% 50%; }
+.orn-zoom { transform: scale(1.9); transform-origin: 50% 50%; }
+.ph-rail .orn-zoom { transform: none; object-fit: cover; object-position: 50% 50%; }
+.ph-rail { overflow-y: hidden; }
+.ph-pairs { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+.ph-pairs::-webkit-scrollbar { display: none; }
+.ph-pair { flex: 0 0 92px; font-size: 11.5px; line-height: 1.3; color: var(--ink); text-decoration: none; }
+.ph-pair img { width: 92px; height: 116px; object-fit: cover; border-radius: 14px; display: block; margin-bottom: 6px; background: var(--tile); }
+.ph-tile-link { position: absolute; inset: 0; display: block; }
+.ph .ph-card a.ph-name { display: block; text-decoration: none; }

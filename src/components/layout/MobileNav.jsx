@@ -45,7 +45,7 @@ export function MobileNav() {
   const { pathname } = useLocation();
   const page = pageName(pathname);
   // Product page has its own buy bar; the Styling Room is its own app-like screen.
-  if (page === 'saree' || page === 'styling-room') return null;
+  if (page === 'saree' || page === 'accessory' || page === 'styling-room') return null;
 
   const openAccount = (view) => {
     setOverlay('account');

@@ -14,12 +14,14 @@ import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { OrnamentsPage } from './pages/OrnamentsPage';
 import { ProductPage } from './pages/ProductPage';
+import { AccessoryPage } from './pages/AccessoryPage';
 import { LookbookPreviewPage } from './pages/LookbookPreviewPage';
 import { usePhone } from './phone/usePhone';
 import { PhoneHome } from './phone/PhoneHome';
 import { PhoneListing } from './phone/PhoneListing';
 import { PhoneOrnaments } from './phone/PhoneOrnaments';
 import { PhoneProduct } from './phone/PhoneProduct';
+import { PhoneAccessory } from './phone/PhoneAccessory';
 import { StylingRoomPage } from './pages/StylingRoomPage';
 
 const BODY_CLASS = {
@@ -42,7 +44,7 @@ function usePageEffects() {
     document.body.classList.add(...cls);
     const collection = Object.values(COLLECTION_PAGES).find((p) => p.path === pathname);
     // The saree page names itself after the product (ProductPage).
-    if (page !== 'saree') document.title = TITLES[page] || (collection ? `${collection.crumb} · Sopanam Drapes` : 'Sopanam Drapes');
+    if (page !== 'saree' && page !== 'accessory') document.title = TITLES[page] || (collection ? `${collection.crumb} · Sopanam Drapes` : 'Sopanam Drapes');
     setContextPage(page);
     return () => document.body.classList.remove(...cls);
   }, [page, pathname]);
@@ -83,6 +85,7 @@ export default function App() {
         <Route path="/ornaments.html" element={phone ? <PhoneOrnaments /> : <OrnamentsPage />} />
         <Route path="/styling-room.html" element={<StylingRoomPage />} />
         <Route path="/saree.html" element={phone ? <PhoneProduct /> : <ProductPage />} />
+        <Route path="/accessory.html" element={phone ? <PhoneAccessory /> : <AccessoryPage />} />
         <Route path="/lookbook.html" element={<LookbookPreviewPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
