@@ -280,7 +280,7 @@ export function StylingRoomPage() {
   const stageKey = JSON.stringify(stage);
   const tellSakhi = useCallback(() => {
     const st = JSON.parse(stageKey);
-    const text = `${s.name}, ${s.tone}, ${s.fabric}, ${inr(s.eff)}; ornaments: ${t.ids.map((id) => ORN[id].name).join(', ') || 'none'}; look total ${inr(t.total)}`;
+    const text = `${s.name}, ${s.tone}, ${s.fabric}, ${inr(s.eff)}; accessories: ${t.ids.map((id) => ORN[id].name).join(', ') || 'none'}; look total ${inr(t.total)}`;
     try {
       frameRef.current?.contentWindow?.postMessage({ type: 'sd-stage', text, stage: { ...st, save: t.save } }, location.origin);
     } catch {
@@ -406,8 +406,8 @@ export function StylingRoomPage() {
             </div>
 
             <div className="studio-step">
-              <h2>2. Add ornaments</h2>
-              <div className="studio-chips" id="slotTabs" role="group" aria-label="Ornament type">
+              <h2>2. Add accessories</h2>
+              <div className="studio-chips" id="slotTabs" role="group" aria-label="Accessory type">
                 {TABS.map(([k, label, keys]) => {
                   const count = keys.filter((x) => sel[x]).length;
                   return (
@@ -443,7 +443,7 @@ export function StylingRoomPage() {
                     </button>
                   </li>
                 ))}
-                {!t.ids.length && <li className="hint">No ornaments yet. Pick a type above, or try a suggestion.</li>}
+                {!t.ids.length && <li className="hint">No accessories yet. Pick a type above, or try a suggestion.</li>}
               </ul>
             </div>
 
@@ -504,11 +504,11 @@ export function StylingRoomPage() {
                           </figcaption>
                         </figure>
                       ))}
-                      {!t.ids.length && <p className="sb-empty">No ornaments yet. Pick a type on the left, or try a suggestion on the right.</p>}
+                      {!t.ids.length && <p className="sb-empty">No accessories yet. Pick a type on the left, or try a suggestion on the right.</p>}
                     </div>
                   </div>
                   <div className="sb-foot">
-                    <span>{saving ? `You save ${inr(saving)}` : 'Two or more ornaments take 10% off'}</span>
+                    <span>{saving ? `You save ${inr(saving)}` : 'Two or more accessories take 10% off'}</span>
                     <b>{inr(shownTotal)}</b>
                     <button className="btn" type="button" onClick={add}>
                       Add look to bag
@@ -557,7 +557,7 @@ export function StylingRoomPage() {
             </div>
           </div>
 
-          <aside className="studio-panel" aria-label="Suggestions and ornaments">
+          <aside className="studio-panel" aria-label="Suggestions and accessories">
             <div className="studio-tabs" role="tablist" aria-label="How to style">
               <button role="tab" id="tabBrowse" type="button" aria-selected={tab === 'browse'} onClick={() => setTab('browse')}>
                 Browse
@@ -614,7 +614,7 @@ export function StylingRoomPage() {
                 <div className="studio-block-h">
                   <div>
                     <h2 id="touchTitle">{tabDef[0] === 'more' ? 'Anklets, bracelets and waistbands' : tabDef[1]}</h2>
-                    <p id="touchSub">{t.ids.length >= 2 ? '10% off your ornaments is applied' : 'Two or more ornaments take 10% off'}</p>
+                    <p id="touchSub">{t.ids.length >= 2 ? '10% off your accessories is applied' : 'Two or more accessories take 10% off'}</p>
                   </div>
                 </div>
                 <div className="studio-orns" id="slots" ref={slotsRef}>

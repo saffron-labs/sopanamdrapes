@@ -10,7 +10,7 @@ const OCCASIONS = [
   ['Festive', '/festive.html', 'edit-festive'],
   ['Parties', '/occasions.html', 'edit-parties'],
   ['Everyday', '/everyday.html', 'edit-everyday'],
-  ['Ornaments', '/ornaments.html', 'edit-ornaments'],
+  ['Accessories', '/accessories.html', 'edit-ornaments'],
   ['Celebrate', '/celebrations.html', 'edit-celebrations'],
 ];
 
@@ -58,7 +58,7 @@ export function PhoneHome() {
 
       <div className="ph-seg">
         <b>Sarees</b>
-        <Link to="/ornaments.html">Ornaments</Link>
+        <Link to="/accessories.html">Accessories</Link>
       </div>
 
       <section className="ph-hero" aria-label="Wedding season edit">
@@ -104,7 +104,7 @@ export function PhoneHome() {
         <span className="ph-room-i">✦</span>
         <span>
           <b>Try it in the Styling Room</b>
-          <small>Sakhi pairs ornaments with any saree</small>
+          <small>Sakhi pairs accessories with any saree</small>
         </span>
         <span aria-hidden="true">→</span>
       </Link>

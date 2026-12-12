@@ -205,7 +205,7 @@ export function LooksView({ onClose }) {
   };
   if (!looks.length) {
     return (
-      <EmptyState icon={LooksGlyph} title="Your looks live here" body="Style a saree with ornaments in the Styling Room, or ask Sakhi for ideas, and save the looks you love.">
+      <EmptyState icon={LooksGlyph} title="Your looks live here" body="Style a saree with accessories in the Styling Room, or ask Sakhi for ideas, and save the looks you love.">
         <Link className="acct-primary" to="/styling-room.html" onClick={onClose}>
           Visit the Styling Room
         </Link>
@@ -224,7 +224,7 @@ export function LooksView({ onClose }) {
               <p>
                 {l.n || ids.length + 1} pieces · <b>{inr(l.total)}</b>
               </p>
-              <div className="acct-look-orn" aria-label="Ornaments in this look">
+              <div className="acct-look-orn" aria-label="Accessories in this look">
                 {ids.slice(0, 5).map((id) => (
                   <img key={id} src={`img/orn/${id}-s.jpg`} alt={ORN[id].name} title={ORN[id].name} loading="lazy" />
                 ))}
@@ -331,7 +331,7 @@ export function StyleProfileView() {
           </span>
         </div>
         <p>
-          Sakhi uses this to suggest sarees, colours and ornaments that suit you, so she never has to ask twice.{' '}
+          Sakhi uses this to suggest sarees, colours and accessories that suit you, so she never has to ask twice.{' '}
           <span className="acct-saved" aria-live="polite">
             {saved ? 'Saved' : ''}
           </span>

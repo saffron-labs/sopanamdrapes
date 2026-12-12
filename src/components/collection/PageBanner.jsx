@@ -101,7 +101,7 @@ const BANNERS = {
     ],
   },
   ornaments: {
-    label: 'Ornaments',
+    label: 'Accessories',
     slide: 'on-dark left strong',
     img: 'hero-orn',
     alt: 'A smiling bride in a red and gold silk saree with a jasmine garland and layered gold jewellery holds a plate of sweets',
@@ -113,7 +113,7 @@ const BANNERS = {
     ),
     lead: 'Necklaces, bangles, earrings, rings, anklets, bracelets and waistbands. Buy a piece, or build a full set with your saree.',
     cta: [
-      ['#collection', 'Shop ornaments'],
+      ['#collection', 'Shop accessories'],
       ['/styling-room.html', 'Build a look', true],
     ],
   },

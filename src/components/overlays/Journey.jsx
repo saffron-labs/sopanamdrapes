@@ -1,4 +1,4 @@
-const STEPS = ['Saree', 'Ornaments', 'Bag', 'Checkout'];
+const STEPS = ['Saree', 'Accessories', 'Bag', 'Checkout'];
 
 /** Progress steps: saree -> ornaments -> bag -> checkout. */
 export function Journey({ at }) {

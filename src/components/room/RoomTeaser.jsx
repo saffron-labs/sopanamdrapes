@@ -26,7 +26,7 @@ export function RoomTeaser() {
           </clipPath>
         </svg>
         <Link className="rt-photo" to={`/styling-room.html?style=${s.id}`} aria-label="Open this look in the Styling Room">
-          <SareeImg id={s.id} alt={`${s.name}, ${s.tone}, styled with ornaments`} />
+          <SareeImg id={s.id} alt={`${s.name}, ${s.tone}, styled with accessories`} />
           <span className="rt-label" aria-hidden="true">
             <b>{s.fabric.replace(/ Silk$/, '')}</b>
             <small>The styled look</small>
@@ -38,7 +38,7 @@ export function RoomTeaser() {
         <div className="rt-copy">
           <p className="room-eyebrow">The Sopanam Styling Room</p>
           <RevealHeading id="teaserTitle">A look, beautifully composed.</RevealHeading>
-          <p className="rt-sub">Pick a saree, add its ornaments, see the total. Two or more pieces take 10% off the jewellery.</p>
+          <p className="rt-sub">Pick a saree, add its accessories, see the total. Two or more pieces take 10% off the jewellery.</p>
           <div className="rt-look">
             {pieces.map(([img, name, price], i) => (
               <Fragment key={img}>

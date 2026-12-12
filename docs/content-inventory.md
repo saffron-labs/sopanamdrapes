@@ -9,7 +9,7 @@ Scraped 4 Nov 2026 from sopanamdrapes.com (pages + the site's own JSON API at `/
 | Field | Value |
 |---|---|
 | Name | Sopanam Drapes |
-| Page title | Sopanam Drapes — Sarees & Ornaments |
+| Page title | Sopanam Drapes — Sarees & Accessories |
 | Tagline | Drape Your Dream. Complete Your Look. |
 | Meta description | Handpicked sarees with perfectly matched ornaments, auto-styled as a complete look. Pan-India delivery, 7-day easy returns, secure payments & COD. |
 | Support email | care@sopanamdrapes.com |
@@ -19,9 +19,9 @@ Scraped 4 Nov 2026 from sopanamdrapes.com (pages + the site's own JSON API at `/
 | Payments | Online (card / UPI / netbanking via gateway) + Cash on Delivery (up to a limit shown at checkout) |
 | Hosting | GoDaddy (wsimg traffic script present) |
 
-**What they sell:** sarees, each paired with an auto-built "complete the look" ornament set across 7 slots (necklace, bangles, earrings, ring, anklet, bracelet, waistband). Ornaments are **not sold on their own** — only as add-ons to a saree.
+**What they sell:** sarees, each paired with an auto-built "complete the look" ornament set across 7 slots (necklace, bangles, earrings, ring, anklet, bracelet, waistband). Accessories are **not sold on their own** — only as add-ons to a saree.
 
-**Core idea (USP):** pick a saree → the site auto-builds the matching jewellery set → keep it, customise any piece (more than one per slot allowed), or start from scratch. Ornaments in a combo get a **10% bundle discount**.
+**Core idea (USP):** pick a saree → the site auto-builds the matching jewellery set → keep it, customise any piece (more than one per slot allowed), or start from scratch. Accessories in a combo get a **10% bundle discount**.
 
 ---
 
@@ -34,7 +34,7 @@ Scraped 4 Nov 2026 from sopanamdrapes.com (pages + the site's own JSON API at `/
 | Shop by occasion | `/shop.html?occasion=wedding / occasional / office / festivals` | Filtered listing |
 | New arrivals | `/shop.html?sort=newest` | |
 | Saree detail | `/saree.html?id=SA0000X` | Product + "Complete the look" builder, More to explore, Recently viewed |
-| Ornaments gallery | `/ornaments.html` | Browse-only, filter by category |
+| Accessories gallery | `/accessories.html` | Browse-only, filter by category |
 | Cart | `/cart.html` | |
 | Account | `/account.html` | My Orders, Wishlist, My Profile, Delivery Addresses |
 | Login | `/login.html` | Password + phone OTP |
@@ -47,7 +47,7 @@ No About, Contact, FAQ, Privacy, Shipping or Returns pages exist (they fall back
 
 ## 3. Home page copy (in order)
 
-**Navigation:** Saree · Ornaments · Categories ▾ (Festivals, Wedding, Occasional Wear, Office Casual Wear) · Search · Cart · Login · Sign up
+**Navigation:** Saree · Accessories · Categories ▾ (Festivals, Wedding, Occasional Wear, Office Casual Wear) · Search · Cart · Login · Sign up
 
 **Trust strip**
 - Pan-India delivery
@@ -71,7 +71,7 @@ No About, Contact, FAQ, Privacy, Shipping or Returns pages exist (they fall back
 
 **Shop by category** ("Start here")
 - The Collection → Sarees — Browse all sarees →
-- Complete the Look → Ornaments — Browse the gallery →
+- Complete the Look → Accessories — Browse the gallery →
 
 **Shop by occasion** — "Find the saree for the moment"
 - Festivals (sub-tags: Onam, Vishu, Thiruvathira, Chingam 1, Deepavali, Pooram, Christmas, Easter, Perunnaal, Cheriya Perunnal, Valiya Perunnal, Ramadaan)
@@ -176,9 +176,9 @@ A rust tussar silk saree with its characteristic textured weave and a hand-print
 
 ## 5. Default "Complete the Look" sets
 
-Every saree can take any ornament in any of the 7 slots (all 21 pieces are offered on every saree). These are the pre-selected defaults. Ornaments in the set get 10% off.
+Every saree can take any ornament in any of the 7 slots (all 21 pieces are offered on every saree). These are the pre-selected defaults. Accessories in the set get 10% off.
 
-| Saree | Default pieces | Saree price | Ornaments (after 10%) | Look total | You save |
+| Saree | Default pieces | Saree price | Accessories (after 10%) | Look total | You save |
 |---|---|---|---|---|---|
 | Banarasi – Maroon | Temple Kundan Necklace, Gold Plated Bangles, Kundan Stud Earrings | ₹8,099 | ₹4,137 | **₹12,236** | ₹1,360 |
 | Kanjivaram – Emerald | Polki Choker Necklace, Kada Bangles Pair, Chandbali Earrings | ₹12,999 | ₹6,959 | **₹19,958** | ₹938 |
@@ -193,9 +193,9 @@ Every saree can take any ornament in any of the 7 slots (all 21 pieces are offer
 
 ---
 
-## 6. Ornament catalogue (21 pieces, 7 categories × 3)
+## 6. Accessory catalogue (21 pieces, 7 categories × 3)
 
-Gallery intro copy: *"Every piece in the collection. Browse the necklaces, bangles and more that complete each look. Ornaments are styled with a saree, not sold on their own — open any saree's 'Complete the look' to add a piece to your cart."*
+Gallery intro copy: *"Every piece in the collection. Browse the necklaces, bangles and more that complete each look. Accessories are styled with a saree, not sold on their own — open any saree's 'Complete the look' to add a piece to your cart."*
 
 ### Necklace
 | ID | Name | Price | Disc | Sells at | Stock | Highlights |
@@ -246,7 +246,7 @@ Gallery intro copy: *"Every piece in the collection. Browse the necklaces, bangl
 | OR00020 | Temple Waist Belt | ₹1,899 | — | ₹1,899 | 10 | Temple-motif waist belt · Antique gold finish · Statement bridal piece |
 | OR00021 | Oxidized Waistband | ₹1,299 | — | ₹1,299 | 9 (low) | Oxidised silver-tone finish · Bold statement design · Pairs well with cotton/silk sarees |
 
-Ornament price range: ₹599 – ₹4,999. A full 7-piece look ranges roughly ₹8,200 (cheapest piece per slot) to ₹13,600 (most expensive per slot) before the bundle discount.
+Accessory price range: ₹599 – ₹4,999. A full 7-piece look ranges roughly ₹8,200 (cheapest piece per slot) to ₹13,600 (most expensive per slot) before the bundle discount.
 
 ---
 
