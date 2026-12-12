@@ -65,7 +65,7 @@ export function SearchModal() {
             type="search"
             id="searchInput"
             className="search-input"
-            placeholder="Search by saree name, fabric, tone, or ornaments..."
+            placeholder="Search by saree name, fabric, tone, or accessories..."
             autoComplete="off"
             value={query}
             onChange={(e) => setQuery(e.target.value)}

@@ -15,7 +15,7 @@ const FESTIVE_TILES = [
   ['SA00004', 'Organza Saree in royal blue', 'Pongal Collection', 'Harvest in elegance'],
 ];
 
-/** Festive page: festival collections and the ornaments banner, above the catalogue. */
+/** Festive page: festival collections and the accessories banner, above the catalogue. */
 export function FestiveIntro({ crumb }) {
   return (
     <>
@@ -63,7 +63,7 @@ export function FestiveIntro({ crumb }) {
 
       <section className="ornaments-banner full-bleed-edge">
         <div className="ornaments-media" aria-hidden="true">
-          <img src="img/ornaments-banner.jpg" alt="Antique gold ornaments on cream silk" width="1408" height="768" loading="lazy" />
+          <img src="img/ornaments-banner.jpg" alt="Antique gold accessories on cream silk" width="1408" height="768" loading="lazy" />
         </div>
         <div className="wrap ornaments-banner-inner">
           <div className="ornaments-copy">
@@ -72,8 +72,8 @@ export function FestiveIntro({ crumb }) {
               <br />
               Festive Look
             </h2>
-            <p className="ornaments-sub">Pair with exquisite ornaments for a flawless celebration.</p>
-            <Link className="editorial-link" to="/ornaments.html">
+            <p className="ornaments-sub">Pair with exquisite accessories for a flawless celebration.</p>
+            <Link className="editorial-link" to="/accessories.html">
               Shop Jewellery <span aria-hidden="true">→</span>
             </Link>
           </div>

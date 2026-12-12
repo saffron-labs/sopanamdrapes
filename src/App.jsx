@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { COLLECTION_PAGES } from './data/pages';
 import { setContextPage, startContextTracking } from './context/shopperContext';
 import { pageName } from './lib/pageName';
@@ -14,12 +14,14 @@ import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { OrnamentsPage } from './pages/OrnamentsPage';
 import { ProductPage } from './pages/ProductPage';
+import { AccessoryPage } from './pages/AccessoryPage';
 import { LookbookPreviewPage } from './pages/LookbookPreviewPage';
 import { usePhone } from './phone/usePhone';
 import { PhoneHome } from './phone/PhoneHome';
 import { PhoneListing } from './phone/PhoneListing';
 import { PhoneOrnaments } from './phone/PhoneOrnaments';
 import { PhoneProduct } from './phone/PhoneProduct';
+import { PhoneAccessory } from './phone/PhoneAccessory';
 import { StylingRoomPage } from './pages/StylingRoomPage';
 
 const BODY_CLASS = {
@@ -29,7 +31,7 @@ const BODY_CLASS = {
 
 const TITLES = {
   'styling-room': 'Styling Room · Sopanam Drapes',
-  ornaments: 'Ornaments · Sopanam Drapes',
+  ornaments: 'Accessories · Sopanam Drapes',
 };
 
 /** Per-page body class and title, scroll position, and Sakhi's page context. */
@@ -42,7 +44,7 @@ function usePageEffects() {
     document.body.classList.add(...cls);
     const collection = Object.values(COLLECTION_PAGES).find((p) => p.path === pathname);
     // The saree page names itself after the product (ProductPage).
-    if (page !== 'saree') document.title = TITLES[page] || (collection ? `${collection.crumb} · Sopanam Drapes` : 'Sopanam Drapes');
+    if (page !== 'saree' && page !== 'accessory') document.title = TITLES[page] || (collection ? `${collection.crumb} · Sopanam Drapes` : 'Sopanam Drapes');
     setContextPage(page);
     return () => document.body.classList.remove(...cls);
   }, [page, pathname]);
@@ -80,9 +82,11 @@ export default function App() {
         {Object.values(COLLECTION_PAGES).map((p) => (
           <Route key={p.key} path={p.path} element={phone ? <PhoneListing key={p.key} page={p} /> : <CollectionPage key={p.key} page={p} />} />
         ))}
-        <Route path="/ornaments.html" element={phone ? <PhoneOrnaments /> : <OrnamentsPage />} />
+        <Route path="/accessories.html" element={phone ? <PhoneOrnaments /> : <OrnamentsPage />} />
+        <Route path="/ornaments.html" element={<Navigate to="/accessories.html" replace />} />
         <Route path="/styling-room.html" element={<StylingRoomPage />} />
         <Route path="/saree.html" element={phone ? <PhoneProduct /> : <ProductPage />} />
+        <Route path="/accessory.html" element={phone ? <PhoneAccessory /> : <AccessoryPage />} />
         <Route path="/lookbook.html" element={<LookbookPreviewPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

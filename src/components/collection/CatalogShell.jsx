@@ -81,7 +81,7 @@ function useFilterDrawer() {
 }
 
 /**
- * The filterable catalogue block shared by the collection pages and Ornaments:
+ * The filterable catalogue block shared by the collection pages and Accessories:
  * filter sidebar, title, sort, grid/list toggle and the grid itself.
  */
 export function CatalogShell({ gridRef, crumb, filterLabel, title, sub, count, sort, onSort, view, onView, onReset, filters, gridClass, children }) {

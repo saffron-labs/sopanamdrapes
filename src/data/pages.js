@@ -76,18 +76,18 @@ export const NAV = [
   ['/celebrations.html', 'Celebrations'],
   ['/occasions.html', 'Occasions'],
   ['/everyday.html', 'Everyday'],
-  ['/ornaments.html', 'Ornaments'],
+  ['/accessories.html', 'Accessories'],
   ['/styling-room.html', 'Styling Room'],
 ];
 
 /** "Other chapters": which House Edit card each page hides (it would link to itself). */
 export const EDIT_EXCLUDE = {
-  bridal: 'dresses',
-  festive: 'sarees',
-  celebrations: 'lehanga',
-  parties: 'sarees',
-  everyday: 'scarf',
-  ornaments: 'kurta',
+  bridal: 'kanchipuram',
+  festive: 'kasavu',
+  celebrations: 'banarasi',
+  parties: 'trending',
+  everyday: 'tussar',
+  ornaments: 'organza',
 };
 
 /** Ask Sakhi subtitle per page. */
@@ -97,5 +97,5 @@ export const SAKHI_LINES = {
   celebrations: 'Style my festive look',
   occasions: 'Style my party look',
   everyday: 'Style my office look',
-  ornaments: 'Help me pick ornaments',
+  ornaments: 'Help me pick accessories',
 };

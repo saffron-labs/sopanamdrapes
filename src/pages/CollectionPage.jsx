@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { COLOR_SWATCHES, FEATURED_ORDER, HOUSE_EDITS, SAREES, SLOTS, TONE_GROUP, WORLDS, saree } from '../data/catalog';
 import { EDIT_EXCLUDE } from '../data/pages';
 import { setPageContext } from '../context/shopperContext';
@@ -20,11 +20,11 @@ import { PageBanner } from '../components/collection/PageBanner';
 const MAX_PRICE = 15000;
 const FABRICS = [...new Set(SAREES.map((s) => s.fabric))];
 
-function initialFilters(page) {
+function initialFilters(page, fabric) {
   return {
     occasions: new Set(page.key === 'parties' ? [] : [page.key]),
     colors: new Set(),
-    fabrics: new Set(),
+    fabrics: new Set(FABRICS.includes(fabric) ? [fabric] : []),
     maxPrice: MAX_PRICE,
   };
 }
@@ -58,7 +58,7 @@ function RoomInvite({ page }) {
         <div className="ri-copy">
           <h2>Complete the look in the Styling Room</h2>
           <p>
-            The {s.name} with {n ? `${n} matching ${n === 1 ? 'ornament' : 'ornaments'}` : 'ornaments of your choice'}
+            The {s.name} with {n ? `${n} matching ${n === 1 ? 'accessory' : 'accessories'}` : 'accessories of your choice'}
             {n ? ', ' + inr(t.total) : ''}. See it from every angle, swap pieces, or let Sakhi style it for you.
           </p>
         </div>
@@ -76,7 +76,12 @@ function RoomInvite({ page }) {
 }
 
 export function CollectionPage({ page }) {
-  const [filters, setFilters] = useState(() => initialFilters(page));
+  const [params] = useSearchParams();
+  const fabricParam = params.get('fabric');
+  const [filters, setFilters] = useState(() => initialFilters(page, fabricParam));
+
+  // Category cards link here with ?fabric=...; follow it when the shopper picks another card.
+  useEffect(() => setFilters(initialFilters(page, fabricParam)), [page, fabricParam]);
   const [sort, setSort] = useState('featured');
   const [view, setView] = useState('grid');
 
@@ -198,8 +203,8 @@ export function CollectionPage({ page }) {
           <div className="head">
             <RevealHeading>Jewellery in this set</RevealHeading>
             <p>
-              <Link className="editorial-link" to="/ornaments.html">
-                See all ornaments <span aria-hidden="true">→</span>
+              <Link className="editorial-link" to="/accessories.html">
+                See all accessories <span aria-hidden="true">→</span>
               </Link>
             </p>
           </div>

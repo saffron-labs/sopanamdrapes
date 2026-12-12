@@ -4,6 +4,7 @@ import { ORN, SLOTS, SLOT_LABEL } from '../data/catalog';
 import { setPageContext } from '../context/shopperContext';
 import { useShop } from '../context/ShopContext';
 import { inr } from '../lib/format';
+import { accessoryLink } from '../lib/ornPhotos';
 import { OrnImg } from '../components/cards/SareeImg';
 import { BagButton, Heart, Ic, PhoneFooter, SearchRow, usePhoneScreen } from './parts';
 
@@ -16,14 +17,16 @@ function OrnCard({ o }) {
   return (
     <div className="ph-card" data-ctx={`orn:${o.id}`}>
       <div className="ph-tile sq">
-        <OrnImg id={o.id} alt={o.name} loading="lazy" />
+        <Link className="ph-tile-link" to={accessoryLink(o.id)} aria-label={`View ${o.name}`}>
+          <OrnImg id={o.id} alt={o.name} loading="lazy" />
+        </Link>
         <Heart id={o.id} name={o.name} />
         {off > 0 && <span className="ph-tag">{off}% off</span>}
         <button type="button" className="ph-add" aria-label={`Add the ${o.name} to your bag`} onClick={() => addOrnament(o.id)}>
           {Ic.bag}
         </button>
       </div>
-      <div className="ph-name">{o.name}</div>
+      <Link className="ph-name" to={accessoryLink(o.id)}>{o.name}</Link>
       <div className="ph-sub">{SLOT_LABEL[o.slot]}</div>
       <div className="ph-foot2">
         <div className="ph-price">
@@ -55,11 +58,11 @@ export function PhoneOrnaments() {
         <button type="button" className="ph-ib sq" aria-label="Back" onClick={() => (history.length > 1 ? navigate(-1) : navigate('/'))}>
           {Ic.back}
         </button>
-        <h1 className="ph-title">Fine Ornaments</h1>
+        <h1 className="ph-title">Fine Accessories</h1>
         <BagButton square />
       </div>
       <SearchRow />
-      <div className="ph-chips" role="tablist" aria-label="Ornament type">
+      <div className="ph-chips" role="tablist" aria-label="Accessory type">
         {[['all', 'All'], ...SLOTS].map(([key, label]) => (
           <button key={key} type="button" role="tab" aria-selected={slot === key} className={`ph-chip${slot === key ? ' on' : ''}`} onClick={() => setSlot(key)}>
             {key === 'all' ? label : SLOT_LABEL[key]}

@@ -7,6 +7,7 @@ import { badRequest, notFound } from '@/lib/errors';
 import { assertCan } from '@/lib/rbac';
 import { storeProductImage } from './storage';
 import { orderImages, pruneViews } from './bulk-intake';
+import { orderShotImages, pruneShots } from './ornament-shots';
 
 export type Kind = 'saree' | 'ornament';
 const table = (k: Kind) => (k === 'saree' ? sarees : ornaments);
@@ -98,6 +99,11 @@ export async function saveProduct(db: Db, ctx: AdminCtx, kind: Kind, raw: unknow
         // Leaving the bulk-upload queue by hand: the name is the admin's now, not the filename's.
         Object.assign(patch, { intake: { ...(before as typeof sarees.$inferSelect).intake, nameFromFile: false } });
       }
+      // Same for ornaments: a photo removed from the list also leaves its product / worn / close-up slot.
+      if (kind === 'ornament') {
+        const shots = pruneShots((before as typeof ornaments.$inferSelect).shots, patch.images);
+        Object.assign(patch, { shots, images: orderShotImages(shots, patch.images) });
+      }
       await tx.update(t).set(patch as never).where(eq(t.id, id));
       await audit(tx, ctx, `${kind}.update`, kind, id, before, { ...patch, stock: before.stock });
       return id;
@@ -151,7 +157,7 @@ export async function setDefaultLook(db: Db, ctx: AdminCtx, sareeId: string, orn
     await tx.delete(defaultLooks).where(eq(defaultLooks.sareeId, sareeId));
     if (unique.length) {
       const valid = await tx.select({ id: ornaments.id }).from(ornaments).where(sql`${ornaments.id} in ${unique}`);
-      if (valid.length !== unique.length) throw badRequest('One of the ornaments does not exist');
+      if (valid.length !== unique.length) throw badRequest('One of the accessories does not exist');
       await tx.insert(defaultLooks).values(unique.map((ornamentId) => ({ sareeId, ornamentId })));
     }
     await audit(tx, ctx, 'saree.default_look', 'saree', sareeId, before, unique);
