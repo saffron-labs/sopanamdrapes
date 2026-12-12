@@ -17,6 +17,9 @@ import { listShotGenerations, shotLabel } from '@/services/ornament-shots';
 import { autofillAction, generationDecisionAction, slotSetAction, slotUploadAction } from '../../../../intake-actions';
 import { listGenerations } from '@/services/view-generation';
 import { fullViewOf } from '@/services/bulk-intake';
+import { LookSlots } from './look-slots';
+import { LOOKS } from './look-labels';
+import { effectivePrice } from '@/lib/pricing';
 import { GenerateViews } from '../../intake/generate-views';
 import { ProductWizard } from '../../product-wizard';
 import { Badge, Field, Flash, Head, one, type SP } from '../../../../ui';
@@ -36,7 +39,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   const p = data?.row as (Record<string, unknown> & { id: string }) | undefined;
   const v = <T,>(key: string, d: T): T => (p && p[key] != null ? (p[key] as T) : d);
   const write = can(ctx.role, 'catalog.write');
-  const orn = kind === 'saree' && !isNew ? await db().select({ id: ornaments.id, name: ornaments.name, slot: ornaments.slot }).from(ornaments).where(eq(ornaments.status, 'active')).orderBy(asc(ornaments.slot), asc(ornaments.id)) : [];
+  const orn = kind === 'saree' && !isNew ? await db().select({ id: ornaments.id, name: ornaments.name, slot: ornaments.slot, images: ornaments.images, shots: ornaments.shots, mrpPaise: ornaments.mrpPaise, discountPercent: ornaments.discountPercent, discountStartsAt: ornaments.discountStartsAt, discountEndsAt: ornaments.discountEndsAt }).from(ornaments).where(eq(ornaments.status, 'active')).orderBy(asc(ornaments.slot), asc(ornaments.id)) : [];
   const worlds = v<string[]>('worlds', []);
   const gens = kind === 'saree' && p ? await listGenerations(db(), ctx, [p.id]) : [];
   const shotGens = kind === 'ornament' && p ? await listShotGenerations(db(), ctx, p.id) : [];
@@ -170,6 +173,20 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
                 </div>))}
               </div></>) : null}
             <div className="sub" style={{ marginTop: 10 }}>JPG, PNG or WebP up to 5 MB. Replacing a view removes the old photo. Approving an AI photo puts it in its view and replaces what was there.</div>
+          </div>);
+      })() : null}
+
+      {kind === 'saree' && p && write ? (() => {
+        const now = new Date();
+        const pickable = orn.map((o) => ({ id: o.id, name: o.name, slot: o.slot, rupees: Math.round(effectivePrice(o, now) / 100), img: o.shots.product ?? o.images[0] }));
+        const boxes = LOOKS.map((l) => ({ ...l, photo: undefined, ornaments: [] as string[] }));
+        return (
+          <div className="card">
+            <div className="head" style={{ marginBottom: 12 }}>
+              <h2 style={{ margin: 0 }}>Style suggestions <span className="hint">the three looks shown in the Styling Room: a photo and the accessories for each</span></h2>
+            </div>
+            <LookSlots sareeId={p.id} looks={boxes} ornaments={pickable} defaultIds={data!.looks} />
+            <div className="sub" style={{ marginTop: 10 }}>Upload the photo yourself (JPG, PNG or WebP up to 5 MB). A look left empty keeps the Styling Room’s own photo and pairing. Preview mode: looks are kept in this browser only until the database is connected.</div>
           </div>);
       })() : null}
 
