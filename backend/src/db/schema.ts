@@ -405,11 +405,38 @@ export const rateLimits = pgTable('rate_limits', {
   count: integer('count').notNull().default(0),
 }, (t) => [primaryKey({ columns: [t.key, t.windowStart] })]);
 
+// ---- WhatsApp messages sent to customers at each order stage ----
+export const WA_STAGES = ['booked', 'packed', 'shipped', 'delivered', 'cancelled'] as const;
+export type WaStage = (typeof WA_STAGES)[number];
+
+/** One row per stage the owner has touched; a missing row means "off, default template name". */
+export const whatsappTemplates = pgTable('whatsapp_templates', {
+  stage: text('stage', { enum: WA_STAGES }).primaryKey(),
+  enabled: boolean('enabled').notNull().default(false),
+  templateName: text('template_name').notNull().default(''),
+  language: text('language').notNull().default('en'),
+  updatedBy: text('updated_by'),
+  updatedAt: updatedAt(),
+});
+
+/** Log of every attempt, so the owner can see what a customer was sent and why something failed. */
+export const whatsappMessages = pgTable('whatsapp_messages', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  orderId: uuid('order_id').references(() => orders.id, { onDelete: 'set null' }),
+  orderNumber: text('order_number').notNull().default(''),
+  stage: text('stage').notNull(), // a stage, or 'test'
+  toPhone: text('to_phone').notNull(),
+  status: text('status', { enum: ['sent', 'failed'] }).notNull(),
+  waMessageId: text('wa_message_id'),
+  error: text('error'),
+  createdAt: createdAt(),
+}, (t) => [index('wa_messages_created_idx').on(t.createdAt), index('wa_messages_order_idx').on(t.orderId, t.stage)]);
+
 /** Every table name, for test resets and tooling. */
 export const tableNames = [
   'sarees', 'ornaments', 'default_looks', 'customers', 'addresses', 'wishlist', 'sessions', 'otp_challenges', 'orders', 'order_items',
   'order_events', 'payments', 'refunds', 'return_requests', 'webhook_events', 'promo_codes', 'promo_redemptions', 'stock_movements',
-  'settings', 'admin_users', 'admin_sessions', 'audit_log', 'rate_limits', 'view_generations',
+  'settings', 'admin_users', 'admin_sessions', 'audit_log', 'rate_limits', 'view_generations', 'whatsapp_templates', 'whatsapp_messages',
 ] as const;
 
 // ---- Intelligence room: first-party, anonymous traffic. No IP addresses are stored. ----

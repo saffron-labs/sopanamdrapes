@@ -9,6 +9,7 @@ import { priceCart, PricingError, type LookInput, type PricedCart, type PromoRul
 import { getSettings } from '@/lib/settings';
 import { loadCatalogueForPricing } from './catalogue';
 import { notifyOrderPlaced } from './notify';
+import { sendOrderStage } from './whatsapp';
 import { razorpay } from './razorpay';
 import { env } from '@/lib/env';
 import { rowsOf } from '@/lib/sql-rows';
@@ -303,6 +304,8 @@ export async function transitionOrder(db: Db, orderId: string, to: OrderStatus, 
     await logEvent(tx, o.id, o.status, to, actor, opts.note ?? '');
     return { from: o.status };
   });
+  const stage = ({ packed: 'packed', shipped: 'shipped', delivered: 'delivered' } as const)[to as 'packed'];
+  if (stage && !(to === 'delivered' && result.from !== 'shipped')) background('whatsapp', () => sendOrderStage(db, orderId, stage));
   return result;
 }
 
@@ -321,8 +324,9 @@ async function cancelInternal(db: Db, orderId: string, actor: Actor, note: strin
       paymentStatus: wasPaid ? 'refund_pending' : o.paymentMethod === 'online' ? 'failed' : 'unpaid',
     }).where(eq(orders.id, o.id));
     await logEvent(tx, o.id, o.status, 'cancelled', actor, note);
-    return { wasPaid, id: o.id };
+    return { wasPaid, id: o.id, prev: o.status };
   });
+  if (stockReason === 'cancel' && out.prev !== 'pending_payment') background('whatsapp', () => sendOrderStage(db, out.id, 'cancelled'));
   if (out.wasPaid) {
     const { refundOrder } = await import('./refunds');
     await refundOrder(db, out.id, undefined, 'Order cancelled', { type: 'system' }).catch((e) => console.error('[refund] auto-refund failed, left as refund_pending', e));
