@@ -7,12 +7,6 @@ type Snap = {
   feed: { text: string; at: string; device: string; source: string }[]; at: string;
 };
 
-const ago = (iso: string) => {
-  const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
-  if (s < 60) return 'just now';
-  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
-  return `${Math.floor(s / 3600)} hr ago`;
-};
 const pageName = (p: string) => (p === '/' ? 'Home page' : p.replace(/^\//, '').replace(/[-/]/g, ' '));
 
 export function LivePanel({ initial }: { initial: Snap }) {
@@ -51,12 +45,6 @@ export function LivePanel({ initial }: { initial: Snap }) {
         {snap.pages.length > 0 ? (
           <ul className="live-pages">{snap.pages.map((p) => <li key={p.name}><span>{pageName(p.name)}</span><b>{p.n}</b></li>)}</ul>
         ) : null}
-      </div>
-      <div className="live-feed">
-        <h3>What they are doing</h3>
-        {snap.feed.length === 0 ? <p className="mute">Activity shows up here as visitors browse.</p> : (
-          <ul>{snap.feed.map((f, i) => <li key={`${f.at}${i}`}><span>{f.text}</span><em>{ago(f.at)}</em></li>)}</ul>
-        )}
       </div>
     </section>
   );
