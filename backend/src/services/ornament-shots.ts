@@ -3,7 +3,7 @@
 // spend is capped, results are copied into our storage, and a generated photo is used only after an admin approves it.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { and, desc, eq, inArray, isNotNull, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNotNull, lt, sql } from 'drizzle-orm';
 import type { Db } from '@/db/client';
 import { ornamentGenerations, ornaments, SHOT_KEYS, viewGenerations, type ShotKey, type Slot } from '@/db/schema';
 import { audit, type AdminCtx } from '@/lib/audit';
@@ -108,7 +108,7 @@ async function spentToday(db: Db): Promise<number> {
   const d = new Date(Date.now() + IST); d.setUTCHours(0, 0, 0, 0);
   const start = new Date(d.getTime() - IST);
   const [r] = await db.select({ s: sql<string | null>`coalesce(sum(${ornamentGenerations.costUsd}), 0)` }).from(ornamentGenerations)
-    .where(and(sql`${ornamentGenerations.createdAt} >= ${start}`, isNotNull(ornamentGenerations.requestId)));
+    .where(and(gte(ornamentGenerations.createdAt, start), isNotNull(ornamentGenerations.requestId)));
   return (await spentTodayUsd(db)) + Number(r?.s ?? 0);
 }
 
