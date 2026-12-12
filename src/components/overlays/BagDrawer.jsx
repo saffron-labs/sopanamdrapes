@@ -11,7 +11,7 @@ function Upsell({ bag }) {
     return (
       <Link className="bag-upsell" to={`/styling-room.html?style=${bare.sid}`}>
         <b>Complete this saree</b>
-        <span>Pick its ornaments in the Styling Room. Two or more pieces: 10% off.</span>
+        <span>Pick its accessories in the Styling Room. Two or more pieces: 10% off.</span>
         <i aria-hidden="true">→</i>
       </Link>
     );
@@ -20,7 +20,7 @@ function Upsell({ bag }) {
     return (
       <Link className="bag-upsell" to="/styling-room.html">
         <b>Find the saree for these</b>
-        <span>Pair your ornaments with a saree in the Styling Room.</span>
+        <span>Pair your accessories with a saree in the Styling Room.</span>
         <i aria-hidden="true">→</i>
       </Link>
     );

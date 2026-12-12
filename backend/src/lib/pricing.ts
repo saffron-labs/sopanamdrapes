@@ -121,7 +121,7 @@ export function priceCart(opts: {
       throw new PricingError('invalid_look', `Quantity must be between 1 and ${settings.maxQtyPerLook}`);
     }
     if (new Set(look.ornamentIds).size !== look.ornamentIds.length) {
-      throw new PricingError('invalid_look', 'The same ornament was added twice to one look');
+      throw new PricingError('invalid_look', 'The same accessory was added twice to one look');
     }
 
     const sareePrice = effectivePrice(saree, now);
@@ -134,7 +134,7 @@ export function priceCart(opts: {
 
     const orns = look.ornamentIds.map((id) => {
       const o = catalogue.ornaments.get(id);
-      if (!o) throw new PricingError('unknown_product', `Ornament ${id} is not available`);
+      if (!o) throw new PricingError('unknown_product', `Accessory ${id} is not available`);
       return o;
     });
     const prices = orns.map((o) => effectivePrice(o, now));

@@ -12,7 +12,7 @@ const COPY = {
   },
   send: {
     title: 'Send this look to your WhatsApp',
-    body: 'Get the saree, ornaments and total on WhatsApp so you can decide with family. A stylist can answer blouse and drape questions in the same chat.',
+    body: 'Get the saree, accessories and total on WhatsApp so you can decide with family. A stylist can answer blouse and drape questions in the same chat.',
     button: 'Send my look',
     skip: 'Not now',
   },

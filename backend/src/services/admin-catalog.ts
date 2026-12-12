@@ -151,7 +151,7 @@ export async function setDefaultLook(db: Db, ctx: AdminCtx, sareeId: string, orn
     await tx.delete(defaultLooks).where(eq(defaultLooks.sareeId, sareeId));
     if (unique.length) {
       const valid = await tx.select({ id: ornaments.id }).from(ornaments).where(sql`${ornaments.id} in ${unique}`);
-      if (valid.length !== unique.length) throw badRequest('One of the ornaments does not exist');
+      if (valid.length !== unique.length) throw badRequest('One of the accessories does not exist');
       await tx.insert(defaultLooks).values(unique.map((ornamentId) => ({ sareeId, ornamentId })));
     }
     await audit(tx, ctx, 'saree.default_look', 'saree', sareeId, before, unique);

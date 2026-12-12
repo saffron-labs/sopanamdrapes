@@ -120,7 +120,7 @@ export const HOUSE_EDITS = [
   { key: 'sarees', name: 'Sarees', sub: 'Collections', img: 'img/popout-sarees.webp', to: '/occasions.html' },
   { key: 'lehanga', name: 'Lehanga', sub: 'Collections', img: 'img/popout-lehanga.webp', to: '/celebrations.html' },
   { key: 'scarf', name: 'Scarf', sub: 'Collections', img: 'img/popout-scarf.webp', to: '/everyday.html' },
-  { key: 'kurta', name: 'Kurta Sets', sub: 'Collections', img: 'img/popout-kurta.webp', to: '/ornaments.html' },
+  { key: 'kurta', name: 'Kurta Sets', sub: 'Collections', img: 'img/popout-kurta.webp', to: '/accessories.html' },
   { key: 'trending', name: 'Trending', sub: 'Right now', img: 'img/popout-trending.webp', to: '/occasions.html' },
   { key: 'newstock', name: 'New Stock', sub: 'Just arrived', img: 'img/popout-newstock.webp', to: '/#collection' },
 ];

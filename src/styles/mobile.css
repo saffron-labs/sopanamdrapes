@@ -151,7 +151,7 @@ h1, h2, h3, h4,
   /* Category arches: smaller, more of them visible, scroll sideways. */
   #worldGrid .house-popout-card { flex-basis: 38vw; }
 
-  /* Ornaments banner on home: photo with the copy over it, no empty band. */
+  /* Accessories banner on home: photo with the copy over it, no empty band. */
   .ornaments-banner { min-height: 0 !important; padding: 0 !important; }
   .ornaments-media img { height: 240px; width: 100%; object-fit: cover; }
   .ornaments-banner-inner { padding-block: 16px 20px !important; }
@@ -245,7 +245,7 @@ h1, h2, h3, h4,
   }
   .quick-add:active { transform: scale(0.94); }
 
-  /* Ornament rows that scroll sideways keep the same compact card. */
+  /* Accessory rows that scroll sideways keep the same compact card. */
   .pair-row .card.catalog-card .actions { display: none !important; }
 
   /* Festival tiles on collection pages: two per row. */
