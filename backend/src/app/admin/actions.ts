@@ -14,6 +14,7 @@ import { createAdminUser, resetAdminCredentials, updateAdmin } from '@/services/
 import { setShotPhoto } from '@/services/ornament-shots';
 import { addProductImage, adjustStock, saveProduct, setDefaultLook, setProductStatus, type Kind } from '@/services/admin-catalog';
 import { adminRefund, adminResolveReturn, adminSetNote, adminTransition } from '@/services/admin-orders';
+import { saveStage, sendTest } from '@/services/whatsapp';
 import { savePromo, setCustomerBlocked, setPromoActive, updateSettings } from '@/services/admin-misc';
 
 // ───────── helpers ─────────
@@ -247,4 +248,18 @@ export async function uploadImageAction(f: FormData) {
     await addProductImage(db(), ctx, kind, id, new Uint8Array(await file.arrayBuffer()));
     return 'Photo added. Reorder by editing the Images list below';
   });
+}
+
+// ───────── WhatsApp ─────────
+export async function saveWhatsappStageAction(f: FormData) {
+  const ctx = await requireAdmin('settings.write');
+  return run('/admin/whatsapp', async () => {
+    await saveStage(db(), ctx, str(f, 'stage'), { enabled: bool(f, 'enabled'), templateName: str(f, 'templateName'), language: str(f, 'language') });
+    return 'Saved';
+  });
+}
+
+export async function sendWhatsappTestAction(f: FormData) {
+  const ctx = await requireAdmin('settings.write');
+  return run('/admin/whatsapp', () => sendTest(db(), ctx, str(f, 'stage'), str(f, 'phone')));
 }

@@ -4,6 +4,7 @@ import { orderItems, orders } from '@/db/schema';
 import { env } from '@/lib/env';
 import { formatINR } from '@/lib/money';
 import { getSettings } from '@/lib/settings';
+import { sendOrderStage } from './whatsapp';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
@@ -46,5 +47,6 @@ export async function notifyOrderPlaced(db: Db, orderId: string): Promise<void> 
     </div>`;
   const jobs: Promise<void>[] = [sendEmail({ to: settings.supportEmail, subject: `New order ${o.number} · ${formatINR(o.totalPaise)}`, html: body })];
   if (o.contactEmail) jobs.push(sendEmail({ to: o.contactEmail, subject: `Your Sopanam Drapes order ${o.number}`, html: `<p style="font-family:Georgia,serif">Thank you for your order.</p>${body}` }));
+  jobs.push(sendOrderStage(db, orderId, 'booked'));
   await Promise.allSettled(jobs);
 }
