@@ -118,7 +118,7 @@ export function AccessoryPage() {
     <main id="mainContent" className="pdp pdp-orn" data-ctx={`orn:${o.id}`}>
       <div className="wrap">
         <div className="subpage-crumbs pdp-crumbs">
-          <Link to="/">Home</Link> / <Link to="/ornaments.html">Accessories</Link> / <span>{o.name}</span>
+          <Link to="/">Home</Link> / <Link to="/accessories.html">Accessories</Link> / <span>{o.name}</span>
         </div>
 
         <div className="pdp-main">
