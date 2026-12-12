@@ -72,7 +72,7 @@ export function OrnamentsPage() {
         step={200}
         value={maxPrice}
         onChange={setMaxPrice}
-        ariaLabel="Maximum ornament price"
+        ariaLabel="Maximum accessory price"
         rangeLabel="₹599 – ₹5,500+"
         valueLabel={`Up to ${inr(maxPrice)}`}
       />
@@ -86,9 +86,9 @@ export function OrnamentsPage() {
     <main id="mainContent">
       <CatalogShell
         gridRef={gridRef}
-        crumb="Ornaments"
-        filterLabel="Filter ornaments"
-        title="Fine Ornaments"
+        crumb="Accessories"
+        filterLabel="Filter accessories"
+        title="Fine Accessories"
         sub="21 pieces across seven styles. Pair two or more with a saree in the Styling Room for 10% off."
         count={`${list.length} ${list.length === 1 ? 'piece' : 'pieces'}`}
         sort={sort}
@@ -103,7 +103,7 @@ export function OrnamentsPage() {
           list.map((o) => <OrnamentCard key={o.id} id={o.id} />)
         ) : (
           <div className="empty">
-            No ornaments match these filters.{' '}
+            No accessories match these filters.{' '}
             <button className="link-btn" type="button" onClick={reset}>
               Reset filters
             </button>

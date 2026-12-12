@@ -58,11 +58,11 @@ export function PhoneOrnaments() {
         <button type="button" className="ph-ib sq" aria-label="Back" onClick={() => (history.length > 1 ? navigate(-1) : navigate('/'))}>
           {Ic.back}
         </button>
-        <h1 className="ph-title">Fine Ornaments</h1>
+        <h1 className="ph-title">Fine Accessories</h1>
         <BagButton square />
       </div>
       <SearchRow />
-      <div className="ph-chips" role="tablist" aria-label="Ornament type">
+      <div className="ph-chips" role="tablist" aria-label="Accessory type">
         {[['all', 'All'], ...SLOTS].map(([key, label]) => (
           <button key={key} type="button" role="tab" aria-selected={slot === key} className={`ph-chip${slot === key ? ' on' : ''}`} onClick={() => setSlot(key)}>
             {key === 'all' ? label : SLOT_LABEL[key]}

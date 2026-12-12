@@ -30,7 +30,7 @@ export function MobileSearch() {
     <div className="m-search">
       <button type="button" className="m-search-field" onClick={() => setOverlay('search')}>
         <svg viewBox="0 0 24 24" {...stroke} aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
-        <span>Search sarees, ornaments, looks…</span>
+        <span>Search sarees, accessories, looks…</span>
       </button>
       <button type="button" className="m-search-filter" aria-label="Browse all sarees" onClick={() => setOverlay('search')}>
         <svg viewBox="0 0 24 24" {...stroke} aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></svg>

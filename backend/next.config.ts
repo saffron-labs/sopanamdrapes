@@ -34,6 +34,10 @@ const config: NextConfig = {
   async rewrites() {
     return { beforeFiles: [{ source: '/', destination: '/index.html' }], afterFiles: [], fallback: [] };
   },
+  // The Ornaments page is now Accessories; keep old links, bookmarks and search results working.
+  async redirects() {
+    return [{ source: '/ornaments.html', destination: '/accessories.html', permanent: true }];
+  },
   async headers() {
     return [
       { source: '/admin/:path*', headers: [...baseHeaders, { key: 'Content-Security-Policy', value: csp }, { key: 'X-Frame-Options', value: 'DENY' }, { key: 'Cache-Control', value: 'no-store' }] },

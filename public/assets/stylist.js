@@ -265,12 +265,12 @@ function parse(text){
   return up;
 }
 const FAQ=[
- [/return|exchange|refund/,'You can request a return within **7 days of delivery**, right from My Orders. The saree and ornaments should be unused, with tags and the original packaging. We arrange the pickup, and once it is inspected the refund goes back to your original payment method.'],
+ [/return|exchange|refund/,'You can request a return within **7 days of delivery**, right from My Orders. The saree and accessories should be unused, with tags and the original packaging. We arrange the pickup, and once it is inspected the refund goes back to your original payment method.'],
  [/\bcod\b|cash on delivery|pay(ment)?|upi|card/,'You can pay online by card, UPI or netbanking, or choose **Cash on Delivery**. COD has an order limit that is shown at checkout.'],
  [/cancel/,'Orders can be cancelled free of charge while they are Placed, Confirmed or Packed, from My Orders. Online payments are refunded by our team.'],
  [/deliver|ship|courier|how long|when will/,'We deliver **across India**. Delivery charges and timelines are confirmed at checkout. For an urgent date, write to care@sopanamdrapes.com before ordering and the team will tell you what is possible.'],
- [/real gold|gold plated|authentic|is it gold|diamond/,'Our ornaments are **fashion jewellery**: gold-tone, gold-plated and oxidised pieces, made to be styled with the saree. They are not real gold or diamonds, which keeps a full look affordable.'],
- [/wash|care|dry clean|clean|store/,'**Silks** (Kanjivaram, Banarasi, Tussar): dry clean only, store wrapped in muslin, refold every few months so the zari does not crack. **Cotton and kasavu**: gentle hand wash in cold water the first few times, dry in shade, starch lightly for a crisp drape. **Chiffon, georgette, organza**: dry clean or a very gentle cold hand wash. Keep ornaments away from perfume and water and store them in the pouch.'],
+ [/real gold|gold plated|authentic|is it gold|diamond/,'Our accessories are **fashion jewellery**: gold-tone, gold-plated and oxidised pieces, made to be styled with the saree. They are not real gold or diamonds, which keeps a full look affordable.'],
+ [/wash|care|dry clean|clean|store/,'**Silks** (Kanjivaram, Banarasi, Tussar): dry clean only, store wrapped in muslin, refold every few months so the zari does not crack. **Cotton and kasavu**: gentle hand wash in cold water the first few times, dry in shade, starch lightly for a crisp drape. **Chiffon, georgette, organza**: dry clean or a very gentle cold hand wash. Keep accessories away from perfume and water and store them in the pouch.'],
  [/blouse|stitch|tailor/,'Each saree says what comes with it: a **stitched blouse** (Chiffon, Cotton Handloom, Georgette), an **unstitched blouse piece** for your tailor (Banarasi, Kanjivaram, Tussar), or **saree only** (Organza, Kasavu). Tell me your build and occasion and I will suggest a blouse cut.'],
  [/how (do|to) (i )?drape|draping|wear a saree/,'For a classic **Nivi drape**: tuck the plain end in at the navel and go round once. Make 5 to 7 pleats of about 5 inches, tuck them in slightly left of centre. Take the rest round once more and bring the pallu over the left shoulder, then pleat and pin it or leave it open. For kasavu, keep the pleats neat and let the gold border fall straight.'],
  [/kanjivaram|banarasi|difference|which fabric|tussar|organza|georgette|chiffon/,'Quick guide: **Kanjivaram** is heavy, structured South Indian silk with temple borders, the bridal saree. **Banarasi** is softer silk with intricate zari, rich and drapey. **Tussar** is a lighter, textured silk for everyday festive wear. **Organza** is crisp and sheer, holds its shape. **Georgette** and **chiffon** are light and fluid, easy to wear for hours.'],
@@ -317,7 +317,7 @@ function lookCard(L,key){
      <div class="lk-more-in">
       <h5>Why it suits you</h5><ul>${L.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
       <h5>How to wear it</h5><ul>${L.tips.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
-      <h5>Price</h5><ul><li>Saree ${inr(s.eff)}${s.mrp>s.eff?' (was '+inr(s.mrp)+')':''} · ${esc(s.blouse)}</li>${t.ids.map(id=>`<li>${esc(ORN[id][1])} ${inr(ORN[id][2])}</li>`).join('')}${t.save?'<li>10% off ornaments when bought as a look</li>':''}${L.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
+      <h5>Price</h5><ul><li>Saree ${inr(s.eff)}${s.mrp>s.eff?' (was '+inr(s.mrp)+')':''} · ${esc(s.blouse)}</li>${t.ids.map(id=>`<li>${esc(ORN[id][1])} ${inr(ORN[id][2])}</li>`).join('')}${t.save?'<li>10% off accessories when bought as a look</li>':''}${L.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
      </div>
     </details>
    </div></article>`;
@@ -366,7 +366,7 @@ function renderStep(k){
     const r=d.querySelector('input[type=range]');r.addEventListener('input',()=>{d.querySelector('output').textContent=fmtH(+r.value)});d._range=r;}
   if(k==='build')stepShell('How would you describe your build?','',`<div class="opts g3">${BUILDS.map(b=>`<button class="opt" data-ans="build|${b.k}">${b.label}</button>`).join('')}</div>`,true);
   if(k==='jewellery')stepShell('What jewellery do you love?','',`<div class="opts g2">${JEWEL.map(j=>`<button class="opt" data-ans="jewellery|${j.k}">${j.label}<small>${j.note}</small></button>`).join('')}<button class="opt" data-ans="jewellery|">Surprise me<small>Sakhi decides</small></button></div>`);
-  if(k==='budget')stepShell('Budget for the full look?','Saree and ornaments together.',`<div class="opts g2">${BUDGETS.map(b=>`<button class="opt" data-ans="budget|${b.k}">${b.label}</button>`).join('')}</div>`);
+  if(k==='budget')stepShell('Budget for the full look?','Saree and accessories together.',`<div class="opts g2">${BUDGETS.map(b=>`<button class="opt" data-ans="budget|${b.k}">${b.label}</button>`).join('')}</div>`);
 }
 const fmtH=cm=>{const inch=Math.round(cm/2.54),f=Math.floor(inch/12),i=inch%12;return `${f}′${i}″ · ${cm} cm`};
 function labelFor(k,v){
@@ -393,7 +393,7 @@ async function styleNow(intro){
   const list=recommend(p);
   const tone=p.skinTone?TONE(p.skinTone).label.toLowerCase()+' skin':'';
   const bits=[p.occasion?OCC_LABEL[p.occasion].toLowerCase():null,tone,p.heightCm?fmtH(p.heightCm).split(' · ')[0]:null,p.budget?'under '+inr(p.budget):null].filter(Boolean);
-  showLooks(list,intro||(`Here are your looks${bits.length?' for '+bits.join(', '):''}. Tap an ornament to swap it.`));
+  showLooks(list,intro||(`Here are your looks${bits.length?' for '+bits.join(', '):''}. Tap an accessory to swap it.`));
   chips(['Show me other options','Make it cheaper','Lighter jewellery','How do I drape it?']);
 }
 
@@ -428,7 +428,7 @@ async function send(text,image){
   {const tl=(text||'').toLowerCase(),sub=subject();
     if(sub&&sub.room&&/put (my|the|your) pick on|put it on|wear (it|that)/.test(tl)&&lastPick){const t0=typing();await wait(300);t0.remove();act({set:{[ORN[lastPick][0]]:lastPick}});say(`The **${ORN[lastPick][1]}** ${/s$|pair|set of/i.test(ORN[lastPick][1])?'are':'is'} on your look.`);chips(['Show my look','Show me the back','Make it lighter']);return}
     if(sub&&sub.room&&/whole set on|put (the )?set on/.test(tl)&&lastSet){const t0=typing();await wait(300);t0.remove();const set={};lastSet.forEach(id=>set[ORN[id][0]]=id);act({set});say(`Done. ${lastSet.map(id=>ORN[id][1]).join(', ')} are on your look.`);chips(['Show my look','How much is it now?','Make it lighter']);return}
-    if(sub&&!sub.room&&/whole set to bag/.test(tl)&&lastSet){lastSet.forEach(id=>bag.push({kind:'orn',oid:id,names:[ORN[id][1]],total:ORN[id][2]}));store.set('sd-bag',bag);renderBag();notifyParent();say(`Added ${lastSet.length} ornaments to your bag.`);chips(['Buy now','Open it in the Styling Room']);return}
+    if(sub&&!sub.room&&/whole set to bag/.test(tl)&&lastSet){lastSet.forEach(id=>bag.push({kind:'orn',oid:id,names:[ORN[id][1]],total:ORN[id][2]}));store.set('sd-bag',bag);renderBag();notifyParent();say(`Added ${lastSet.length} accessories to your bag.`);chips(['Buy now','Open it in the Styling Room']);return}
     if(/^(buy now|checkout|check out)$/.test(tl.trim())){openBag(true);return}
     if(!image&&ornAnswer(text||'')){return}}
   const ab=image?null:aboutHere(text||'');
@@ -467,7 +467,7 @@ async function send(text,image){
     if(missing.length&&!profile.occasion){say('Lovely. Tell me a little more and I will style you.');quiz={i:0};return nextStep()}
     return styleNow(changed?'Noted. Here is what I would style for you.':null);
   }
-  say('I can style a complete look for you, or answer anything about sarees, ornaments, draping, delivery and returns. Shall we start with the occasion?');
+  say('I can style a complete look for you, or answer anything about sarees, accessories, draping, delivery and returns. Shall we start with the occasion?');
   chips(['Find my look','How do I care for silk?','What is your return policy?','Kanjivaram vs Banarasi?']);
 }
 const defaultChips=()=>subject()?ctxQs().concat(['Find my look']).slice(0,4):profile.occasion?['Show me other options','Make it cheaper','How do I drape it?','What blouse should I wear?']:['Find my look','Match an inspiration photo','What suits dusky skin?','What is your return policy?'];
@@ -573,7 +573,7 @@ $('#pmUse').addEventListener('click',async()=>{
 async function shrink(dataUrl,max){return new Promise(res=>{const i=new Image();i.onload=()=>{const sc=Math.min(1,max/Math.max(i.width,i.height));const c=document.createElement('canvas');c.width=Math.round(i.width*sc);c.height=Math.round(i.height*sc);c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8))};i.src=dataUrl})}
 async function sendInspo(s,img){
   chips([]);me('Find me something like this.',img);
-  history.push({role:'user',content:'Here is an inspiration photo. Describe the saree in it in one line, then suggest the closest looks from your collection with ornaments.',image:img});
+  history.push({role:'user',content:'Here is an inspiration photo. Describe the saree in it in one line, then suggest the closest looks from your collection with accessories.',image:img});
   const t=typing();const ai=await askAI('',img);t.remove();
   if(ai){applyProfile(ai.profile);say(ai.reply);const ids=(ai.sarees||[]).filter(id=>S(id)).slice(0,3);
     const list=(ids.length?ids:[s.id]).map((id,i)=>buildLook({s:S(id),score:.85-i*.05,c:colorFit(S(id),profile),b:bodyFit(S(id),profile)},profile,i));showLooks(list);chips((ai.chips||defaultChips()).slice(0,4));return}
@@ -632,7 +632,7 @@ document.addEventListener('click',e=>{
     if(c==='Make it cheaper'&&aiOK===false){me(c);return cheaper()}
     if(c==='Show me other options'&&aiOK!==true){me(c);return moreOptions()}
     if(c==='No budget limit'){me(c);profile.budget=0;saveProfile();return styleNow()}
-    if(c==='Lighter jewellery'){me(c);profile.jewellery='minimal';saveProfile();return styleNow('Lighter on the ornaments, same sarees.')}
+    if(c==='Lighter jewellery'){me(c);profile.jewellery='minimal';saveProfile();return styleNow('Lighter on the accessories, same sarees.')}
     if(c==='Go full bridal'){me(c);profile.occasion='bride';saveProfile();return styleNow('The full bridal treatment: all seven pieces.')}
     if(c==='Go back to my best match'){me(c);return styleNow()}
     send(c);return}
@@ -705,11 +705,11 @@ function selIds(sel){return Object.values(sel||{}).filter(id=>ORN[id])}
 function describeHere(){
   if(!here)return '';
   const sub=subject(),bits=[];
-  if(sub&&sub.room){const s=sub.s;bits.push(`They are in the Styling Room. On the stage: ${s.name}, ${s.tone}, ${s.fabric}, ${inr(s.eff)}. Ornaments on the look: ${selIds(sub.sel).map(id=>ORN[id][1]).join(', ')||'none'}. The photo they are viewing: ${VIEW_LABEL[sub.view]||sub.view}. Look total ${inr(here.stage.total||0)}.`)}
+  if(sub&&sub.room){const s=sub.s;bits.push(`They are in the Styling Room. On the stage: ${s.name}, ${s.tone}, ${s.fabric}, ${inr(s.eff)}. Accessories on the look: ${selIds(sub.sel).map(id=>ORN[id][1]).join(', ')||'none'}. The photo they are viewing: ${VIEW_LABEL[sub.view]||sub.view}. Look total ${inr(here.stage.total||0)}.`)}
   else{
     bits.push(`They are browsing the ${here.page} page${here.label?', currently at '+here.label:''}.`);
     if(sub&&sub.kind==='saree')bits.push(`${sub.lead?'The styled look on this page':'They just pointed at'}: ${sub.s.name}, ${sub.s.tone}, ${inr(sub.s.eff)}${selIds(sub.sel).length?', styled with '+selIds(sub.sel).map(id=>ORN[id][1]).join(', '):''}.`);
-    if(sub&&sub.kind==='orn')bits.push(`They just pointed at the ornament ${ORN[sub.id][1]} (${inr(ORN[sub.id][2])}).`);
+    if(sub&&sub.kind==='orn')bits.push(`They just pointed at the accessory ${ORN[sub.id][1]} (${inr(ORN[sub.id][2])}).`);
     const items=(here.items||[]).map(x=>x.split(':')).map(([k,id])=>k==='saree'&&S(id)?S(id).name:k==='orn'&&ORN[id]?ORN[id][1]:null).filter(Boolean);
     if(items.length)bits.push(`On screen: ${items.join(', ')}.`);
   }
@@ -727,7 +727,7 @@ function ctxQs(){
       if(v==='look')return ['Is this too much jewellery?','Make it lighter','Is this right for my occasion?'];
       return ['Is this right for my occasion?','What blouse goes with it?','Make the jewellery lighter','Show me the back'];
     }
-    return [`Is the ${short(sub.s)} right for my occasion?`,'What blouse goes with it?','How do I drape it?','Which ornaments suit it?'];
+    return [`Is the ${short(sub.s)} right for my occasion?`,'What blouse goes with it?','How do I drape it?','Which accessories suit it?'];
   }
   if(sub&&sub.kind==='orn')return [`Which saree goes with the ${ORN[sub.id][1].replace(/, set of \d/,'')}?`,'Is it real gold?','What else pairs with it?'];
   if(here&&here.section==='jewellery')return ['Which of these suit me?','Can I skip the necklace?','Is it real gold?'];
@@ -759,7 +759,7 @@ function occVerdict(s,occ){
   if(!occ)return `It is made for ${N.best}. Tell me your occasion and I will tell you honestly if it fits.`;
   const f=(OCC_FIT[occ]&&OCC_FIT[occ][s.id])||.4,lab=OCC_LABEL[occ].toLowerCase();
   if(f>=.8)return `Yes, it is a strong choice for ${lab}. It is made for ${N.best}.`;
-  if(f>=.55)return `It works for ${lab}, though it is really made for ${N.best}. Style it ${s.feel==='heavy'?'lighter, with fewer ornaments,':'up with a statement piece'} to fit the day.`;
+  if(f>=.55)return `It works for ${lab}, though it is really made for ${N.best}. Style it ${s.feel==='heavy'?'lighter, with fewer accessories,':'up with a statement piece'} to fit the day.`;
   const alt=SAREES.filter(x=>x.id!==s.id).sort((a,b)=>((OCC_FIT[occ]||{})[b.id]||0)-((OCC_FIT[occ]||{})[a.id]||0))[0];
   return `Honestly, it is not my first pick for ${lab}: it is made for ${N.best}. For ${lab} I would choose the **${alt.name}** in ${alt.tone.toLowerCase()}.`+(subject()&&subject().room?' Want me to put it on the stage?':'');
 }
@@ -810,7 +810,7 @@ function aboutHere(text){
   if(/real gold|gold plated|is it gold/.test(t))return null;
   if(/occasion|right for|good for|suit(able)? for|wear (it|this) (to|for)|office|wedding|party|temple|onam|reception|interview/.test(t)&&/\b(this|it|that|right for|good for|occasion)\b/.test(t)){const up=parse(text);return {text:occVerdict(s,up.occasion),chips:['What blouse goes with it?','Which ornaments suit it?','Show me something else']}}
   if(/jewel|ornament|necklace|earring|bangle|match|go with|pair/.test(t)){const ids=selIds(sub&&sub.s.id===s.id?sub.sel:s.combo);return {text:`${N.jewel}${ids.length?' '+(room?'On your look right now':'Our pairing')+': '+ids.map(id=>ORN[id][1]).join(', ')+'.':''}`,chips:room?['Make it lighter','Another necklace','Full bridal set']:['Open it in the Styling Room','Is it real gold?']}}
-  if(/price|cost|how much|discount|offer|total|expensive|cheap/.test(t)){const x=room?here.stage.total:s.eff;return {text:`The ${s.name} is ${inr(s.eff)}${s.mrp>s.eff?` (down from ${inr(s.mrp)})`:''}.${room&&selIds(sub.sel).length?` With the ornaments on your look, it comes to ${inr(x)}${selIds(sub.sel).length>=2?', including 10% off the ornaments':''}.`:''}`}}
+  if(/price|cost|how much|discount|offer|total|expensive|cheap/.test(t)){const x=room?here.stage.total:s.eff;return {text:`The ${s.name} is ${inr(s.eff)}${s.mrp>s.eff?` (down from ${inr(s.mrp)})`:''}.${room&&selIds(sub.sel).length?` With the accessories on your look, it comes to ${inr(x)}${selIds(sub.sel).length>=2?', including 10% off the accessories':''}.`:''}`}}
   if(/skin|colou?r|complexion|suit me|look good on me/.test(t)){if(!profile.skinTone)return {text:`Tell me your skin tone and I will tell you honestly how the ${s.tone.toLowerCase()} will look on you.`,chips:['Fair','Wheatish','Dusky','Deep']};const c=colorFit(s,profile);return {text:(c.why||'')+(c.v<.7?` If you want more glow, I would look at ${SAREES.filter(x=>x.id!==s.id).sort((a,b)=>colorFit(b,profile).v-colorFit(a,profile).v)[0].name}.`:'')}}
   if(/tall|short|petite|height|curvy|slim|plus/.test(t)){const up=parse(text);applyProfile(up);const b=bodyFit(s,profile);return {text:b.why||N.drape}}
   if(/tell me about|what is this|describe|about this|about it|details/.test(t))return {text:`**${s.name}, ${s.tone}.** ${N.one} ${N.feel.split('. ').slice(1).join('. ')}`};
@@ -883,7 +883,7 @@ function ornCards(ids,sid){
 function showOrns(text,ids,sid){
   const d=say(text);d.insertAdjacentHTML('beforeend',ornCards(ids,sid));scrollDown();return d;
 }
-// Answers about ornaments for the saree in view. Returns true when it handled the message.
+// Answers about accessories for the saree in view. Returns true when it handled the message.
 function ornAnswer(text){
   const t=text.toLowerCase(),sub=subject();
   const jewelQ=/jewel|ornament|accessor|earr?ing|necklac|bangle|ring|anklet|bracelet|waist|jhumk|chandbal|stud|choker|kada|payal|match|go(es)? with|goes|pair|suits?|best|recommend|which|what/.test(t);
@@ -930,13 +930,13 @@ addEventListener('message',e=>{
 });
 
 /* ---------- start ---------- */
-const OPENERS={bridal:'Planning a wedding look? I can style the full seven-piece bridal set around your skin tone and height.',festive:'Getting ready for Onam or Vishu? Tell me a little about you and I will style a kasavu look that suits you.',celebrations:'Deepavali, Christmas or Perunnal? Let me find the evening saree that suits you best.',occasions:'Going to a party or reception? I will find something light, dressy and right for you.',everyday:'Looking for something for work or everyday? I will keep it comfortable and smart.',ornaments:'Choosing ornaments? Tell me the saree and the occasion, and I will style the pieces for you.'};
+const OPENERS={bridal:'Planning a wedding look? I can style the full seven-piece bridal set around your skin tone and height.',festive:'Getting ready for Onam or Vishu? Tell me a little about you and I will style a kasavu look that suits you.',celebrations:'Deepavali, Christmas or Perunnal? Let me find the evening saree that suits you best.',occasions:'Going to a party or reception? I will find something light, dressy and right for you.',everyday:'Looking for something for work or everyday? I will keep it comfortable and smart.',ornaments:'Choosing accessories? Tell me the saree and the occasion, and I will style the pieces for you.'};
 const OCC_FROM={bridal:'bride',festive:'onam-vishu',celebrations:'festival',occasions:'party',everyday:'office'};
 function restart(){
   log.innerHTML='';history=[];shown=[];looks={};quiz=null;
   profile={};store.set('sd-sakhi-profile',profile);renderProfile();greet(true);
 }
-const HELLO={bridal:'Planning your wedding look? I will style the full bridal set around you.',festive:'Getting ready for Onam or Vishu? Let me style a kasavu look for you.',celebrations:'Deepavali, Christmas or Perunnal? I will find your evening saree.',occasions:'Party or reception? I will find something light, dressy and right for you.',everyday:'Something for work or everyday? I will keep it comfortable and smart.',ornaments:'Choosing ornaments? Tell me the saree and occasion and I will style them.'};
+const HELLO={bridal:'Planning your wedding look? I will style the full bridal set around you.',festive:'Getting ready for Onam or Vishu? Let me style a kasavu look for you.',celebrations:'Deepavali, Christmas or Perunnal? I will find your evening saree.',occasions:'Party or reception? I will find something light, dressy and right for you.',everyday:'Something for work or everyday? I will keep it comfortable and smart.',ornaments:'Choosing accessories? Tell me the saree and occasion and I will style them.'};
 const I_SPARK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>';
 const I_PIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg>';
 const I_FACE='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9 14.5c.8.9 1.8 1.4 3 1.4s2.2-.5 3-1.4"/><path d="M9.2 10h.01M14.8 10h.01" stroke-width="2.4" stroke-linecap="round"/></svg>';
@@ -946,7 +946,7 @@ function hello(back){
   const d=document.createElement('div');d.className='sk-hello';
   const summary=[profile.occasion&&OCC_LABEL[profile.occasion],profile.skinTone&&TONE(profile.skinTone)&&TONE(profile.skinTone).label.toLowerCase()+' skin'].filter(Boolean).join(', ');
   d.innerHTML=`<h1>${back?'Welcome back':'What are we dressing for?'}</h1>
-   <p>${!back&&hereHello()?esc(hereHello()):back?(summary?'Last time: '+esc(summary)+'. Pick up there, or start something new.':'Pick up where we left off, or start something new.'):esc(HELLO[FROM]||'I’m Sakhi, your personal stylist. I’ll put together the saree, the ornaments and how to wear it.')}</p>`;
+   <p>${!back&&hereHello()?esc(hereHello()):back?(summary?'Last time: '+esc(summary)+'. Pick up there, or start something new.':'Pick up where we left off, or start something new.'):esc(HELLO[FROM]||'I’m Sakhi, your personal stylist. I’ll put together the saree, the accessories and how to wear it.')}</p>`;
   log.appendChild(d);
   const acts=back
     ?[['Restyle me','Show my looks again',I_SPARK],['Style a new look','Style a new look',I_SPARK],['Match an inspiration photo','Match a photo',I_PIC]]

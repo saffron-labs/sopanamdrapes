@@ -58,7 +58,7 @@ function RoomInvite({ page }) {
         <div className="ri-copy">
           <h2>Complete the look in the Styling Room</h2>
           <p>
-            The {s.name} with {n ? `${n} matching ${n === 1 ? 'ornament' : 'ornaments'}` : 'ornaments of your choice'}
+            The {s.name} with {n ? `${n} matching ${n === 1 ? 'accessory' : 'accessories'}` : 'accessories of your choice'}
             {n ? ', ' + inr(t.total) : ''}. See it from every angle, swap pieces, or let Sakhi style it for you.
           </p>
         </div>
@@ -198,8 +198,8 @@ export function CollectionPage({ page }) {
           <div className="head">
             <RevealHeading>Jewellery in this set</RevealHeading>
             <p>
-              <Link className="editorial-link" to="/ornaments.html">
-                See all ornaments <span aria-hidden="true">→</span>
+              <Link className="editorial-link" to="/accessories.html">
+                See all accessories <span aria-hidden="true">→</span>
               </Link>
             </p>
           </div>

@@ -74,7 +74,7 @@ function CompleteTheLook({ s }) {
       <div className="pdp-look-head">
         <p className="eyebrow">Complete the look</p>
         <h2 id="pdp-look-h">Styled to match</h2>
-        <p className="pdp-look-sub">The ornaments our stylists pair with this saree.</p>
+        <p className="pdp-look-sub">The accessories our stylists pair with this saree.</p>
       </div>
       <ul className="pdp-look-row">
         {pieces.map((o) => (
@@ -88,7 +88,7 @@ function CompleteTheLook({ s }) {
       </ul>
       <div className="pdp-look-foot">
         <div className="pdp-look-total">
-          <span>Saree + {pieces.length} {pieces.length === 1 ? 'ornament' : 'ornaments'}</span>
+          <span>Saree + {pieces.length} {pieces.length === 1 ? 'accessory' : 'accessories'}</span>
           <b>{inr(total)}</b>
           {save > 0 && <em>You save {inr(save)} on the jewellery</em>}
         </div>

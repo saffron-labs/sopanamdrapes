@@ -13,7 +13,7 @@ export function Footer({ ownWrap = false }) {
           <h3 className="footer-brand">
             <LogoStacked className="footer-logo" title="Sopanam Drapes" />
           </h3>
-          <p className="footer-tagline">South Indian sarees &amp; matching ornaments, ready to wear for the moments that matter.</p>
+          <p className="footer-tagline">South Indian sarees &amp; matching accessories, ready to wear for the moments that matter.</p>
           <div className="footer-atelier-meta">
             <span>Fort Kochi Store · Kerala 682001</span>
             <span>Mon – Sat · 10:00 AM – 7:00 PM IST</span>
@@ -33,7 +33,7 @@ export function Footer({ ownWrap = false }) {
           <div className="footer-col">
             <h4>The Archive</h4>
             <ul>
-              <li><Link to="/ornaments.html">Fine Ornaments</Link></li>
+              <li><Link to="/accessories.html">Fine Accessories</Link></li>
               <li><Link to="/#collection">All Sarees</Link></li>
               <li><Link to="/styling-room.html">Styling Room</Link></li>
               <li><Link to="/#heritage">Our Heritage</Link></li>

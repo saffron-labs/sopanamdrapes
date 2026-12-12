@@ -15,7 +15,7 @@ export default async function Audit({ searchParams }: { searchParams: SP }) {
     <>
       <Head title="Activity log" sub="Every change made in this admin. Entries cannot be edited or deleted." />
       <form className="filters" method="get"><div><label htmlFor="q">Search</label><input id="q" name="q" defaultValue={q} placeholder="Person, action or id" maxLength={60} /></div>
-        <div><label htmlFor="entity">Area</label><select id="entity" name="entity" defaultValue={entity}><option value="">All</option>{['order', 'saree', 'ornament', 'customer', 'promo', 'settings', 'admin_user'].map((e) => <option key={e} value={e}>{e}</option>)}</select></div>
+        <div><label htmlFor="entity">Area</label><select id="entity" name="entity" defaultValue={entity}><option value="">All</option>{['order', 'saree', 'ornament', 'customer', 'promo', 'settings', 'admin_user'].map((e) => <option key={e} value={e}>{e === 'ornament' ? 'accessory' : e}</option>)}</select></div>
         <button className="btn" type="submit">Filter</button></form>
       <div className="card tablewrap">
         {rows.length === 0 ? <Empty>Nothing recorded yet.</Empty> : (

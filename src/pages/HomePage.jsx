@@ -184,7 +184,7 @@ function Heritage() {
               ready to wear.
             </h2>
             <p className="heritage-prose">
-              At Sopanam Drapes, we bring together sarees that carry grace and tradition, chosen in Fort Kochi and matched with ornaments so every look arrives
+              At Sopanam Drapes, we bring together sarees that carry grace and tradition, chosen in Fort Kochi and matched with accessories so every look arrives
               ready to wear.
             </p>
             <button className="editorial-link" type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
@@ -203,7 +203,7 @@ function Heritage() {
                 <span className="pillar-num">02</span>
                 <div>
                   <strong>Harmonised Styling</strong>
-                  <p>Ornaments chosen to echo the exact border geometry and undertone of every saree.</p>
+                  <p>Accessories chosen to echo the exact border geometry and undertone of every saree.</p>
                 </div>
               </div>
               <div className="pillar-row">
@@ -314,9 +314,9 @@ export function HomePage() {
           <div className="wrap ornaments-banner-inner">
             <div className="ornaments-copy">
               <p className="eyebrow">Timeless Elegance</p>
-              <h2>Ornaments</h2>
+              <h2>Accessories</h2>
               <p className="ornaments-sub">Complete your look with jewellery matched to your saree.</p>
-              <Link className="editorial-link" to="/ornaments.html">
+              <Link className="editorial-link" to="/accessories.html">
                 Explore collection <span aria-hidden="true">→</span>
               </Link>
             </div>

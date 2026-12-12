@@ -122,7 +122,7 @@ export async function corbelData(db: Db, ownerName: string, ownerEmail: string):
     kpi: { all: online, online, store },
     unitTarget: { all: 100, online: 100, store: 100 },
     orders, notices, team, live: (live as { now: number }).now,
-    ownerEmail, subtitle: 'Sarees and ornaments',
+    ownerEmail, subtitle: 'Sarees and accessories',
   };
 }
 

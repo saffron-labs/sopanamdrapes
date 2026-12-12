@@ -69,7 +69,7 @@ function Confirmation({ order, onViewOrders }) {
   const lines = items
     .map((b) =>
       b.kind === 'orn'
-        ? `• ${ORN[b.oid]?.name || 'Ornament'} (${inr(b.total)})`
+        ? `• ${ORN[b.oid]?.name || 'Accessory'} (${inr(b.total)})`
         : `• ${saree(b.sid)?.name || 'Saree'}${b.names?.length ? ' + ' + b.names.join(', ') : ''} (${inr(b.total)})`
     )
     .join('\n');

@@ -17,7 +17,7 @@ function lineFor(ctx, base) {
   if (ctx.focus?.kind === 'orn' && ornName(ctx.focus.id)) return 'Ask about the ' + ornName(ctx.focus.id).replace(/, set of \d/, '');
   if (ctx.section === 'jewellery') return 'Which of these suit you?';
   if (ctx.section === 'look' && ctx.lead && sareeName(ctx.lead)) return 'Ask about this ' + sareeName(ctx.lead) + ' look';
-  if (ctx.section === 'catalogue') return ctx.page === 'ornaments' ? 'Help me pick ornaments' : 'Help me choose from these';
+  if (ctx.section === 'catalogue') return ctx.page === 'ornaments' ? 'Help me pick accessories' : 'Help me choose from these';
   if (ctx.section === 'festivals') return 'What should I wear for my festival?';
   return base;
 }

@@ -43,7 +43,7 @@ export function SearchRow() {
     <div className="ph-search">
       <button type="button" className="ph-sf" onClick={() => setOverlay('search')}>
         {Ic.search}
-        <span>Search sarees, ornaments, looks…</span>
+        <span>Search sarees, accessories, looks…</span>
       </button>
       <button type="button" className="ph-fb" aria-label="Search and filter" onClick={() => setOverlay('search')}>
         {Ic.filter}
@@ -96,7 +96,7 @@ export function PhoneCard({ s }) {
 }
 
 const FOOT = [
-  ['Shop', [['/bridal.html', 'The Bridal House'], ['/festive.html', 'Festive Kerala'], ['/celebrations.html', 'Celebrations'], ['/occasions.html', 'Occasions & Parties'], ['/everyday.html', 'Everyday & Office'], ['/ornaments.html', 'Fine Ornaments']]],
+  ['Shop', [['/bridal.html', 'The Bridal House'], ['/festive.html', 'Festive Kerala'], ['/celebrations.html', 'Celebrations'], ['/occasions.html', 'Occasions & Parties'], ['/everyday.html', 'Everyday & Office'], ['/accessories.html', 'Fine Accessories']]],
   ['Explore', [['/styling-room.html', 'Styling Room'], ['/#heritage', 'Our Heritage']]],
 ];
 
@@ -106,7 +106,7 @@ export function PhoneFooter() {
     <footer className="ph-foot">
       <div className="ph-foot-brand">
         <LogoLockup className="ph-foot-logo" title="Sopanam Drapes" />
-        <p>South Indian sarees &amp; matching ornaments, ready to wear.</p>
+        <p>South Indian sarees &amp; matching accessories, ready to wear.</p>
       </div>
       {FOOT.map(([title, links]) => (
         <details key={title}>
