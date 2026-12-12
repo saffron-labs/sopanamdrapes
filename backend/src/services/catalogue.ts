@@ -1,7 +1,6 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { Executor } from '@/db/client';
 import { defaultLooks, ornaments, sarees } from '@/db/schema';
-import { publicStylingLooks } from './styling-looks';
 import { effectivePrice, type CatalogueView } from '@/lib/pricing';
 import { getSettings } from '@/lib/settings';
 
@@ -40,14 +39,10 @@ export async function getPublicCatalogue(ex: Executor) {
   const activeOrn = new Set(oRows.map((o) => o.id));
   const defaults: Record<string, string[]> = {};
   for (const l of looks) if (activeOrn.has(l.ornamentId)) (defaults[l.sareeId] ??= []).push(l.ornamentId);
-  const styleLooks: Record<string, ReturnType<typeof publicStylingLooks>> = {};
-  for (const r of sRows) { const l = publicStylingLooks(r.stylingLooks, activeOrn); if (Object.keys(l).length) styleLooks[r.id] = l; }
   return {
     sarees: sRows.map((r) => publicSaree(r, now)),
     ornaments: oRows.map((r) => publicOrnament(r, now)),
     defaultLooks: defaults,
-    /** Per saree: photo and accessories for Classic pairing / Light touch / Full bridal. Only looks the admin has set. */
-    styleLooks,
     rules: { bundlePercent: s.bundlePercent, bundleMinPieces: s.bundleMinPieces, returnWindowDays: s.returnWindowDays, maxQtyPerLook: s.maxQtyPerLook, codEnabled: s.codEnabled, codLimitPaise: s.codLimitPaise },
     announcement: s.announcement,
     support: { email: s.supportEmail, phone: s.supportPhone },

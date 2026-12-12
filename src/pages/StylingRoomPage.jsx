@@ -6,7 +6,6 @@ import { setPageContext } from '../context/shopperContext';
 import { useShop } from '../context/ShopContext';
 import { inr } from '../lib/format';
 import { lookSaving, lookTotals } from '../lib/looks';
-import { useStyleLooks } from '../lib/liveLooks';
 import { flyImage, glideBox, useCountUp } from '../lib/motion';
 import { takeCarry } from '../lib/carry';
 import { prefersReducedMotion } from '../lib/scroll';
@@ -126,7 +125,6 @@ const isPhone = () => innerWidth <= 980;
 export function StylingRoomPage() {
   const [params] = useSearchParams();
   const { wish, toggleWish, lead, openLead, addLook, reloadBag, afterAdd } = useShop();
-  const styleLooks = useStyleLooks();
 
   const [{ cur, sel }, setLook] = useState(() => lookFromUrl(params));
   const [view, setViewState] = useState('model');
@@ -345,17 +343,11 @@ export function StylingRoomPage() {
 
   const add = () => addLook(cur, sel);
   const theme = document.documentElement.dataset.theme;
-  // Built-in looks; anything the owner set in the admin for this saree replaces that look's accessories and/or photo.
   const looks = [
     ['default', 'Classic pairing', 'Chosen for this saree', s.combo],
     ['light', 'Light touch', 'Earrings only', { earrings: s.combo.earrings || 'OR00009' }],
     ['bridal', 'Full bridal', 'Necklace to waistband', BRIDAL_FULL],
-  ].map(([k, name, desc, builtIn]) => {
-    const set = styleLooks[s.id]?.[k];
-    const picked = {};
-    (set?.ornaments || []).forEach((id) => ORN[id] && (picked[ORN[id].slot] = id));
-    return [k, name, desc, Object.keys(picked).length ? picked : builtIn, set?.photo];
-  });
+  ];
   const n = t.ids.length + 1;
 
   return (
@@ -596,13 +588,13 @@ export function StylingRoomPage() {
                   </div>
                 </div>
                 <div className="studio-looks" id="sets" role="group" aria-label="Curated looks">
-                  {looks.map(([k, name, desc, lookSel, photo]) => {
+                  {looks.map(([k, name, desc, lookSel]) => {
                     const x = lookTotals(s, lookSel);
                     const on = sameSel(lookSel, sel);
                     return (
                       <button key={k} className="studio-lookcard" type="button" aria-pressed={on} onClick={() => setLook((l) => ({ ...l, sel: { ...lookSel } }))}>
                         <span className="lc-art">
-                          {photo ? <img src={photo} alt="" loading="lazy" /> : <SareeImg id={s.id} />}
+                          <SareeImg id={s.id} />
                           <span className="lc-orn">
                             {x.ids.slice(0, 3).map((id) => (
                               <img key={id} src={`img/orn/${id}-s.jpg`} alt="" loading="lazy" />
