@@ -1,26 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { ORN, saree } from '../../data/catalog';
-import { SAKHI_LINES } from '../../data/pages';
+import { LogoMark } from '../brand/Logo';
 import { useShop } from '../../context/ShopContext';
 import { pageName } from '../../lib/pageName';
 import { readString, writeString } from '../../lib/storage';
 import { SAKHI_VERSION, sakhiUrl } from './sakhiUrl';
-
-/** Subtitle under "Ask Sakhi": follows what the shopper is looking at. */
-function lineFor(ctx, base) {
-  if (!ctx) return base;
-  const sareeName = (id) => saree(id)?.name.replace(/ Saree$/, '') || '';
-  const ornName = (id) => ORN[id]?.name || '';
-  if (ctx.section === 'room') return 'Your styling companion';
-  if (ctx.focus?.kind === 'saree' && sareeName(ctx.focus.id)) return 'Ask about the ' + sareeName(ctx.focus.id);
-  if (ctx.focus?.kind === 'orn' && ornName(ctx.focus.id)) return 'Ask about the ' + ornName(ctx.focus.id).replace(/, set of \d/, '');
-  if (ctx.section === 'jewellery') return 'Which of these suit you?';
-  if (ctx.section === 'look' && ctx.lead && sareeName(ctx.lead)) return 'Ask about this ' + sareeName(ctx.lead) + ' look';
-  if (ctx.section === 'catalogue') return ctx.page === 'ornaments' ? 'Help me pick accessories' : 'Help me choose from these';
-  if (ctx.section === 'festivals') return 'What should I wear for my festival?';
-  return base;
-}
 
 /**
  * "Ask Sakhi" on every page. Opens Sakhi (public/stylist.html) in a side drawer;
@@ -29,9 +13,7 @@ function lineFor(ctx, base) {
 export function SakhiLauncher() {
   const { pathname } = useLocation();
   const page = pageName(pathname);
-  const base = SAKHI_LINES[page] || 'Your personal stylist';
   const { reloadBag, openCheckout } = useShop();
-  const [ctx, setCtx] = useState(() => window.SD_CTX || null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [tease, setTease] = useState(false);
   const frameRef = useRef(null);
@@ -46,12 +28,8 @@ export function SakhiLauncher() {
   }, []);
 
   useEffect(() => {
-    const onCtx = (e) => {
-      setCtx(e.detail);
-      tell();
-    };
-    addEventListener('sd-ctx', onCtx);
-    return () => removeEventListener('sd-ctx', onCtx);
+    addEventListener('sd-ctx', tell);
+    return () => removeEventListener('sd-ctx', tell);
   }, [tell]);
 
   const dropTease = useCallback(() => {
@@ -148,11 +126,9 @@ export function SakhiLauncher() {
         onClick={open}
       >
         <span className="mono" aria-hidden="true">
-          S
+          <LogoMark />
         </span>
-        <span className="txt">
-          Ask Sakhi<small>{lineFor(ctx, base)}</small>
-        </span>
+        <span className="txt">Ask Sakhi</span>
       </button>
       {tease && !drawerOpen && (
         <div

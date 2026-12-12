@@ -1,8 +1,9 @@
 /* Ask Sakhi launcher + drawer on store pages (isolated from site styles) */
-.sk-launch{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));z-index:40;display:flex;align-items:center;gap:10px;background:var(--accent,#6e1b2b);color:var(--on-accent,#fcf8ee);border:0;padding:6px 18px 6px 6px;font:600 14px var(--body,sans-serif);border-radius:999px;box-shadow:0 10px 28px rgba(43,19,22,.28);cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}
-.sk-launch .mono{position:relative;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--on-accent,#fcf8ee);color:var(--accent,#6e1b2b);font-family:var(--display,serif);font-size:21px;font-weight:600;box-shadow:0 0 0 2px var(--zari,#c59b3f)}
+.sk-launch{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));z-index:40;display:flex;align-items:center;gap:10px;background:var(--accent,#6e1b2b);color:var(--on-accent,#fcf8ee);border:0;padding:5px 16px 5px 5px;font:600 14px var(--body,sans-serif);border-radius:999px;box-shadow:0 10px 28px rgba(43,19,22,.28);cursor:pointer;transition:transform .2s ease,box-shadow .2s ease}
+.sk-launch .mono{position:relative;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--on-accent,#fcf8ee);color:var(--accent,#6e1b2b);font-family:var(--display,serif);font-size:21px;font-weight:600;box-shadow:0 0 0 2px var(--zari,#c59b3f)}
 .sk-launch .mono::after{content:"";position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;border-radius:50%;background:#3f9a6b;border:2px solid var(--accent,#6e1b2b)}
-.sk-launch .txt{display:flex;flex-direction:column;line-height:1.15;text-align:left}
+.sk-launch .mono svg{width:19px;height:auto;display:block}
+.sk-launch .txt{white-space:nowrap;display:flex;flex-direction:column;line-height:1.15;text-align:left}
 .sk-launch small{font-weight:400;font-size:11.5px;opacity:.85}
 .sk-launch:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(43,19,22,.34)}
 .sk-launch:focus-visible{outline:2px solid var(--zari,#c59b3f);outline-offset:3px}
@@ -28,7 +29,8 @@
 
 @media(max-width:720px){
   .sk-launch{padding:5px}
-  .sk-launch .txt{display:none}
+  .sk-launch .mono svg{width:19px;height:auto;display:block}
+.sk-launch .txt{white-space:nowrap;display:none}
   .sk-tease{bottom:calc(max(18px,env(safe-area-inset-bottom,0px)) + 58px)}
 }
 
