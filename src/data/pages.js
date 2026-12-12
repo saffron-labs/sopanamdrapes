@@ -82,12 +82,12 @@ export const NAV = [
 
 /** "Other chapters": which House Edit card each page hides (it would link to itself). */
 export const EDIT_EXCLUDE = {
-  bridal: 'dresses',
-  festive: 'sarees',
-  celebrations: 'lehanga',
-  parties: 'sarees',
-  everyday: 'scarf',
-  ornaments: 'kurta',
+  bridal: 'kanchipuram',
+  festive: 'kasavu',
+  celebrations: 'banarasi',
+  parties: 'trending',
+  everyday: 'tussar',
+  ornaments: 'organza',
 };
 
 /** Ask Sakhi subtitle per page. */

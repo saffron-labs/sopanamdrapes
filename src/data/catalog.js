@@ -116,11 +116,11 @@ export const SHOTS = [
 
 /** Home-page "House Edit" cards (and "Other chapters" on the collection pages). */
 export const HOUSE_EDITS = [
-  { key: 'dresses', name: 'Dresses', sub: 'Collections', img: 'img/popout-dresses.webp', to: '/bridal.html' },
-  { key: 'sarees', name: 'Sarees', sub: 'Collections', img: 'img/popout-sarees.webp', to: '/occasions.html' },
-  { key: 'lehanga', name: 'Lehanga', sub: 'Collections', img: 'img/popout-lehanga.webp', to: '/celebrations.html' },
-  { key: 'scarf', name: 'Scarf', sub: 'Collections', img: 'img/popout-scarf.webp', to: '/everyday.html' },
-  { key: 'kurta', name: 'Kurta Sets', sub: 'Collections', img: 'img/popout-kurta.webp', to: '/accessories.html' },
+  { key: 'kanchipuram', name: 'Kanchipuram', sub: 'Sarees', img: 'img/popout-dresses.webp', to: '/occasions.html?fabric=Kanjivaram%20Silk' },
+  { key: 'kasavu', name: 'Kasavu', sub: 'Sarees', img: 'img/popout-sarees.webp', to: '/occasions.html?fabric=Kasavu%20Cotton' },
+  { key: 'banarasi', name: 'Banarasi', sub: 'Sarees', img: 'img/popout-lehanga.webp', to: '/occasions.html?fabric=Banarasi%20Silk' },
+  { key: 'organza', name: 'Organza', sub: 'Sarees', img: 'img/popout-scarf.webp', to: '/occasions.html?fabric=Organza' },
+  { key: 'tussar', name: 'Tussar Silk', sub: 'Sarees', img: 'img/popout-kurta.webp', to: '/occasions.html?fabric=Tussar%20Silk' },
   { key: 'trending', name: 'Trending', sub: 'Right now', img: 'img/popout-trending.webp', to: '/occasions.html' },
   { key: 'newstock', name: 'New Stock', sub: 'Just arrived', img: 'img/popout-newstock.webp', to: '/#collection' },
 ];
