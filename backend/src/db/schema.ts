@@ -36,17 +36,6 @@ const updatedAt = () => ts('updated_at').notNull().defaultNow();
 export const VIEW_KEYS = ['model', 'close', 'back', 'pallu', 'detail'] as const;
 export type ViewKey = (typeof VIEW_KEYS)[number];
 export const VIEW_LABELS: Record<ViewKey, string> = { model: 'Full view', close: 'Close-up', back: 'Back', pallu: 'Pallu', detail: 'The weave' };
-/** The Styling Room's three "style suggestion" looks. Each can have its own photo and accessories. */
-export const LOOK_KEYS = ['default', 'light', 'bridal'] as const;
-export type LookKey = (typeof LOOK_KEYS)[number];
-export const LOOK_LABELS: Record<LookKey, { name: string; line: string }> = {
-  default: { name: 'Classic pairing', line: 'Chosen for this saree' },
-  light: { name: 'Light touch', line: 'Earrings only' },
-  bridal: { name: 'Full bridal', line: 'Necklace to waistband' },
-};
-/** One look: an optional photo and the accessory ids (at most one per type). Empty = the storefront's built-in look. */
-export type StyleLook = { photo?: string; ornaments?: string[] };
-export type StyleLooks = Partial<Record<LookKey, StyleLook>>;
 export type Intake = {
   batch?: string;
   source?: string;
@@ -76,8 +65,6 @@ export const sarees = pgTable('sarees', {
   specs: jsonb('specs').$type<Record<string, string>>().notNull().default(sql`'{}'::jsonb`),
   /** Styling Room photo for each view ('model' is the full view). Every URL here is also in `images`. */
   views: jsonb('views').$type<Partial<Record<ViewKey, string>>>().notNull().default(sql`'{}'::jsonb`),
-  /** Photo + accessories for each Styling Room look (Classic pairing, Light touch, Full bridal). Not in `images`. */
-  stylingLooks: jsonb('styling_looks').$type<StyleLooks>().notNull().default(sql`'{}'::jsonb`),
   /** Bulk-upload bookkeeping: which batch and file group it came from, and the AI auto-fill state. */
   intake: jsonb('intake').$type<Intake>().notNull().default(sql`'{}'::jsonb`),
   status: text('status', { enum: ['active', 'draft', 'archived'] }).notNull().default('draft'),

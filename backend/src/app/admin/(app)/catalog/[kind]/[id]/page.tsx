@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { asc, eq } from 'drizzle-orm';
 import { db } from '@/db/client';
-import { LOOK_KEYS, LOOK_LABELS, ornaments, SHOT_KEYS, SLOTS, VIEW_KEYS, VIEW_LABELS, WORLDS, type StyleLooks, type ViewKey } from '@/db/schema';
+import { ornaments, SHOT_KEYS, SLOTS, VIEW_KEYS, VIEW_LABELS, WORLDS, type ViewKey } from '@/db/schema';
 import { requireAdmin } from '@/admin/session';
 import { can } from '@/lib/rbac';
 import { ApiError } from '@/lib/errors';
@@ -14,10 +14,11 @@ import { PhotoZoom } from './photo-zoom';
 import { GenerateShots, ShotPicker } from './ornament-photos';
 import { shotDecisionAction, shotUploadAction } from '../../../../ornament-shot-actions';
 import { listShotGenerations, shotLabel } from '@/services/ornament-shots';
-import { autofillAction, generationDecisionAction, slotSetAction, slotUploadAction, stylingLookAction } from '../../../../intake-actions';
+import { autofillAction, generationDecisionAction, slotSetAction, slotUploadAction } from '../../../../intake-actions';
 import { listGenerations } from '@/services/view-generation';
 import { fullViewOf } from '@/services/bulk-intake';
 import { LookSlots } from './look-slots';
+import { LOOKS } from './look-labels';
 import { effectivePrice } from '@/lib/pricing';
 import { GenerateViews } from '../../intake/generate-views';
 import { ProductWizard } from '../../product-wizard';
@@ -176,17 +177,16 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       })() : null}
 
       {kind === 'saree' && p && write ? (() => {
-        const saved = (p.stylingLooks ?? {}) as StyleLooks;
         const now = new Date();
         const pickable = orn.map((o) => ({ id: o.id, name: o.name, slot: o.slot, rupees: Math.round(effectivePrice(o, now) / 100), img: o.shots.product ?? o.images[0] }));
-        const boxes = LOOK_KEYS.map((k) => ({ key: k, ...LOOK_LABELS[k], photo: saved[k]?.photo, ornaments: saved[k]?.ornaments ?? [] }));
+        const boxes = LOOKS.map((l) => ({ ...l, photo: undefined, ornaments: [] as string[] }));
         return (
           <div className="card">
             <div className="head" style={{ marginBottom: 12 }}>
               <h2 style={{ margin: 0 }}>Style suggestions <span className="hint">the three looks shown in the Styling Room: a photo and the accessories for each</span></h2>
             </div>
-            <LookSlots sareeId={p.id} looks={boxes} ornaments={pickable} defaultIds={data!.looks} action={stylingLookAction} />
-            <div className="sub" style={{ marginTop: 10 }}>Upload the photo yourself (JPG, PNG or WebP up to 5 MB). A look left empty keeps the Styling Room’s own photo and pairing.</div>
+            <LookSlots sareeId={p.id} looks={boxes} ornaments={pickable} defaultIds={data!.looks} />
+            <div className="sub" style={{ marginTop: 10 }}>Upload the photo yourself (JPG, PNG or WebP up to 5 MB). A look left empty keeps the Styling Room’s own photo and pairing. Preview mode: looks are kept in this browser only until the database is connected.</div>
           </div>);
       })() : null}
 
