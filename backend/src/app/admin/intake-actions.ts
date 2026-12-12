@@ -13,6 +13,7 @@ import {
   saveIntakeRows, setPhotoView, type RowEdit,
 } from '@/services/bulk-intake';
 import { hfConfig } from '@/services/higgsfield';
+import { isLookKey, saveStylingLook } from '@/services/styling-looks';
 import { approveGeneration, isUuid, quoteGeneration, refreshPending, rejectGeneration, startGeneration, type Quote } from '@/services/view-generation';
 import { env } from '@/lib/env';
 
@@ -180,5 +181,23 @@ export async function generationDecisionAction(f: FormData) {
     if (!isUuid(gen)) throw new ApiError('bad_request', 'Invalid photo');
     if (decision === 'approve') { await approveGeneration(db(), ctx, gen); return 'Photo approved and added to its view'; }
     await rejectGeneration(db(), ctx, gen); return 'Photo dismissed';
+  });
+}
+
+/** Product page: save one Styling Room look (its photo and accessories). `clear=1` empties it so the storefront default shows. */
+export async function stylingLookAction(f: FormData) {
+  const ctx = await requireAdmin('catalog.write');
+  const id = String(f.get('id') ?? '');
+  const key = f.get('look');
+  return back(`/admin/catalog/saree/${id}`, async () => {
+    if (!isLookKey(key)) throw new ApiError('bad_request', 'Unknown look');
+    const clear = f.get('clear') === '1';
+    const file = f.get('photo');
+    await saveStylingLook(db(), ctx, productId(id), key, {
+      ornaments: clear ? [] : f.getAll('ornaments').map(String),
+      photo: !clear && file instanceof File && file.size > 0 ? new Uint8Array(await file.arrayBuffer()) : undefined,
+      removePhoto: clear || f.get('removePhoto') === '1',
+    });
+    return clear ? 'Look cleared. The Styling Room shows its own pairing again' : 'Look saved';
   });
 }
