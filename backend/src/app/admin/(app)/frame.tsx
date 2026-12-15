@@ -22,6 +22,7 @@ function activeOf(path: string): string | null {
   if (path.startsWith('/admin/team')) return 'team';
   if (path.startsWith('/admin/audit')) return 'audit';
   if (path.startsWith('/admin/settings')) return 'store';
+  if (path.startsWith('/admin/content')) return 'content';
   return 'other';
 }
 

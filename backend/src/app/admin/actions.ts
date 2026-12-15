@@ -206,7 +206,7 @@ export async function saveSettingsAction(f: FormData) {
       bundlePercent: num(f, 'bundlePercent'), bundleMinPieces: num(f, 'bundleMinPieces'), codEnabled: bool(f, 'codEnabled'),
       codLimitPaise: rupeesToPaise('codLimit'), codFeePaise: rupeesToPaise('codFee'), shippingFlatPaise: rupeesToPaise('shippingFlat'), freeShippingOverPaise: rupeesToPaise('freeShippingOver'),
       returnWindowDays: num(f, 'returnWindowDays'), reservationMinutes: num(f, 'reservationMinutes'), maxQtyPerLook: num(f, 'maxQtyPerLook'),
-      checkoutOpen: bool(f, 'checkoutOpen'), supportEmail: str(f, 'supportEmail'), supportPhone: str(f, 'supportPhone'), announcement: str(f, 'announcement'),
+      checkoutOpen: bool(f, 'checkoutOpen'), supportEmail: str(f, 'supportEmail'), supportPhone: str(f, 'supportPhone'),
     });
     return 'Settings saved. The storefront picks them up within seconds';
   });

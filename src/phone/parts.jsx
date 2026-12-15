@@ -4,6 +4,8 @@ import { useShop } from '../context/ShopContext';
 import { inr } from '../lib/format';
 import { LogoLockup } from '../components/brand/Logo';
 import { SareeImg } from '../components/cards/SareeImg';
+import { socialLinks } from '../components/layout/Footer';
+import { POLICY_PAGES, SITE, waLink } from '../data/site';
 
 const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' };
 export const Ic = {
@@ -123,10 +125,21 @@ export function PhoneFooter() {
       <details>
         <summary>Help &amp; contact</summary>
         <ul>
-          <li><a href="https://wa.me/919847012345" target="_blank" rel="noopener noreferrer">WhatsApp stylist · +91 98470 12345</a></li>
-          <li><a href="mailto:care@sopanamdrapes.com">care@sopanamdrapes.com</a></li>
-          <li><span>Fort Kochi Store · Mon – Sat, 10 AM – 7 PM</span></li>
-          <li><span>Silk Mark certified · Insured delivery · 7-day returns</span></li>
+          {waLink() && <li><a href={waLink()} target="_blank" rel="noopener noreferrer">WhatsApp stylist{SITE.contact.phone ? ` · ${SITE.contact.phone}` : ''}</a></li>}
+          {SITE.contact.email && <li><a href={`mailto:${SITE.contact.email}`}>{SITE.contact.email}</a></li>}
+          {SITE.contact.address && <li><span>{SITE.contact.address}</span></li>}
+          {SITE.contact.hours && <li><span>{SITE.contact.hours}</span></li>}
+          {socialLinks().map(([name, url]) => (
+            <li key={name}><a href={url} target="_blank" rel="noopener noreferrer">{name}</a></li>
+          ))}
+        </ul>
+      </details>
+      <details>
+        <summary>Policies</summary>
+        <ul>
+          {POLICY_PAGES.map(([key, to]) => (
+            <li key={key}><Link to={to}>{SITE.policies[key].title}</Link></li>
+          ))}
         </ul>
       </details>
       <p className="ph-foot-c">&copy; 2026 Sopanam Drapes Private Limited</p>

@@ -11,6 +11,7 @@ import { RevealHeading } from '../components/RevealHeading';
 import { HouseEditCard } from '../components/collection/HouseEditCard';
 import { Footer } from '../components/layout/Footer';
 import { PageBanner } from '../components/collection/PageBanner';
+import { SITE } from '../data/site';
 
 const MAX_PRICE = 5500;
 const ALL = Object.values(ORN);
@@ -88,8 +89,8 @@ export function OrnamentsPage() {
         gridRef={gridRef}
         crumb="Accessories"
         filterLabel="Filter accessories"
-        title="Fine Accessories"
-        sub="21 pieces across seven styles. Pair two or more with a saree in the Styling Room for 10% off."
+        title={SITE.collections.ornaments.title || 'Fine Accessories'}
+        sub={SITE.collections.ornaments.sub || '21 pieces across seven styles. Pair two or more with a saree in the Styling Room for 10% off.'}
         count={`${list.length} ${list.length === 1 ? 'piece' : 'pieces'}`}
         sort={sort}
         onSort={setSort}

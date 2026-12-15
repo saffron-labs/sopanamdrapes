@@ -19,6 +19,10 @@ export const PAGE_FILES = [
   'saree.html',
   'accessory.html',
   'lookbook.html',
+  'returns.html',
+  'shipping.html',
+  'privacy.html',
+  'terms.html',
 ];
 
 /**

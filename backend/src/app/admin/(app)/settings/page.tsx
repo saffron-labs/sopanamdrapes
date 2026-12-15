@@ -34,7 +34,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
         <div className="card"><h2>Storefront</h2>
           <div className="row"><Field name="supportEmail" label="Support email"><input id="supportEmail" name="supportEmail" type="email" required maxLength={200} defaultValue={s.supportEmail} /></Field>
             <Field name="supportPhone" label="Support phone"><input id="supportPhone" name="supportPhone" maxLength={30} defaultValue={s.supportPhone} /></Field></div>
-          <Field name="announcement" label="Announcement bar" hint="leave empty to hide"><input id="announcement" name="announcement" maxLength={200} defaultValue={s.announcement} /></Field></div>
+          <p className="sub">The announcement bar, photos, page words and the contact details shown on the site are on <a href="/admin/content">Site content</a>.</p></div>
         <button className="btn" type="submit">Save settings</button>
       </form>
     </>

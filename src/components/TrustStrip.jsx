@@ -1,13 +1,10 @@
+import { SITE } from '../data/site';
+
 /**
  * The store's promises, shown where the buying decision happens: under the home
- * hero and on every saree page. Same promises as the footer's Client Concierge.
+ * hero and on every saree page. The words are set on the Site content page; the icons stay in this order.
  */
-const PROMISES = [
-  ['silk', 'Silk Mark certified', 'Every silk checked for fabric, finish and zari'],
-  ['truck', 'Insured Pan-India delivery', 'Packed and insured to your door'],
-  ['return', '7-day boutique returns', 'Easy returns on unworn pieces'],
-  ['chat', 'Styled in Fort Kochi', 'Talk to our stylist on WhatsApp'],
-];
+const ICONS = ['silk', 'truck', 'return', 'chat'];
 
 function PromiseIcon({ name }) {
   const common = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.3, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
@@ -46,14 +43,14 @@ export function TrustStrip({ compact = false }) {
   return (
     <section className={`sd-promise full-bleed-edge${compact ? ' is-compact' : ''}`} aria-label="Our promises">
       <ul className="sd-promise-list">
-        {PROMISES.map(([icon, title, line]) => (
-          <li key={icon} className="sd-promise-item">
+        {SITE.promises.map(({ title, text: line }, i) => (
+          <li key={ICONS[i]} className="sd-promise-item">
             <span className="sd-promise-icon">
-              <PromiseIcon name={icon} />
+              <PromiseIcon name={ICONS[i]} />
             </span>
             <span className="sd-promise-text">
               <strong>{title}</strong>
-              {!compact && <span>{line}</span>}
+              {!compact && line && <span>{line}</span>}
             </span>
           </li>
         ))}

@@ -30,9 +30,17 @@ const config: NextConfig = {
   reactStrictMode: true,
   experimental: { serverActions: { bodySizeLimit: '6mb' } },
   serverExternalPackages: ['postgres', '@electric-sql/pglite'],
-  // The built storefront is copied into /public; its home page is index.html.
+  // The built storefront is copied into /public. Its home page and page addresses are served through
+  // /storefront-page, which adds the title, description, share image and content set on /admin/content.
   async rewrites() {
-    return { beforeFiles: [{ source: '/', destination: '/index.html' }], afterFiles: [], fallback: [] };
+    const pages = ['bridal', 'festive', 'celebrations', 'occasions', 'everyday', 'accessories', 'styling-room', 'returns', 'shipping', 'privacy', 'terms'];
+    return {
+      beforeFiles: [
+        { source: '/', destination: '/storefront-page/home' },
+        { source: `/:file(${pages.map((p) => `${p}\\.html`).join('|')})`, destination: '/storefront-page/:file' },
+      ],
+      afterFiles: [], fallback: [],
+    };
   },
   // The Ornaments page is now Accessories; keep old links, bookmarks and search results working.
   async redirects() {

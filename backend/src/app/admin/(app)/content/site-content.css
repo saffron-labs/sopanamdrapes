@@ -1,0 +1,46 @@
+/* Site content editor (/admin/content). Uses the admin's own tokens (--cb-*) so it follows the light/dark theme. */
+.lg .sc-bar{position:sticky;top:8px;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px 10px 18px;margin-bottom:16px;border-radius:18px;background:var(--cb-glass);box-shadow:inset 0 0 0 1px var(--cb-rim),var(--cb-shadow);backdrop-filter:blur(14px)}
+.lg .sc-bar form{display:contents}
+.lg .sc-status{font-weight:700;font-size:13.5px;display:inline-flex;align-items:center;gap:8px;background:none;color:var(--cb-text);padding:0}
+.lg .sc-status::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--cb-up)}
+.lg .sc-status.is-warn::before{background:var(--cb-warn)}
+.lg .sc-status.is-draft::before{background:var(--cb-primary)}
+.lg .sc-disabled{opacity:.45;cursor:not-allowed}
+.lg .btn:disabled{opacity:.45;cursor:not-allowed}
+.lg .sc-tabs,.lg .sc-sub{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.lg .sc-tabs button,.lg .sc-sub button{height:36px;padding:0 15px;border:0;border-radius:999px;background:var(--cb-glass-2);color:var(--cb-text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:inset 0 0 0 1px var(--cb-line-2)}
+.lg .sc-tabs button.on,.lg .sc-sub button.on{background:var(--cb-pill);color:var(--cb-on-pill);box-shadow:none}
+.lg .sc-sub button{height:32px;font-size:12.5px}
+.lg .sc-cardsub{margin:-4px 0 16px}
+.lg .sc-count{float:right;font-size:11.5px;font-weight:600;color:var(--cb-faint)}
+.lg .sc-count.near{color:var(--cb-warn)}
+.lg .sc-photo{padding:14px 0 18px;border-bottom:1px solid var(--cb-line);margin-bottom:16px}
+.lg .sc-photo-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.lg .sc-frames{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-top:10px}
+.lg .sc-frame{margin:0}
+.lg .sc-frame>div{position:relative;overflow:hidden;border-radius:12px;background:var(--cb-surface-2);box-shadow:inset 0 0 0 1px var(--cb-line-2);display:grid;place-items:center;color:var(--cb-faint)}
+.lg .sc-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lg .sc-frame figcaption{font-size:12px;color:var(--cb-muted);margin-top:5px;font-weight:600}
+.lg .sc-wide>div{width:320px}
+.lg .sc-banner>div{width:360px}
+.lg .sc-phone>div{width:112px}
+.lg .sc-square>div{width:240px}
+.lg .sc-share>div{width:300px}
+.lg .sc-source{position:relative;width:220px;cursor:crosshair;border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--cb-line-2)}
+.lg .sc-source img{display:block;width:100%;height:auto}
+.lg .sc-dot{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.45);pointer-events:none}
+.lg .sc-tip{position:absolute;left:6px;bottom:6px;padding:2px 8px;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font-size:11px}
+.lg .sc-err{color:var(--cb-down)}
+.lg .sc-menu td{vertical-align:middle}
+.lg .sc-menu .actions{flex-wrap:nowrap}
+.lg .sc-seo{padding:12px 0;border-bottom:1px solid var(--cb-line)}
+.lg .sc-seo>strong{display:block;margin-bottom:8px}
+.lg .sc-serp{display:flex;flex-direction:column;gap:2px;max-width:600px;padding:10px 14px;border-radius:12px;background:var(--cb-surface-2);font-family:Arial,sans-serif}
+.lg .sc-serp .t{color:#1a0dab;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg .sc-serp .d{color:var(--cb-muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lg .sc-fest-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.lg .sc-fest-head h2{margin:0;flex:1}
+.lg .sc-chip{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--cb-glass-2)}
+.lg .sc-chip.on{background:var(--cb-up-soft);color:var(--cb-up)}
+.lg .sc-chip.up{background:var(--cb-sky);color:#14202a}
+@media (max-width:640px){.lg .sc-wide>div,.lg .sc-banner>div,.lg .sc-share>div{width:min(320px,80vw)}.lg .sc-bar{top:0}}
