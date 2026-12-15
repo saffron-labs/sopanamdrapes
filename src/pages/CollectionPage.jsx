@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { COLOR_SWATCHES, FEATURED_ORDER, HOUSE_EDITS, SAREES, SLOTS, TONE_GROUP, WORLDS, saree } from '../data/catalog';
+import { COLOR_SWATCHES, FEATURED_ORDER, HOUSE_EDITS, SAREES, SLOTS, TONE_GROUP, WORLDS, saree, ornSrc } from '../data/catalog';
 import { EDIT_EXCLUDE } from '../data/pages';
 import { setPageContext } from '../context/shopperContext';
 import { inr } from '../lib/format';
@@ -50,7 +50,7 @@ function RoomInvite({ page }) {
           <SareeImg id={s.id} />
           <span className="ri-orn">
             {t.ids.slice(0, 4).map((id) => (
-              <img key={id} src={`img/orn/${id}-s.jpg`} alt="" loading="lazy" />
+              <img key={id} src={ornSrc(id)} alt="" loading="lazy" />
             ))}
             {n > 4 && <i>+{n - 4}</i>}
           </span>

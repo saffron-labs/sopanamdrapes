@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
-import { ORN, SAREES, saree } from '../../data/catalog';
+import { ORN, SAREES, saree, sareeSrc, ornSrc } from '../../data/catalog';
 import { inr } from '../../lib/format';
 import { lookTotals } from '../../lib/looks';
 import { SareeImg } from '../cards/SareeImg';
@@ -14,7 +14,7 @@ const FRAME =
 export function RoomTeaser() {
   const s = saree('SA00001');
   const t = lookTotals(s, s.combo);
-  const pieces = [[`img/${s.id}.jpg`, s.name, s.eff], ...t.ids.map((id) => [`img/orn/${id}-s.jpg`, ORN[id].name, ORN[id].eff])];
+  const pieces = [[sareeSrc(s.id), s.name, s.eff], ...t.ids.map((id) => [ornSrc(id), ORN[id].name, ORN[id].eff])];
   const starts = SAREES.filter((x) => x.id !== s.id).slice(0, 4);
 
   return (

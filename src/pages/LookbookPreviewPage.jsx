@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ORN, SLOT_LABEL, saree } from '../data/catalog';
+import { ORN, SLOT_LABEL, saree, ornSrc } from '../data/catalog';
 import { inr } from '../lib/format';
 import { RunwayLookbook } from '../components/lookbook/RunwayLookbook';
 import { Footer } from '../components/layout/Footer';
@@ -21,7 +21,7 @@ const LOOKS = ORDER.map((id) => {
     name: `${s.name} · ${s.tone}`,
     products: [
       { kind: 'Saree', name: s.name, price: inr(s.eff), src: `img/cut/${id}.webp`, crop: { top: 0.12, bottom: 0.72 } },
-      ...ornaments.map((o) => ({ kind: SLOT_LABEL[o.slot], name: o.name, price: inr(o.eff), src: `img/orn/${o.id}-s.jpg` })),
+      ...ornaments.map((o) => ({ kind: SLOT_LABEL[o.slot], name: o.name, price: inr(o.eff), src: ornSrc(o.id) })),
     ],
   };
 });
