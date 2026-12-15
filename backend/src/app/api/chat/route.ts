@@ -73,8 +73,37 @@ function aiTarget(oidcHeader?: string | null): AiTarget | null {
   return { provider: 'gateway', url: 'https://ai-gateway.vercel.sh/v1/chat/completions', token, model: SAKHI_MODEL };
 }
 
-export async function GET(): Promise<Response> {
-  return json({ ok: true, model: aiTarget()?.model ?? SAKHI_MODEL, provider: aiTarget()?.provider ?? 'none' }, 200, NO_STORE);
+type AiResult = { ok: true; text: string } | { ok: false; status: number; detail: string };
+
+/** One chat-completions call. Gemini's newer models think before answering and that thinking counts
+ *  against max_tokens, so Gemini gets a low reasoning effort and more room, or the answer comes back empty. */
+async function callAi(target: AiTarget, messages: ReturnType<typeof toGatewayMessages>): Promise<AiResult> {
+  const extra = target.provider === 'gemini' ? { max_tokens: 4096, reasoning_effort: 'low' } : { max_tokens: 900 };
+  const r = await fetch(target.url, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${target.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: target.model, messages, temperature: 0.6, ...extra }),
+  });
+  if (!r.ok) return { ok: false, status: r.status, detail: (await r.text()).slice(0, 400) };
+  const data = await r.json();
+  const content = data?.choices?.[0]?.message?.content;
+  const text = typeof content === 'string' ? content : content ? JSON.stringify(content) : '';
+  if (!text.trim()) return { ok: false, status: 200, detail: `empty answer (finish_reason ${data?.choices?.[0]?.finish_reason ?? 'unknown'})` };
+  return { ok: true, text };
+}
+
+export async function GET(req?: Request): Promise<Response> {
+  const target = aiTarget();
+  const info = { ok: true, model: target?.model ?? SAKHI_MODEL, provider: target?.provider ?? 'none' };
+  // /api/chat?check=1 sends one tiny test question, so a set-up problem shows without digging in logs.
+  if (!req || new URL(req.url).searchParams.get('check') !== '1' || !target) return json(info, 200, NO_STORE);
+  try {
+    await enforceRateLimit(db(), `api:chat-check:${clientIp(req.headers)}`, 5, 600);
+    const res = await callAi(target, [{ role: 'user', content: 'Reply with exactly this JSON: {"reply":"Sakhi is connected."}' }]);
+    return json({ ...info, check: res.ok ? { ok: true, answer: res.text.slice(0, 200) } : { ok: false, status: res.status, error: res.detail } }, 200, NO_STORE);
+  } catch (e) {
+    return errorResponse(e);
+  }
 }
 
 export async function POST(req: Request): Promise<Response> {
@@ -91,18 +120,12 @@ export async function POST(req: Request): Promise<Response> {
       return json({ error: 'bad-json' }, 400, NO_STORE);
     }
 
-    const r = await fetch(target.url, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${target.token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: target.model, messages: toGatewayMessages(body), max_tokens: 900, temperature: 0.6 }),
-    });
-    if (!r.ok) {
-      console.error(`[sakhi] ${target.provider}`, r.status, (await r.text()).slice(0, 400));
-      return json({ error: `gateway-${r.status}` }, 502, NO_STORE);
+    const res = await callAi(target, toGatewayMessages(body));
+    if (!res.ok) {
+      console.error(`[sakhi] ${target.provider}`, res.status, res.detail);
+      return json({ error: `${target.provider === 'gemini' ? 'gemini' : 'gateway'}-${res.status}` }, 502, NO_STORE);
     }
-    const data = await r.json();
-    const text = data?.choices?.[0]?.message?.content ?? '';
-    return json({ ...extractJson(typeof text === 'string' ? text : JSON.stringify(text)), source: 'ai' }, 200, NO_STORE);
+    return json({ ...extractJson(res.text), source: 'ai' }, 200, NO_STORE);
   } catch (e) {
     return errorResponse(e);
   }
