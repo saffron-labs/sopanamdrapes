@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
+import { loadLiveCatalogue } from './lib/liveCatalogue';
 import { ShopProvider } from './context/ShopContext';
 import './styles/home.css';
 import './styles/motion.css';
@@ -29,7 +30,8 @@ const base = document.createElement('base');
 base.href = `${location.origin}${basename}/`;
 document.head.prepend(base);
 
-createRoot(document.getElementById('root')).render(
+loadLiveCatalogue().then(() =>
+  createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter basename={basename}>
       <ShopProvider>
@@ -37,4 +39,5 @@ createRoot(document.getElementById('root')).render(
       </ShopProvider>
     </BrowserRouter>
   </StrictMode>
+  )
 );

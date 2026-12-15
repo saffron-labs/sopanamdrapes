@@ -91,7 +91,13 @@ export const SAREES = [
 ];
 
 /** @returns {Saree | undefined} */
-export const saree = (id) => SAREES.find((s) => s.id === id);
+export const saree = (id) => SAREES.find((s) => s.id === id) || RETIRED.find((s) => s.id === id);
+
+/**
+ * The built-in sarees, kept so a few pages that point at a fixed saree (the home teaser, the festive pages) and old
+ * carts or saved looks still resolve if the owner later hides one in the admin. They never appear in the listings.
+ */
+const RETIRED = [];
 
 export const WORLDS = [
   { key: 'bridal', name: 'The Bridal House', line: 'Muhurtham to reception. Kanjivaram and Banarasi silk with a full set of gold.' },
@@ -148,3 +154,83 @@ export const COLOR_SWATCHES = [
   ['ivory', 'Ivory & Gold', '#e8dfc7'],
   ['peach', 'Peach Blush', '#efb399'],
 ];
+
+// ───────────── Live catalogue (admin → storefront) ─────────────
+// The built-in lists above are the fallback. On the unified build (same origin as the API) main.jsx calls
+// applyLiveCatalogue() once, before the first render, and the exports are updated IN PLACE so every page that
+// imports them sees what the owner set in the admin. Any failure leaves the built-ins untouched.
+
+/** Photos the admin uploaded: { SA00012: { main, close, back, pallu, detail } }, and { OR00022: url }. */
+const livePhotos = {};
+const liveOrnPhotos = {};
+
+/** Photo URL of a saree: the admin upload if there is one, else the bundled img/<id>[-shot].jpg. */
+export const sareeSrc = (id, shot) => livePhotos[id]?.[shot || 'main'] || `img/${id}${shot ? `-${shot}` : ''}.jpg`;
+/** Small photo of an accessory. */
+export const ornSrc = (id) => liveOrnPhotos[id] || `img/orn/${id}-s.jpg`;
+
+const BLOUSE = { unstitched: 'Unstitched blouse piece', stitched: 'Stitched blouse', none: 'Saree only' };
+const TONE_RULES = [
+  [/maroon|wine|red|burgundy|crimson|magenta|pink/i, 'maroon'],
+  [/green|emerald|olive|teal/i, 'green'],
+  [/blue|navy|indigo/i, 'blue'],
+  [/ivory|white|cream|off.?white/i, 'ivory'],
+  [/peach|coral|blush/i, 'peach'],
+];
+const toneGroup = (colour) => TONE_RULES.find(([re]) => re.test(colour))?.[1] || 'gold';
+const rupees = (paise) => Math.round(paise) / 100;
+
+/** Replaces the contents of an array or object in place, keeping the same reference. */
+function replaceInPlace(target, next) {
+  if (Array.isArray(target)) target.splice(0, target.length, ...next);
+  else {
+    Object.keys(target).forEach((k) => delete target[k]);
+    Object.assign(target, next);
+  }
+}
+
+/** @param {any} api  the JSON from GET /api/v1/catalog */
+export function applyLiveCatalogue(api) {
+  if (!api || !Array.isArray(api.sarees) || !Array.isArray(api.ornaments) || !api.sarees.length) return false;
+  if (!RETIRED.length) RETIRED.push(...SAREES.map((s) => ({ ...s })));
+
+  const orns = api.ornaments.map((o) => ({ id: o.id, slot: o.slot, name: o.name, mrp: rupees(o.mrpPaise), eff: rupees(o.pricePaise) }));
+  const bySlot = Object.fromEntries(orns.map((o) => [o.id, o.slot]));
+  const known = new Set(SLOTS.map(([k]) => k));
+
+  const sarees = api.sarees.map((r) => {
+    const combo = {};
+    for (const oid of api.defaultLooks?.[r.id] || []) if (known.has(bySlot[oid])) combo[bySlot[oid]] = oid;
+    const eff = rupees(r.pricePaise);
+    return {
+      id: r.id, name: r.name, tone: r.colour || '', fabric: r.fabric || '', mrp: rupees(r.mrpPaise), eff,
+      disc: r.discountPercent || 0, blouse: BLOUSE[r.blouseType] || BLOUSE.unstitched,
+      // Exact stock is hidden by the API: show a count only when it is genuinely low.
+      stock: !r.inStock ? 0 : r.left ?? 99,
+      worlds: r.worlds || [], weave: r.specs?.weave || 'thin', combo,
+    };
+  });
+
+  // Photos: an admin photo wins; ids without one keep the bundled img/ files.
+  for (const k of Object.keys(livePhotos)) delete livePhotos[k];
+  for (const k of Object.keys(liveOrnPhotos)) delete liveOrnPhotos[k];
+  for (const r of api.sarees) {
+    const v = r.views || {};
+    livePhotos[r.id] = { main: v.model || r.images?.[0], close: v.close, back: v.back, pallu: v.pallu, detail: v.detail };
+  }
+  for (const o of api.ornaments) if (o.images?.[0]) liveOrnPhotos[o.id] = o.images[0];
+
+  replaceInPlace(SAREES, sarees);
+  replaceInPlace(ORN, Object.fromEntries(orns.map((o) => [o.id, o])));
+  replaceInPlace(OPTS, Object.fromEntries(SLOTS.map(([key]) => [key, orns.filter((o) => o.slot === key).map((o) => o.id)])));
+  replaceInPlace(HAS_DETAIL, sarees.filter((s) => livePhotos[s.id]?.detail || HAS_DETAIL_BUILTIN.includes(s.id)).map((s) => s.id));
+  replaceInPlace(TONE_GROUP, Object.fromEntries(sarees.map((s) => [s.id, TONE_GROUP_BUILTIN[s.id] || toneGroup(s.tone)])));
+  // Featured order: the built-in order for known sarees, then the admin's order for the rest.
+  const ids = sarees.map((s) => s.id);
+  replaceInPlace(FEATURED_ORDER, [...FEATURED_ORDER_BUILTIN.filter((id) => ids.includes(id)), ...ids.filter((id) => !FEATURED_ORDER_BUILTIN.includes(id))]);
+  return true;
+}
+
+const FEATURED_ORDER_BUILTIN = [...FEATURED_ORDER];
+const TONE_GROUP_BUILTIN = { ...TONE_GROUP };
+const HAS_DETAIL_BUILTIN = [...HAS_DETAIL];

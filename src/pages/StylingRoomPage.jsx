@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
-import { BRIDAL_FULL, OPTS, ORN, SAREES, SHOTS, SLOT_LABEL, saree } from '../data/catalog';
+import { BRIDAL_FULL, OPTS, ORN, SAREES, SHOTS, SLOT_LABEL, saree, sareeSrc, ornSrc } from '../data/catalog';
 import { setPageContext } from '../context/shopperContext';
 import { useShop } from '../context/ShopContext';
 import { inr } from '../lib/format';
@@ -242,7 +242,7 @@ export function StylingRoomPage() {
   useEffect(() => {
     shotKeys.forEach((k) => {
       const im = new Image();
-      im.src = `img/${cur}-${k}.jpg`;
+      im.src = sareeSrc(cur, k);
     });
   }, [cur]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -361,7 +361,7 @@ export function StylingRoomPage() {
   return (
     <main id="mainContent" className="room-page">
       <section id="builder" ref={builderRef} className={`studio${tab === 'sakhi' ? ' is-sakhi' : ''}`} aria-labelledby="roomTitle">
-        <div className="studio-amb" id="studioAmb" aria-hidden="true" style={{ backgroundImage: `url(img/${s.id}.jpg)` }}></div>
+        <div className="studio-amb" id="studioAmb" aria-hidden="true" style={{ backgroundImage: `url(${sareeSrc(s.id)})` }}></div>
         <div className="studio-in">
           <aside className="studio-side" aria-label="Build your look">
             <div className="studio-head">
@@ -433,7 +433,7 @@ export function StylingRoomPage() {
               <h2>3. Your look</h2>
               <ul className="studio-look" id="lookList">
                 <li>
-                  <img src={`img/${s.id}.jpg`} alt="" />
+                  <img src={sareeSrc(s.id)} alt="" />
                   <span>
                     <b>{s.name}</b>
                     {inr(s.eff)}
@@ -441,7 +441,7 @@ export function StylingRoomPage() {
                 </li>
                 {t.ids.map((id) => (
                   <li key={id} data-orn={id}>
-                    <img src={`img/orn/${id}-s.jpg`} alt="" />
+                    <img src={ornSrc(id)} alt="" />
                     <span>
                       <b>{ORN[id].name}</b>
                       {inr(ORN[id].eff)}
@@ -502,7 +502,7 @@ export function StylingRoomPage() {
                     <div className="sb-orns">
                       {t.ids.map((id, i) => (
                         <figure key={id} style={{ '--i': i + 1 }}>
-                          <img src={`img/orn/${id}-s.jpg`} alt="" />
+                          <img src={ornSrc(id)} alt="" />
                           <button type="button" aria-label={`Remove ${ORN[id].name}`} onClick={() => clearSlot(slotOf(id))}>
                             ×
                           </button>
@@ -605,7 +605,7 @@ export function StylingRoomPage() {
                           {photo ? <img src={photo} alt="" loading="lazy" /> : <SareeImg id={s.id} />}
                           <span className="lc-orn">
                             {x.ids.slice(0, 3).map((id) => (
-                              <img key={id} src={`img/orn/${id}-s.jpg`} alt="" loading="lazy" />
+                              <img key={id} src={ornSrc(id)} alt="" loading="lazy" />
                             ))}
                           </span>
                           {on && <Check />}
@@ -640,7 +640,7 @@ export function StylingRoomPage() {
                           onClick={(e) => toggleOrn(slot, id, e)}
                         >
                           <span className="so-img">
-                            <img src={`img/orn/${id}-s.jpg`} alt="" width="240" height="160" loading="lazy" />
+                            <img src={ornSrc(id)} alt="" width="240" height="160" loading="lazy" />
                             {on ? (
                               <Check />
                             ) : (

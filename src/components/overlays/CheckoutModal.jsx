@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ORN, saree } from '../../data/catalog';
+import { ORN, saree, sareeSrc, ornSrc } from '../../data/catalog';
 import { useShop } from '../../context/ShopContext';
 import { inr } from '../../lib/format';
 import { CloseIcon } from '../icons';
@@ -30,13 +30,13 @@ function Summary({ bag }) {
         {bag.map((b, i) =>
           b.kind === 'orn' ? (
             <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
-              <img src={`img/orn/${b.oid}-s.jpg`} alt="" style={{ ...thumb, width: 34, height: 24 }} />
+              <img src={ornSrc(b.oid)} alt="" style={{ ...thumb, width: 34, height: 24 }} />
               <span style={{ flex: 1 }}>{ORN[b.oid]?.name}</span>
               <b style={{ fontVariantNumeric: 'tabular-nums' }}>{inr(b.total)}</b>
             </div>
           ) : (
             <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
-              <img src={`img/${b.sid}.jpg`} alt="" style={{ ...thumb, width: 34, height: 42 }} />
+              <img src={sareeSrc(b.sid)} alt="" style={{ ...thumb, width: 34, height: 42 }} />
               <div style={{ flex: 1 }}>
                 <div style={{ fontWeight: 600 }}>{saree(b.sid)?.name}</div>
                 <small style={{ color: 'var(--muted)' }}>{b.names?.length ? b.names.join(' · ') : 'Saree only'}</small>

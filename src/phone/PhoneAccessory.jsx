@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ORN, SLOT_LABEL } from '../data/catalog';
+import { ORN, SLOT_LABEL, sareeSrc } from '../data/catalog';
 import { useShop } from '../context/ShopContext';
 import { setPageContext } from '../context/shopperContext';
 import { inr } from '../lib/format';
@@ -106,7 +106,7 @@ function Screen({ o, navigate, addOrnament, toast, slide, setSlide, more, setMor
         <div className="ph-pairs">
           {pairs.map(({ saree: s, to }) => (
             <Link key={s.id} to={to} className="ph-pair">
-              <img src={`img/${s.id}.jpg`} alt={`${s.name}, ${s.tone}`} loading="lazy" />
+              <img src={sareeSrc(s.id)} alt={`${s.name}, ${s.tone}`} loading="lazy" />
               <span>{s.name}</span>
             </Link>
           ))}

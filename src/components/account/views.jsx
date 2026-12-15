@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ORN, saree } from '../../data/catalog';
+import { ORN, saree, sareeSrc, ornSrc } from '../../data/catalog';
 import { useShop } from '../../context/ShopContext';
 import { inr } from '../../lib/format';
 import { readJson, writeJson } from '../../lib/storage';
@@ -73,7 +73,7 @@ export function OrderCard({ order, onClose, compact = false }) {
       <div className="acct-order-head">
         <div className="acct-order-thumbs" aria-hidden="true">
           {order.thumbs.length ? (
-            order.thumbs.slice(0, 3).map((sid, i) => <img key={sid + i} src={`img/${sid}.jpg`} alt="" loading="lazy" />)
+            order.thumbs.slice(0, 3).map((sid, i) => <img key={sid + i} src={sareeSrc(sid)} alt="" loading="lazy" />)
           ) : (
             <span className="acct-order-ph">
               <ParcelGlyph />
@@ -170,7 +170,7 @@ export function FavouritesView({ onClose }) {
       {list.map((s) => (
         <li key={s.id} className="acct-fav">
           <Link to={`/saree.html?id=${s.id}`} onClick={onClose} className="acct-fav-img">
-            <img src={`img/${s.id}.jpg`} alt={`${s.name}, ${s.tone}`} loading="lazy" />
+            <img src={sareeSrc(s.id)} alt={`${s.name}, ${s.tone}`} loading="lazy" />
           </Link>
           <button type="button" className="acct-fav-heart" aria-label={`Remove ${s.name} from favourites`} onClick={() => toggleWish(s.id)}>
             <HeartGlyph />
@@ -218,7 +218,7 @@ export function LooksView({ onClose }) {
         const ids = Object.values(l.sel || {}).filter((id) => ORN[id]);
         return (
           <article key={l.key} className="acct-look">
-            <img src={`img/${l.sid}.jpg`} alt="" loading="lazy" />
+            <img src={sareeSrc(l.sid)} alt="" loading="lazy" />
             <div className="acct-look-body">
               <h4>{l.title}</h4>
               <p>
@@ -226,7 +226,7 @@ export function LooksView({ onClose }) {
               </p>
               <div className="acct-look-orn" aria-label="Accessories in this look">
                 {ids.slice(0, 5).map((id) => (
-                  <img key={id} src={`img/orn/${id}-s.jpg`} alt={ORN[id].name} title={ORN[id].name} loading="lazy" />
+                  <img key={id} src={ornSrc(id)} alt={ORN[id].name} title={ORN[id].name} loading="lazy" />
                 ))}
               </div>
               <div className="acct-look-actions">
