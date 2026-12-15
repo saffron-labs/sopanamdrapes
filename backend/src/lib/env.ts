@@ -34,6 +34,8 @@ const schema = z.object({
   ADMIN_IP_ALLOWLIST: csv.default([]),
   /** Saffron Labs sign-ins that may record wallet recharges and set AI photo prices. Empty: store owners may. */
   WALLET_ADMIN_EMAILS: csv.default([]),
+  /** Shared secret the Saffron Labs console sends (Authorization: Bearer ...) to read the wallet and record recharges. Unset: the console API is off. */
+  WALLET_OPS_KEY: z.string().min(32, 'WALLET_OPS_KEY must be at least 32 characters').optional(),
 });
 
 export type Env = z.infer<typeof schema>;

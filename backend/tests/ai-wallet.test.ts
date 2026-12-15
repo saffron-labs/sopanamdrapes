@@ -14,6 +14,10 @@ import type { HfClient, HfStatus } from '@/services/higgsfield';
 import { quoteGeneration, refreshPending, setHfClient, startGeneration } from '@/services/view-generation';
 import { LOCAL_DIR } from '@/services/storage';
 import { freshDb } from './helpers';
+import { GET as opsGet } from '@/app/api/v1/ops/wallet/route';
+import { GET as opsEntriesGet } from '@/app/api/v1/ops/wallet/entries/route';
+import { POST as opsRechargePost } from '@/app/api/v1/ops/wallet/recharges/route';
+import { PUT as opsPricesPut } from '@/app/api/v1/ops/wallet/prices/route';
 
 const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1, 1]);
 const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 73, 72, 68, 82]);
@@ -191,5 +195,41 @@ describe('AI photo wallet', () => {
     // staff cannot see the wallet
     await expect(walletSummary(d, ctx('staff'))).rejects.toThrow();
     expect((await d.select().from(sarees)).length).toBe(1);
+  });
+
+  it('serves the Saffron Labs console only with the key, and never adds a payment twice', async () => {
+    const d = await freshDb(); setHfClient(fake().c);
+    const url = 'http://localhost:3000/api/v1/ops/wallet';
+    const KEY = 'k'.repeat(40);
+    const call = (path: string, init: RequestInit = {}, key = KEY) => new Request(url + path, { ...init, headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' } });
+    delete process.env.WALLET_OPS_KEY; resetEnvCache();
+    expect((await opsGet(call(''))).status).toBe(404);
+    process.env.WALLET_OPS_KEY = KEY; resetEnvCache();
+    expect((await opsGet(call('', {}, 'wrong-key'))).status).toBe(401);
+    expect((await opsGet(new Request(url))).status).toBe(401);
+
+    const add = () => opsRechargePost(call('/recharges', { method: 'POST', body: JSON.stringify({ amountRupees: 500, reference: 'UPI 9988', recordedBy: 'Bijo' }) }));
+    const first = await add();
+    expect(first.status).toBe(201);
+    expect(await first.json()).toMatchObject({ duplicate: false, amountPaise: 50_000, balancePaise: 50_000 });
+    const again = await add();
+    expect(again.status).toBe(200);
+    expect(await again.json()).toMatchObject({ duplicate: true, balancePaise: 50_000 });
+    expect((await opsRechargePost(call('/recharges', { method: 'POST', body: JSON.stringify({ amountRupees: 500 }) }))).status).toBe(400);
+
+    const id = await saree(d);
+    await startGeneration(d, ctx('manager'), [id], { only: ['close'] });
+    const sum = await (await opsGet(call(''))).json();
+    expect(sum).toMatchObject({ client: 'sopanam-drapes', balancePaise: 49_000, prices: { sareePhotoPaise: 1000 }, month: { photos: 1, spentPaise: 1000, rechargedPaise: 50_000 } });
+    expect(sum.month.higgsfieldCostUsd).toBeCloseTo(0.0126, 4);
+    const ent = await (await opsEntriesGet(call(`/entries?month=${sum.month.month}`))).json();
+    expect(ent.entries.map((e: { kind: string }) => e.kind)).toEqual(['recharge', 'charge']);
+    expect(ent.entries[0].createdBy).toBe('console:Bijo');
+    expect((await opsEntriesGet(call('/entries?month=13'))).status).toBe(400);
+
+    const pr = await opsPricesPut(call('/prices', { method: 'PUT', body: JSON.stringify({ sareePhotoRupees: 12.5, ornamentPhotoRupees: 8, lowBalanceRupees: 300 }) }));
+    expect(await pr.json()).toEqual({ sareePhotoPaise: 1250, ornamentPhotoPaise: 800 });
+    expect((await opsPricesPut(call('/prices', { method: 'PUT', body: JSON.stringify({ sareePhotoRupees: 0 }) }))).status).toBe(400);
+    delete process.env.WALLET_OPS_KEY; resetEnvCache();
   });
 });

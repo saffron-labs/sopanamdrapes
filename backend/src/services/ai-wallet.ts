@@ -85,6 +85,10 @@ const rupees = (v: number) => { if (!Number.isFinite(v)) throw badRequest('Enter
 
 export async function recordRecharge(db: Db, ctx: AdminCtx, amountRupees: number, note: string): Promise<number> {
   assertManager(ctx);
+  return addRecharge(db, ctx, amountRupees, note);
+}
+
+async function addRecharge(db: Db, ctx: AdminCtx, amountRupees: number, note: string): Promise<number> {
   const paise = rupees(amountRupees);
   if (paise < 100 || paise > 10_000_000) throw badRequest('A recharge is between ₹1 and ₹1,00,000');
   const ref = note.trim().slice(0, 200);
@@ -114,6 +118,10 @@ export async function recordAdjustment(db: Db, ctx: AdminCtx, amountRupees: numb
 
 export async function setWalletPrices(db: Db, ctx: AdminCtx, p: { sareeRupees: number; ornamentRupees: number; lowRupees: number }): Promise<void> {
   assertManager(ctx);
+  return savePrices(db, ctx, p);
+}
+
+async function savePrices(db: Db, ctx: AdminCtx, p: { sareeRupees: number; ornamentRupees: number; lowRupees: number }): Promise<void> {
   const patch = { aiSareePhotoPaise: rupees(p.sareeRupees), aiOrnamentPhotoPaise: rupees(p.ornamentRupees), aiLowBalancePaise: rupees(p.lowRupees) };
   let saved: Awaited<ReturnType<typeof saveSettings>>;
   try { saved = await saveSettings(db, patch, ctx.email); } catch { throw badRequest('A photo price is between ₹1 and ₹1,000, and the warning level at most ₹1,00,000'); }
@@ -138,9 +146,13 @@ export type WalletSummary = {
 
 export async function walletSummary(db: Db, ctx: AdminCtx): Promise<WalletSummary> {
   assertCan(ctx.role, 'catalog.write');
-  const manager = isWalletManager(ctx);
+  return summaryFor(db, isWalletManager(ctx), monthStartIST(), null);
+}
+
+/** Totals for [since, until) (until null = now). */
+async function summaryFor(db: Db, manager: boolean, since: Date, until: Date | null): Promise<WalletSummary> {
   const s = await getSettings(db, { fresh: true });
-  const since = monthStartIST();
+  const range = until ? and(gte(walletEntries.createdAt, since), lt(walletEntries.createdAt, until)) : gte(walletEntries.createdAt, since);
   const [m] = await db.select({
     photos: sql<string>`count(*) filter (where ${walletEntries.kind} = 'charge')`,
     refunds: sql<string>`count(*) filter (where ${walletEntries.kind} = 'refund')`,
@@ -148,7 +160,7 @@ export async function walletSummary(db: Db, ctx: AdminCtx): Promise<WalletSummar
     refunded: sql<string>`coalesce(sum(${walletEntries.amountPaise}) filter (where ${walletEntries.kind} = 'refund'), 0)`,
     recharged: sql<string>`coalesce(sum(${walletEntries.amountPaise}) filter (where ${walletEntries.kind} = 'recharge'), 0)`,
     cost: sql<string>`coalesce(sum(${walletEntries.costUsd}) filter (where ${walletEntries.kind} = 'charge' and ${walletEntries.generationId} not in (select r.generation_id from wallet_entries r where r.kind = 'refund' and r.generation_id is not null)), 0)`,
-  }).from(walletEntries).where(gte(walletEntries.createdAt, since));
+  }).from(walletEntries).where(range);
   const [pv] = await db.select({ n: sql<string>`count(*)` }).from(viewGenerations).where(inArray(viewGenerations.status, ['queued', 'in_progress']));
   const [po] = await db.select({ n: sql<string>`count(*)` }).from(ornamentGenerations).where(inArray(ornamentGenerations.status, ['queued', 'in_progress']));
   return {
@@ -191,11 +203,8 @@ export async function walletHistory(db: Db, ctx: AdminCtx, opts: { page?: number
 export async function walletCsv(db: Db, ctx: AdminCtx, month: string): Promise<string> {
   assertCan(ctx.role, 'catalog.write');
   const manager = isWalletManager(ctx);
-  const m = /^(\d{4})-(\d{2})$/.exec(month);
-  if (!m) throw badRequest('Month must look like 2026-12');
+  const { from, to } = monthRange(month);
   const IST = 5.5 * 3600_000;
-  const from = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1) - IST);
-  const to = new Date(Date.UTC(Number(m[1]), Number(m[2]), 1) - IST);
   const rows = await db.select().from(walletEntries).where(and(gte(walletEntries.createdAt, from), lt(walletEntries.createdAt, to))).orderBy(walletEntries.createdAt, walletEntries.id);
   // Text cells that start like a formula get a leading apostrophe so a spreadsheet shows them as text; numbers stay numbers.
   const q = (v: unknown) => {
@@ -221,4 +230,55 @@ type CostFields = { usdEach: number | null; usdTotal: number | null; inrTotal: n
 export function shopView<Q extends CostFields>(q: Q, ctx: Pick<AdminCtx, 'email' | 'role'>): Q & { showCost: boolean } {
   if (isWalletManager(ctx)) return { ...q, showCost: true };
   return { ...q, usdEach: null, usdTotal: null, inrTotal: null, spentTodayUsd: 0, capUsd: 0, model: '', showCost: false };
+}
+
+/** "2026-12" → the start and end of that month in India. */
+export function monthRange(month: string): { from: Date; to: Date } {
+  const m = /^(\d{4})-(\d{2})$/.exec(month);
+  if (!m || Number(m[2]) < 1 || Number(m[2]) > 12) throw badRequest('Month must look like 2026-12');
+  const IST = 5.5 * 3600_000;
+  return { from: new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1) - IST), to: new Date(Date.UTC(Number(m[1]), Number(m[2]), 1) - IST) };
+}
+
+// ───────── Saffron Labs console (server-to-server, see app/api/v1/ops/wallet) ─────────
+
+/** Who the console acts as, in the ledger and the audit log. */
+const opsCtx = (by: string): AdminCtx => ({ id: '00000000-0000-0000-0000-000000000000', email: `console:${by.trim().slice(0, 120) || 'saffron-labs'}`, role: 'owner', ip: 'console', ua: 'saffron-labs-console' });
+
+export async function opsSummary(db: Db, month?: string) {
+  const { from, to } = month ? monthRange(month) : { from: monthStartIST(), to: null };
+  const s = await summaryFor(db, true, from, to);
+  const IST = 5.5 * 3600_000;
+  const label = new Date(from.getTime() + IST).toISOString().slice(0, 7);
+  return {
+    client: 'sopanam-drapes', currency: 'INR', balancePaise: s.balancePaise, lowBalancePaise: s.lowPaise, low: s.balancePaise < s.lowPaise,
+    prices: { sareePhotoPaise: s.sareePhotoPaise, ornamentPhotoPaise: s.ornamentPhotoPaise },
+    month: { month: label, photos: s.month.photos, spentPaise: s.month.spentPaise, refundedPaise: s.month.refundedPaise, rechargedPaise: s.month.rechargedPaise, higgsfieldCostUsd: s.month.costUsd ?? 0 },
+    pendingPhotos: s.pending, generatedAt: new Date().toISOString(),
+  };
+}
+
+export async function opsEntries(db: Db, month: string) {
+  const { from, to } = monthRange(month);
+  const rows = await db.select().from(walletEntries).where(and(gte(walletEntries.createdAt, from), lt(walletEntries.createdAt, to))).orderBy(walletEntries.createdAt, walletEntries.id).limit(5000);
+  return rows.map((r) => ({
+    id: r.id, kind: r.kind, amountPaise: r.amountPaise, item: r.item, productId: r.productId, label: r.label, note: r.note,
+    higgsfieldCostUsd: r.costUsd == null ? null : Number(r.costUsd), createdBy: r.createdBy, createdAt: r.createdAt.toISOString(),
+  }));
+}
+
+/** Records a recharge from the console. A payment reference is used once: a repeat returns the first recharge. */
+export async function opsRecharge(db: Db, p: { amountRupees?: unknown; reference?: unknown; recordedBy?: unknown }) {
+  const reference = typeof p.reference === 'string' ? p.reference.trim() : '';
+  const [dup] = reference ? await db.select().from(walletEntries).where(and(sql`${walletEntries.kind} = 'recharge'`, sql`${walletEntries.note} = ${reference.slice(0, 200)}`)).limit(1) : [];
+  if (dup) return { duplicate: true, id: dup.id, amountPaise: dup.amountPaise, balancePaise: await walletBalance(db) };
+  const amount = typeof p.amountRupees === 'number' ? p.amountRupees : Number.NaN;
+  const paise = await addRecharge(db, opsCtx(typeof p.recordedBy === 'string' ? p.recordedBy : ''), amount, reference);
+  return { duplicate: false, amountPaise: paise, balancePaise: await walletBalance(db) };
+}
+
+export async function opsSetPrices(db: Db, p: { sareePhotoRupees?: unknown; ornamentPhotoRupees?: unknown; lowBalanceRupees?: unknown; recordedBy?: unknown }) {
+  const n = (v: unknown) => (typeof v === 'number' ? v : Number.NaN);
+  await savePrices(db, opsCtx(typeof p.recordedBy === 'string' ? p.recordedBy : ''), { sareeRupees: n(p.sareePhotoRupees), ornamentRupees: n(p.ornamentPhotoRupees), lowRupees: n(p.lowBalanceRupees) });
+  return (await opsSummary(db)).prices;
 }
