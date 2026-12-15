@@ -67,4 +67,22 @@ describe('Sakhi /api/chat', () => {
     expect(JSON.parse(String(init.body)).model).toBe('gemini-flash-latest');
     expect(await (await GET()).json()).toMatchObject({ provider: 'gemini' });
   });
+
+  it('gives Gemini room to think and reports an empty answer instead of passing it on', async () => {
+    process.env.GEMINI_API_KEY = 'gem-key';
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: null }, finish_reason: 'length' }] }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const r = await post({ messages: [{ role: 'user', content: 'hi' }] });
+    expect(r.status).toBe(502);
+    expect(await r.json()).toEqual({ error: 'gemini-200' });
+    const sent = JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(sent).toMatchObject({ max_tokens: 4096, reasoning_effort: 'low' });
+  });
+
+  it('runs a set-up check on /api/chat?check=1', async () => {
+    process.env.GEMINI_API_KEY = 'gem-key';
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":{"message":"API key not valid"}}', { status: 400 })));
+    const r = await GET(new Request(`${ORIGIN}/api/chat?check=1`, { headers: { 'x-real-ip': '5.5.5.5' } }));
+    expect(await r.json()).toMatchObject({ provider: 'gemini', check: { ok: false, status: 400 } });
+  });
 });
