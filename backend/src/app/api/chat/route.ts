@@ -51,8 +51,30 @@ function toGatewayMessages(body: ChatBody) {
   return messages;
 }
 
+type AiTarget = { provider: 'gemini' | 'gateway'; url: string; token: string; model: string };
+
+/**
+ * Where Sakhi's questions go. A GEMINI_API_KEY (Google AI Studio) wins, for testing on Gemini's free tier;
+ * otherwise Vercel AI Gateway, signed in with AI_GATEWAY_API_KEY or the deployment's own Vercel token.
+ * Both speak the OpenAI chat-completions format, so the request is the same.
+ */
+function aiTarget(oidcHeader?: string | null): AiTarget | null {
+  const gemini = process.env.GEMINI_API_KEY?.trim();
+  if (gemini) {
+    return {
+      provider: 'gemini',
+      url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+      token: gemini,
+      model: process.env.GEMINI_MODEL?.trim() || 'gemini-flash-latest',
+    };
+  }
+  const token = process.env.AI_GATEWAY_API_KEY || oidcHeader || process.env.VERCEL_OIDC_TOKEN;
+  if (!token) return null;
+  return { provider: 'gateway', url: 'https://ai-gateway.vercel.sh/v1/chat/completions', token, model: SAKHI_MODEL };
+}
+
 export async function GET(): Promise<Response> {
-  return json({ ok: true, model: SAKHI_MODEL }, 200, NO_STORE);
+  return json({ ok: true, model: aiTarget()?.model ?? SAKHI_MODEL, provider: aiTarget()?.provider ?? 'none' }, 200, NO_STORE);
 }
 
 export async function POST(req: Request): Promise<Response> {
@@ -60,8 +82,8 @@ export async function POST(req: Request): Promise<Response> {
     if (!isTrustedOrigin(req.headers)) throw new ApiError('forbidden', 'Request blocked');
     await enforceRateLimit(db(), `api:chat:${clientIp(req.headers)}`, 40, 600);
 
-    const token = process.env.AI_GATEWAY_API_KEY || req.headers.get('x-vercel-oidc-token') || process.env.VERCEL_OIDC_TOKEN;
-    if (!token) return json({ error: 'no-ai-credentials' }, 503, NO_STORE);
+    const target = aiTarget(req.headers.get('x-vercel-oidc-token'));
+    if (!target) return json({ error: 'no-ai-credentials' }, 503, NO_STORE);
 
     let body: ChatBody;
     try { body = JSON.parse((await readTextCapped(req, MAX_BODY_BYTES)) || '{}'); } catch (e) {
@@ -69,13 +91,13 @@ export async function POST(req: Request): Promise<Response> {
       return json({ error: 'bad-json' }, 400, NO_STORE);
     }
 
-    const r = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
+    const r = await fetch(target.url, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: SAKHI_MODEL, messages: toGatewayMessages(body), max_tokens: 900, temperature: 0.6 }),
+      headers: { Authorization: `Bearer ${target.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: target.model, messages: toGatewayMessages(body), max_tokens: 900, temperature: 0.6 }),
     });
     if (!r.ok) {
-      console.error('[sakhi] gateway', r.status, (await r.text()).slice(0, 400));
+      console.error(`[sakhi] ${target.provider}`, r.status, (await r.text()).slice(0, 400));
       return json({ error: `gateway-${r.status}` }, 502, NO_STORE);
     }
     const data = await r.json();
