@@ -5,6 +5,7 @@ import { inr } from '../../lib/format';
 import { CloseIcon } from '../icons';
 import { DepotOrderButton } from './DepotOrderButton';
 import { Journey } from './Journey';
+import { waLink } from '../../data/site';
 
 const newOrderId = () => 'SD-2026-' + Math.floor(1000 + Math.random() * 9000);
 
@@ -105,7 +106,7 @@ function Confirmation({ order, onViewOrders }) {
         <b>{inr(total)}</b>
       </div>
       <div className="confirm-actions">
-        <a className="btn co-wa" href={`https://wa.me/919847012345?text=${encodeURIComponent(waText)}`} target="_blank" rel="noopener noreferrer">
+        <a className="btn co-wa" href={waLink(waText) || undefined} target="_blank" rel="noopener noreferrer">
           Get updates on WhatsApp
         </a>
         <button className="btn ghost" type="button" onClick={onViewOrders}>

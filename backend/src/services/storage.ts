@@ -21,12 +21,22 @@ export function sniffImage(b: Uint8Array): Sniffed | null {
 
 /** Stores one product image and returns the URL to save on the product. */
 export async function storeProductImage(kind: 'saree' | 'ornament', productId: string, bytes: Uint8Array, maxBytes = MAX_IMAGE_BYTES): Promise<string> {
+  if (!/^[A-Z]{2}\d{5}$/.test(productId)) throw new ApiError('bad_request', 'Invalid product');
+  return storeImage(kind, productId, bytes, maxBytes);
+}
+
+/** Stores a storefront photo (hero, banner, share image) from the Site content page. `slot` is a short upper-case tag like HOME. */
+export async function storeSiteImage(slot: string, bytes: Uint8Array): Promise<string> {
+  if (!/^[A-Z0-9]{2,20}$/.test(slot)) throw new ApiError('bad_request', 'Invalid photo slot');
+  return storeImage('site', slot, bytes, MAX_IMAGE_BYTES);
+}
+
+async function storeImage(kind: string, tag: string, bytes: Uint8Array, maxBytes: number): Promise<string> {
   if (bytes.length === 0) throw new ApiError('bad_request', 'Choose a photo to upload');
   if (bytes.length > maxBytes) throw new ApiError('bad_request', 'That photo is over 5 MB. Please use a smaller one');
   const type = sniffImage(bytes);
   if (!type) throw new ApiError('bad_request', 'Please upload a JPG, PNG or WebP photo');
-  if (!/^[A-Z]{2}\d{5}$/.test(productId)) throw new ApiError('bad_request', 'Invalid product');
-  const name = `${kind}-${productId}-${randomToken(12)}.${type.ext}`;
+  const name = `${kind}-${tag}-${randomToken(12)}.${type.ext}`;
   const e = env();
 
   if (e.STORAGE_DRIVER === 'supabase') {

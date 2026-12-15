@@ -13,6 +13,8 @@ import { Footer } from '../components/layout/Footer';
 import { HouseEditCard } from '../components/collection/HouseEditCard';
 import { RoomTeaser } from '../components/room/RoomTeaser';
 import { TrustStrip } from '../components/TrustStrip';
+import { SITE, builtInSrcSet, homeHero } from '../data/site';
+import { Headline } from '../lib/richText';
 
 const CHIPS = [{ key: 'all', name: 'All Drapes' }, ...WORLDS];
 
@@ -100,9 +102,9 @@ function Collection() {
         <div className="collection-header">
           <div className="collection-header-spacer" aria-hidden="true"></div>
           <div className="collection-header-center">
-            <p className="eyebrow">Our Collection</p>
-            <RevealHeading>The Saree Collection</RevealHeading>
-            <p className="collection-sub">A curated selection of timeless classics and contemporary drapes.</p>
+            <p className="eyebrow">{SITE.home.collection.eyebrow}</p>
+            <RevealHeading>{SITE.home.collection.title}</RevealHeading>
+            <p className="collection-sub">{SITE.home.collection.sub}</p>
           </div>
           <div className="collection-header-right">
             <button className="editorial-link" type="button" onClick={toggleAll}>
@@ -169,50 +171,34 @@ function Collection() {
 
 function Heritage() {
   const [open, setOpen] = useState(false);
+  const h = SITE.home.heritage;
   return (
     <section id="heritage" className="heritage-band full-bleed-edge">
       <div className="heritage-split">
         <div className="heritage-photo-col">
-          <img src="img/heritage-nalukettu.jpg" alt="Traditional Kerala Nalukettu heritage mansion glowing at twilight amidst coconut palms" width="1408" height="1056" loading="lazy" />
+          <img src={h.image} alt={h.alt} width="1408" height="1056" loading="lazy" />
         </div>
         <div className="heritage-editorial-col">
           <div className="heritage-editorial-inner">
-            <p className="eyebrow">Our Heritage</p>
+            <p className="eyebrow">{h.eyebrow}</p>
             <h2>
-              Rooted in tradition,
-              <br />
-              ready to wear.
+              <Headline text={h.title} />
             </h2>
-            <p className="heritage-prose">
-              At Sopanam Drapes, we bring together sarees that carry grace and tradition, chosen in Fort Kochi and matched with accessories so every look arrives
-              ready to wear.
-            </p>
+            <p className="heritage-prose">{h.text}</p>
             <button className="editorial-link" type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
               {open ? 'Show less ' : 'Know more '}
               <span aria-hidden="true">{open ? '↑' : '→'}</span>
             </button>
             <div className="heritage-pillars heritage-drawer" id="heritageDetails" hidden={!open}>
-              <div className="pillar-row">
-                <span className="pillar-num">01</span>
-                <div>
-                  <strong>Silk Mark &amp; Loom Provenance</strong>
-                  <p>Every piece is checked for fabric quality, finish and zari before it ships.</p>
+              {h.pillars.map((p, i) => (
+                <div className="pillar-row" key={i}>
+                  <span className="pillar-num">{String(i + 1).padStart(2, '0')}</span>
+                  <div>
+                    <strong>{p.title}</strong>
+                    <p>{p.text}</p>
+                  </div>
                 </div>
-              </div>
-              <div className="pillar-row">
-                <span className="pillar-num">02</span>
-                <div>
-                  <strong>Harmonised Styling</strong>
-                  <p>Accessories chosen to echo the exact border geometry and undertone of every saree.</p>
-                </div>
-              </div>
-              <div className="pillar-row">
-                <span className="pillar-num">03</span>
-                <div>
-                  <strong>White-Glove Assurance</strong>
-                  <p>Insured Pan-India delivery, personal styling from our Kochi store, and 7-day boutique returns.</p>
-                </div>
-              </div>
+              ))}
             </div>
           </div>
           <img className="heritage-etching" src="img/bg-heritage-temple.png" alt="" aria-hidden="true" width="1264" height="848" loading="lazy" />
@@ -247,6 +233,8 @@ function useHeroReady() {
 
 export function HomePage() {
   const [heroImg, heroReady] = useHeroReady();
+  const hero = homeHero();
+  const acc = SITE.home.accessories;
   const [stairsRef, stairsIn] = useInView();
   return (
     <>
@@ -254,16 +242,17 @@ export function HomePage() {
         <div className="slides" id="slides">
           <article className="slide on-dark left is-active">
             <picture>
-              <source media="(max-width:860px)" srcSet="img/hero-window-phone.jpg" />
+              <source media="(max-width:860px)" srcSet={hero.imagePhone || hero.image} />
               <img
                 ref={heroImg}
-                src="img/hero-window-2048.jpg"
-                srcSet="img/hero-window-1280.jpg 1440w, img/hero-window-2048.jpg 2048w"
+                src={hero.image}
+                srcSet={builtInSrcSet(hero.image)}
                 sizes="100vw"
                 width="2048"
                 height="1152"
                 fetchPriority="high"
-                alt="A woman in a plum silk saree with a gold zari border looks out of a tall window in a sage-green drawing room"
+                style={hero.focus !== '50% 50%' ? { objectPosition: hero.focus } : undefined}
+                alt={hero.alt}
               />
             </picture>
             {/* Seven pleats rise like temple steps to reveal the photo (motion.css). */}
@@ -273,15 +262,19 @@ export function HomePage() {
               ))}
             </div>
             <div className="banner-copy">
-              <p className="eyebrow">Sopanam Drapes</p>
-              <h1 className="hl">Drape your dream.</h1>
+              {hero.eyebrow && <p className="eyebrow">{hero.eyebrow}</p>}
+              <h1 className="hl">
+                <Headline text={hero.headline} />
+              </h1>
               <div className="cta">
-                <Link className="btn" to="/styling-room.html">
-                  Build a look
+                <Link className="btn" to={hero.link}>
+                  {hero.button}
                 </Link>
-                <button className="btn ghost" type="button" onClick={() => scrollToId('worlds')}>
-                  Explore by occasion
-                </button>
+                {hero.button2 && (
+                  <button className="btn ghost" type="button" onClick={() => scrollToId('worlds')}>
+                    {hero.button2}
+                  </button>
+                )}
               </div>
             </div>
           </article>
@@ -309,13 +302,13 @@ export function HomePage() {
 
         <section id="ornaments" className="ornaments-banner full-bleed-edge">
           <div className="ornaments-media" aria-hidden="true">
-            <img src="img/ornaments-banner.jpg" alt="" width="1408" height="768" loading="lazy" />
+            <img src={acc.image} alt="" width="1408" height="768" loading="lazy" />
           </div>
           <div className="wrap ornaments-banner-inner">
             <div className="ornaments-copy">
-              <p className="eyebrow">Timeless Elegance</p>
-              <h2>Accessories</h2>
-              <p className="ornaments-sub">Complete your look with jewellery matched to your saree.</p>
+              <p className="eyebrow">{acc.eyebrow}</p>
+              <h2>{acc.title}</h2>
+              <p className="ornaments-sub">{acc.sub}</p>
               <Link className="editorial-link" to="/accessories.html">
                 Explore collection <span aria-hidden="true">→</span>
               </Link>

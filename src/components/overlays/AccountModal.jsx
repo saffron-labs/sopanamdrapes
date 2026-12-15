@@ -7,6 +7,7 @@ import { CloseIcon } from '../icons';
 import { SignInCard } from '../account/SignInCard';
 import { mergeOrders, PROFILE_KEY, profileProgress } from '../account/accountData';
 import { AddressesView, FavouritesView, LooksView, OrderCard, OrdersView, StyleProfileView, readSavedLooks } from '../account/views';
+import { waLink } from '../../data/site';
 import {
   BackGlyph,
   ChevronDownGlyph,
@@ -291,7 +292,7 @@ export function AccountModal() {
             </button>
 
             <div className="acct-foot">
-              <a href="https://wa.me/919847012345" target="_blank" rel="noopener noreferrer" className="acct-foot-link">
+              <a href={waLink() || undefined} target="_blank" rel="noopener noreferrer" className="acct-foot-link">
                 <WhatsAppGlyph /> Help on WhatsApp
               </a>
               {account && (

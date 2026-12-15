@@ -16,6 +16,7 @@ const EXTRAS: { id: string; label: string; href: string; perm: Permission }[] = 
   { id: 'whatsapp', label: 'WhatsApp messages', href: '/admin/whatsapp', perm: 'settings.write' },
   { id: 'team', label: 'Team', href: '/admin/team', perm: 'orders.read' },
   { id: 'audit', label: 'Activity log', href: '/admin/audit', perm: 'audit.read' },
+  { id: 'content', label: 'Site content', href: '/admin/content', perm: 'content.write' },
   { id: 'store', label: 'Store settings', href: '/admin/settings', perm: 'settings.write' },
 ];
 

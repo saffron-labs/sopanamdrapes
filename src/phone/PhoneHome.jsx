@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { FEATURED_ORDER, saree } from '../data/catalog';
 import { LogoLockup } from '../components/brand/Logo';
 import { NAV } from '../data/pages';
+import { phoneHero } from '../data/site';
+import { Headline } from '../lib/richText';
 import { PhoneFooter, BagButton, Ic, PhoneCard, SearchRow, usePhoneScreen } from './parts';
 
 const OCCASIONS = [
@@ -17,6 +19,7 @@ const OCCASIONS = [
 export function PhoneHome() {
   usePhoneScreen();
   const [menu, setMenu] = useState(false);
+  const ph = phoneHero();
   const trending = FEATURED_ORDER.map(saree).filter(Boolean).slice(0, 6);
 
   return (
@@ -61,20 +64,18 @@ export function PhoneHome() {
         <Link to="/accessories.html">Accessories</Link>
       </div>
 
-      <section className="ph-hero" aria-label="Wedding season edit">
+      <section className="ph-hero" aria-label={ph.headline.replace(/\n/g, ' ')}>
         <div className="ph-hero-t">
-          <em>New in</em>
+          {ph.tag && <em>{ph.tag}</em>}
           <h1>
-            Wedding
-            <br />
-            Season Edit
+            <Headline text={ph.headline.replace(/\*/g, '')} />
           </h1>
-          <p>Silks woven to be remembered.</p>
-          <Link className="ph-cta" to="/bridal.html">
-            Shop now →
+          {ph.text && <p>{ph.text}</p>}
+          <Link className="ph-cta" to={ph.link}>
+            {ph.button}
           </Link>
         </div>
-        <img src="img/hero-bride-phone.jpg" alt="" />
+        <img src={ph.image} alt="" />
       </section>
 
       <div className="ph-sec">

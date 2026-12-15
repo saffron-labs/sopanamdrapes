@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { loadLiveCatalogue } from './lib/liveCatalogue';
+import { loadLiveSite } from './lib/liveSite';
+import { applySite } from './data/site';
 import { ShopProvider } from './context/ShopContext';
 import './styles/home.css';
 import './styles/motion.css';
@@ -14,6 +16,7 @@ import './styles/phone-screens.css';
 import './styles/phone-account.css';
 import './styles/brand.css';
 import './styles/card-a.css';
+import './styles/site-content.css';
 
 /**
  * Where the site lives: '/sopanamdrapes' on GitHub Pages, '' on Vercel or locally.
@@ -30,7 +33,11 @@ const base = document.createElement('base');
 base.href = `${location.origin}${basename}/`;
 document.head.prepend(base);
 
-loadLiveCatalogue().then(() =>
+// Catalogue first (the site content can name a lead saree from it), then the owner's site content.
+// A problem here must never stop the page from drawing: the built-in copy stays.
+Promise.all([loadLiveCatalogue(), loadLiveSite()]).then(([, site]) => {
+  if (site) applySite(site);
+}).catch((e) => console.error('[site content]', e)).then(() =>
   createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter basename={basename}>

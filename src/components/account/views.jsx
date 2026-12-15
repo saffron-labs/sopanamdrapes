@@ -22,6 +22,7 @@ import {
   stepIndex,
 } from './accountData';
 import { CheckGlyph, HeartGlyph, LooksGlyph, ParcelGlyph, PinGlyph, PleatMark, TruckGlyph } from './glyphs';
+import { waLink } from '../../data/site';
 
 /* ---------- shared ---------- */
 
@@ -119,7 +120,7 @@ export function OrderCard({ order, onClose, compact = false }) {
             </button>
             <a
               className="acct-link"
-              href={`https://wa.me/919847012345?text=${encodeURIComponent(`Hello Sopanam Drapes, I have a question about my order #${order.ref}`)}`}
+              href={waLink(`Hello Sopanam Drapes, I have a question about my order #${order.ref}`) || undefined}
               target="_blank"
               rel="noopener noreferrer"
             >

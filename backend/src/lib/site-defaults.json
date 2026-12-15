@@ -1,0 +1,177 @@
+{
+  "announcement": "",
+  "home": {
+    "hero": {
+      "image": "img/hero-window-2048.jpg",
+      "imagePhone": "img/hero-window-phone.jpg",
+      "focus": "50% 50%",
+      "alt": "A woman in a plum silk saree with a gold zari border looks out of a tall window in a sage-green drawing room",
+      "eyebrow": "Sopanam Drapes",
+      "headline": "Drape your dream.",
+      "button": "Build a look",
+      "button2": "Explore by occasion"
+    },
+    "phoneHero": {
+      "image": "img/hero-bride-phone.jpg",
+      "tag": "New in",
+      "headline": "Wedding\nSeason Edit",
+      "text": "Silks woven to be remembered.",
+      "button": "Shop now →",
+      "link": "/bridal.html"
+    },
+    "collection": {
+      "eyebrow": "Our Collection",
+      "title": "The Saree Collection",
+      "sub": "A curated selection of timeless classics and contemporary drapes."
+    },
+    "accessories": {
+      "image": "img/ornaments-banner.jpg",
+      "eyebrow": "Timeless Elegance",
+      "title": "Accessories",
+      "sub": "Complete your look with jewellery matched to your saree."
+    },
+    "heritage": {
+      "image": "img/heritage-nalukettu.jpg",
+      "alt": "Traditional Kerala Nalukettu heritage mansion glowing at twilight amidst coconut palms",
+      "eyebrow": "Our Heritage",
+      "title": "Rooted in tradition,\nready to wear.",
+      "text": "At Sopanam Drapes, we bring together sarees that carry grace and tradition, chosen in Fort Kochi and matched with accessories so every look arrives ready to wear.",
+      "pillars": [
+        { "title": "Silk Mark & Loom Provenance", "text": "Every piece is checked for fabric quality, finish and zari before it ships." },
+        { "title": "Harmonised Styling", "text": "Accessories chosen to echo the exact border geometry and undertone of every saree." },
+        { "title": "White-Glove Assurance", "text": "Insured Pan-India delivery, personal styling from our Kochi store, and 7-day boutique returns." }
+      ]
+    }
+  },
+  "collections": {
+    "bridal": {
+      "image": "img/hero-bride-2048.jpg",
+      "imagePhone": "img/hero-bride-phone.jpg",
+      "focus": "50% 50%",
+      "alt": "A bride in a red and gold silk saree with a jasmine and rose garland and gold temple jewellery looks down with a soft smile",
+      "eyebrow": "The bridal house",
+      "headline": "Silk she will be *remembered in.*",
+      "lead": "Kanjivaram and Banarasi sarees with a full set of gold, from necklace to waistband.",
+      "title": "The Bridal House",
+      "sub": "Muhurtham to reception. Heavy Kanjivaram and Banarasi silks, curated with pure temple gold.",
+      "leadSaree": "SA00002"
+    },
+    "festive": {
+      "image": "img/hero-pink-2048.jpg",
+      "imagePhone": "img/hero-pink-phone.jpg",
+      "focus": "50% 50%",
+      "alt": "Festive Kerala Silk Sarees",
+      "eyebrow": "FESTIVE COLLECTION",
+      "headline": "Celebrate Traditions.\nin Timeless Elegance.",
+      "lead": "Grace for every festival, woven in silk.",
+      "title": "All Sarees",
+      "sub": "A curated collection of our finest festive sarees, ready to ship.",
+      "leadSaree": "SA00007"
+    },
+    "celebrations": {
+      "image": "img/hero-blue-2048.jpg",
+      "imagePhone": "img/hero-blue-phone.jpg",
+      "focus": "50% 50%",
+      "alt": "Curated celebrations sarees and jewellery",
+      "eyebrow": "CELEBRATIONS",
+      "headline": "Celebrate traditions.\nIn timeless elegance.",
+      "lead": "A curated collection for life's most cherished moments.",
+      "title": "All Sarees",
+      "sub": "A curated collection of our finest festive sarees, ready to ship.",
+      "leadSaree": "SA00006"
+    },
+    "parties": {
+      "image": "img/hero-plate-2048.jpg",
+      "imagePhone": "img/hero-plate-phone.jpg",
+      "focus": "50% 32%",
+      "alt": "The Saree Collection · Timeless drapes, endless elegance",
+      "eyebrow": "THE SAREE COLLECTION",
+      "headline": "Timeless drapes.\nEndless elegance.",
+      "lead": "",
+      "title": "All Sarees",
+      "sub": "A curated collection of our finest festive sarees, ready to ship.",
+      "leadSaree": "SA00001"
+    },
+    "everyday": {
+      "image": "img/hero-mint-2048.jpg",
+      "imagePhone": "img/hero-mint-phone.jpg",
+      "focus": "50% 50%",
+      "alt": "A woman in a mint green soft silk saree with a slim gold border holds a cup in a bright airy room with a vase of orange flowers",
+      "eyebrow": "Everyday and office",
+      "headline": "Silk light enough for *every day.*",
+      "lead": "Cotton and easy silk sarees for long working days.",
+      "title": "Everyday & Office",
+      "sub": "Breathable cotton and tussar silk for effortless poise from morning to evening.",
+      "leadSaree": "SA00005"
+    },
+    "ornaments": {
+      "image": "img/hero-orn-2048.jpg",
+      "imagePhone": "img/hero-orn-phone.jpg",
+      "focus": "50% 50%",
+      "alt": "A smiling bride in a red and gold silk saree with a jasmine garland and layered gold jewellery holds a plate of sweets",
+      "eyebrow": "Jewellery, matched",
+      "headline": "Every detail, *already chosen.*",
+      "lead": "Necklaces, bangles, earrings, rings, anklets, bracelets and waistbands. Buy a piece, or build a full set with your saree.",
+      "title": "Fine Accessories",
+      "sub": "",
+      "leadSaree": ""
+    }
+  },
+  "menu": [
+    { "key": "bridal", "label": "Bridal", "hidden": false },
+    { "key": "festive", "label": "Festive", "hidden": false },
+    { "key": "celebrations", "label": "Celebrations", "hidden": false },
+    { "key": "parties", "label": "Occasions", "hidden": false },
+    { "key": "everyday", "label": "Everyday", "hidden": false },
+    { "key": "ornaments", "label": "Accessories", "hidden": false },
+    { "key": "styling", "label": "Styling Room", "hidden": false }
+  ],
+  "contact": {
+    "whatsapp": "919847012345",
+    "phone": "+91 98470 12345",
+    "email": "care@sopanamdrapes.com",
+    "address": "Fort Kochi Store · Kerala 682001",
+    "hours": "Mon – Sat · 10:00 AM – 7:00 PM IST",
+    "instagram": "",
+    "facebook": "",
+    "youtube": ""
+  },
+  "promises": [
+    { "title": "Silk Mark certified", "text": "Every silk checked for fabric, finish and zari" },
+    { "title": "Insured Pan-India delivery", "text": "Packed and insured to your door" },
+    { "title": "7-day boutique returns", "text": "Easy returns on unworn pieces" },
+    { "title": "Styled in Fort Kochi", "text": "Talk to our stylist on WhatsApp" }
+  ],
+  "policies": {
+    "returns": {
+      "title": "Returns & Refunds",
+      "body": "We want you to love every piece. If something is not right, you can return it within 7 days of delivery.\n\n## What can be returned\n- Sarees and accessories that are unworn, unwashed and unaltered, with all tags and the original packing.\n- Blouses that have been stitched to your measurements, and pieces bought on final sale, cannot be returned.\n\n## How to return\n1. Message us on WhatsApp or email us with your order number within 7 days of delivery.\n2. We will arrange a pickup, or share the address to send it to.\n3. Once the piece reaches us and passes a quality check, we start your refund.\n\n## Refunds\nRefunds go back to the original payment method within 5 to 7 working days of the quality check. Cash on Delivery orders are refunded by bank transfer. Shipping and COD fees are not refunded."
+    },
+    "shipping": {
+      "title": "Shipping",
+      "body": "We ship across India with insured, trackable delivery.\n\n## Dispatch\nOrders are packed at our Fort Kochi store and dispatched within 2 working days.\n\n## Delivery time\n- Kerala: 2 to 4 working days\n- Rest of India: 4 to 8 working days\n\n## Tracking\nWe send your tracking link on WhatsApp and email as soon as the order ships.\n\n## Cash on Delivery\nCOD is available on eligible orders. The limit and any fee are shown at checkout.\n\n## Damaged parcels\nIf a parcel arrives open or damaged, please take a photo and message us within 48 hours of delivery."
+    },
+    "privacy": {
+      "title": "Privacy Policy",
+      "body": "Sopanam Drapes Private Limited respects your privacy. This policy explains what we collect and why.\n\n## What we collect\n- Your name, phone number, email and delivery address when you sign in or place an order.\n- Your orders, saved looks and favourites.\n- Basic usage data (pages visited, device type) to improve the site.\n\n## How we use it\n- To deliver your orders and send order updates on WhatsApp, SMS or email.\n- To answer your questions and give styling help.\n- We never sell your personal data.\n\n## Payments\nPayments are processed by Razorpay. We do not see or store your card or UPI details.\n\n## Your choices\nYou can ask us to see, correct or delete your data at any time by emailing us.\n\n## Contact\nFor any privacy question, write to us at the email address shown below."
+    },
+    "terms": {
+      "title": "Terms & Conditions",
+      "body": "By using this website and placing an order, you agree to these terms.\n\n## Products\nWe show every product as accurately as we can. Colours may look slightly different on different screens, and handwoven pieces can have small variations that are part of their character.\n\n## Prices and payment\nAll prices are in Indian Rupees and include GST unless stated otherwise. An order is confirmed once payment is received, or once a Cash on Delivery order is confirmed by us.\n\n## Cancellations\nYou can cancel an order before it is dispatched. Once shipped, please follow the returns policy.\n\n## Liability\nOur liability for any order is limited to the amount paid for that order.\n\n## Governing law\nThese terms are governed by the laws of India, and courts in Kochi, Kerala have jurisdiction.\n\n## Contact\nSopanam Drapes Private Limited, Fort Kochi, Kerala 682001."
+    }
+  },
+  "seo": {
+    "shareImage": "https://sopanamdrapes.com/brand/og-image.png",
+    "pages": {
+      "home": { "title": "Sopanam Drapes", "description": "South Indian sarees and matching accessories, ready to wear. Sopanam Drapes, Fort Kochi." },
+      "bridal": { "title": "The Bridal House · Sopanam Drapes", "description": "Kanjivaram and Banarasi bridal silks with matching temple gold, ready to wear." },
+      "festive": { "title": "Festive Kerala · Sopanam Drapes", "description": "Festive Kerala silk sarees with matching accessories, ready to ship." },
+      "celebrations": { "title": "Celebrations · Sopanam Drapes", "description": "Sarees and jewellery curated for life's most cherished moments." },
+      "parties": { "title": "All Sarees · Sopanam Drapes", "description": "Every saree in the Sopanam Drapes collection, ready to wear." },
+      "everyday": { "title": "Everyday & office · Sopanam Drapes", "description": "Breathable cotton and easy silk sarees for long working days." },
+      "ornaments": { "title": "Accessories · Sopanam Drapes", "description": "Necklaces, bangles, earrings and more, matched to your saree." },
+      "styling": { "title": "Styling Room · Sopanam Drapes", "description": "Build a complete look, or let Sakhi, our AI stylist, style it for you." }
+    }
+  },
+  "festivals": []
+}

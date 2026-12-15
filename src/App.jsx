@@ -23,16 +23,24 @@ import { PhoneOrnaments } from './phone/PhoneOrnaments';
 import { PhoneProduct } from './phone/PhoneProduct';
 import { PhoneAccessory } from './phone/PhoneAccessory';
 import { StylingRoomPage } from './pages/StylingRoomPage';
+import { PolicyPage } from './pages/PolicyPage';
+import { SiteNotices } from './components/layout/SiteNotices';
+import { POLICY_PAGES, SITE } from './data/site';
 
 const BODY_CLASS = {
   index: 'home-page',
   'styling-room': 'room-body studio-body',
 };
 
-const TITLES = {
-  'styling-room': 'Styling Room · Sopanam Drapes',
-  ornaments: 'Accessories · Sopanam Drapes',
-};
+/** Page name → its entry in the owner's Google titles (Site content → Google & sharing). */
+const SEO_KEY = { index: 'home', bridal: 'bridal', festive: 'festive', celebrations: 'celebrations', occasions: 'parties', everyday: 'everyday', ornaments: 'ornaments', 'styling-room': 'styling' };
+
+function pageMeta(page) {
+  const policy = POLICY_PAGES.find(([key]) => key === page);
+  if (policy) return { title: `${SITE.policies[page].title} · Sopanam Drapes`, description: SITE.seo.pages.home.description };
+  const seo = SITE.seo.pages[SEO_KEY[page]];
+  return { title: seo?.title || 'Sopanam Drapes', description: seo?.description || SITE.seo.pages.home.description };
+}
 
 /** Per-page body class and title, scroll position, and Sakhi's page context. */
 function usePageEffects() {
@@ -42,9 +50,12 @@ function usePageEffects() {
   useEffect(() => {
     const cls = (BODY_CLASS[page] || '').split(' ').filter(Boolean);
     document.body.classList.add(...cls);
-    const collection = Object.values(COLLECTION_PAGES).find((p) => p.path === pathname);
-    // The saree page names itself after the product (ProductPage).
-    if (page !== 'saree' && page !== 'accessory') document.title = TITLES[page] || (collection ? `${collection.crumb} · Sopanam Drapes` : 'Sopanam Drapes');
+    // The saree and accessory pages name themselves after the product.
+    if (page !== 'saree' && page !== 'accessory') {
+      const meta = pageMeta(page);
+      document.title = meta.title;
+      document.querySelector('meta[name="description"]')?.setAttribute('content', meta.description);
+    }
     setContextPage(page);
     return () => document.body.classList.remove(...cls);
   }, [page, pathname]);
@@ -74,6 +85,7 @@ export default function App() {
 
   return (
     <div id="app">
+      <SiteNotices />
       <Header />
       <MobileSearch />
       <Routes>
@@ -88,6 +100,9 @@ export default function App() {
         <Route path="/saree.html" element={phone ? <PhoneProduct /> : <ProductPage />} />
         <Route path="/accessory.html" element={phone ? <PhoneAccessory /> : <AccessoryPage />} />
         <Route path="/lookbook.html" element={<LookbookPreviewPage />} />
+        {POLICY_PAGES.map(([key, path]) => (
+          <Route key={key} path={path} element={<PolicyPage policy={key} />} />
+        ))}
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
       <Overlays />

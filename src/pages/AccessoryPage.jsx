@@ -13,6 +13,7 @@ import { WishButton } from '../components/cards/WishButton';
 import { TrustStrip } from '../components/TrustStrip';
 import { Footer } from '../components/layout/Footer';
 import { NotFoundPage } from './NotFoundPage';
+import { waLink } from '../data/site';
 
 function Gallery({ o }) {
   const views = useOrnPhotos(o);
@@ -182,7 +183,7 @@ export function AccessoryPage() {
               <summary>Need help choosing?</summary>
               <p>
                 Ask Sakhi, our stylist, from the button at the bottom of the page, or{' '}
-                <a href="https://wa.me/919847012345" target="_blank" rel="noopener noreferrer">
+                <a href={waLink() || undefined} target="_blank" rel="noopener noreferrer">
                   message our Fort Kochi store on WhatsApp
                 </a>
                 .
