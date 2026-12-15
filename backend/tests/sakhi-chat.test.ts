@@ -13,6 +13,8 @@ beforeEach(async () => {
 });
 afterEach(() => {
   delete process.env.AI_GATEWAY_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_MODEL;
   vi.unstubAllGlobals();
 });
 
@@ -51,5 +53,18 @@ describe('Sakhi /api/chat', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: '{"reply":"ok"}' } }] }))));
     for (let i = 0; i < 40; i++) expect((await post({ messages: [] }, ORIGIN, '7.7.7.7')).status).toBe(200);
     expect((await post({ messages: [] }, ORIGIN, '7.7.7.7')).status).toBe(429);
+  });
+
+  it('uses a Gemini key instead of the gateway when one is set', async () => {
+    process.env.GEMINI_API_KEY = 'gem-key';
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: '{"reply":"Hello from Gemini"}' } }] }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const r = await post({ messages: [{ role: 'user', content: 'hi' }] });
+    expect(await r.json()).toMatchObject({ reply: 'Hello from Gemini', source: 'ai' });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions');
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer gem-key');
+    expect(JSON.parse(String(init.body)).model).toBe('gemini-flash-latest');
+    expect(await (await GET()).json()).toMatchObject({ provider: 'gemini' });
   });
 });
