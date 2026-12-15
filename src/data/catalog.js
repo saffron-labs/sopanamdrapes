@@ -178,6 +178,8 @@ const TONE_RULES = [
   [/peach|coral|blush/i, 'peach'],
 ];
 const toneGroup = (colour) => TONE_RULES.find(([re]) => re.test(colour))?.[1] || 'gold';
+/** Only real uploads count: the seed data holds placeholder paths like /images/sarees/SA00001.png that don't exist. */
+const upload = (u) => (typeof u === 'string' && /^https?:\/\//.test(u) ? u : undefined);
 const rupees = (paise) => Math.round(paise) / 100;
 
 /** Replaces the contents of an array or object in place, keeping the same reference. */
@@ -216,9 +218,9 @@ export function applyLiveCatalogue(api) {
   for (const k of Object.keys(liveOrnPhotos)) delete liveOrnPhotos[k];
   for (const r of api.sarees) {
     const v = r.views || {};
-    livePhotos[r.id] = { main: v.model || r.images?.[0], close: v.close, back: v.back, pallu: v.pallu, detail: v.detail };
+    livePhotos[r.id] = { main: upload(v.model) || upload(r.images?.[0]), close: upload(v.close), back: upload(v.back), pallu: upload(v.pallu), detail: upload(v.detail) };
   }
-  for (const o of api.ornaments) if (o.images?.[0]) liveOrnPhotos[o.id] = o.images[0];
+  for (const o of api.ornaments) if (upload(o.images?.[0])) liveOrnPhotos[o.id] = o.images[0];
 
   replaceInPlace(SAREES, sarees);
   replaceInPlace(ORN, Object.fromEntries(orns.map((o) => [o.id, o])));
