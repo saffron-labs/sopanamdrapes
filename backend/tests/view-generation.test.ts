@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import { eq } from 'drizzle-orm';
-import { sarees, viewGenerations } from '@/db/schema';
+import { sarees, viewGenerations, walletEntries } from '@/db/schema';
 import type { AdminCtx } from '@/lib/audit';
 import { addIntakePhoto, createIntakeDraft } from '@/services/bulk-intake';
 import { buildBody, parseStatus, verifyWebhook, type HfClient, type HfStatus } from '@/services/higgsfield';
@@ -11,7 +11,10 @@ import {
   sourcesFor, startGeneration,
 } from '@/services/view-generation';
 import { LOCAL_DIR } from '@/services/storage';
-import { freshDb } from './helpers';
+import { freshDb as emptyDb } from './helpers';
+
+/** A clean database whose AI photo wallet has ₹1,000, so photos can start. */
+const freshDb = async () => { const d = await emptyDb(); await d.insert(walletEntries).values({ kind: 'recharge', amountPaise: 100_000, note: 'test', createdBy: 'test' }); return d; };
 
 const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1, 1]);
 const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 73, 72, 68, 82]);
@@ -76,7 +79,7 @@ describe('Higgsfield view generation', () => {
     expect(hf.submits).toHaveLength(0);
     await expect(startGeneration(d, ctx(), [id], { maxUsd: 0.1 })).rejects.toThrow(/price changed/);
     process.env.HIGGSFIELD_DAILY_CAP_USD = '0.15';
-    await expect(startGeneration(d, ctx(), [id])).rejects.toThrow(/daily|today's Higgsfield limit/);
+    await expect(startGeneration(d, ctx(), [id])).rejects.toThrow(/today's AI photo limit/);
     expect(hf.submits).toHaveLength(0);
     await expect(quoteGeneration(d, ctx('staff'), [id])).rejects.toThrow();
   });

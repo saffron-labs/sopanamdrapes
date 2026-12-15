@@ -32,6 +32,8 @@ const schema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
   SUPABASE_BUCKET: z.string().default('product-images'),
   ADMIN_IP_ALLOWLIST: csv.default([]),
+  /** Saffron Labs sign-ins that may record wallet recharges and set AI photo prices. Empty: store owners may. */
+  WALLET_ADMIN_EMAILS: csv.default([]),
 });
 
 export type Env = z.infer<typeof schema>;

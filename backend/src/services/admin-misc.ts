@@ -6,7 +6,7 @@ import { audit, type AdminCtx } from '@/lib/audit';
 import { badRequest, notFound } from '@/lib/errors';
 import { assertCan } from '@/lib/rbac';
 import { rowsOf } from '@/lib/sql-rows';
-import { saveSettings, settingsSchema, type Settings } from '@/lib/settings';
+import { saveSettings, settingsSchema, WALLET_SETTING_KEYS, type Settings } from '@/lib/settings';
 
 // ───────────── Customers ─────────────
 export async function listCustomers(db: Db, ctx: AdminCtx, q?: string, page = 1) {
@@ -89,7 +89,8 @@ export async function setPromoActive(db: Db, ctx: AdminCtx, code: string, active
 // ───────────── Settings ─────────────
 export async function updateSettings(db: Db, ctx: AdminCtx, patch: unknown) {
   assertCan(ctx.role, 'settings.write');
-  const parsed = settingsSchema.partial().safeParse(patch);
+  // Wallet prices are not store settings: only the wallet page (Saffron Labs) may change them.
+  const parsed = settingsSchema.omit(Object.fromEntries(WALLET_SETTING_KEYS.map((k) => [k, true])) as { [K in (typeof WALLET_SETTING_KEYS)[number]]: true }).partial().strict().safeParse(patch);
   if (!parsed.success) throw badRequest(parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '));
   const { before, after } = await saveSettings(db, parsed.data as Partial<Settings>, ctx.email);
   await audit(db, ctx, 'settings.update', 'settings', '', before, after);

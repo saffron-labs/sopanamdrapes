@@ -30,7 +30,15 @@ export const settingsSchema = z.object({
   supportEmail: z.string().email().max(200),
   supportPhone: z.string().max(30),
   announcement: z.string().max(200),
+  /** AI photo wallet: what one generated photo costs the shop, in paise (Higgsfield cost plus the service charge). Set by Saffron Labs. */
+  aiSareePhotoPaise: z.number().int().min(100).max(100_000),
+  aiOrnamentPhotoPaise: z.number().int().min(100).max(100_000),
+  /** The wallet page and the generate buttons warn when the balance falls below this. */
+  aiLowBalancePaise: z.number().int().min(0).max(10_000_000),
 });
+
+/** Wallet prices are set only through the wallet page, by the people listed in WALLET_ADMIN_EMAILS. */
+export const WALLET_SETTING_KEYS = ['aiSareePhotoPaise', 'aiOrnamentPhotoPaise', 'aiLowBalancePaise'] as const;
 
 export type Settings = z.infer<typeof settingsSchema>;
 
@@ -51,6 +59,9 @@ export const DEFAULT_SETTINGS: Settings = {
   supportEmail: 'care@sopanamdrapes.com',
   supportPhone: '',
   announcement: '',
+  aiSareePhotoPaise: 1000, // ₹10 a photo until the rate card is confirmed
+  aiOrnamentPhotoPaise: 750, // ₹7.50 a photo
+  aiLowBalancePaise: 20_000, // ₹200
 };
 
 let cache: { at: number; value: Settings } | undefined;

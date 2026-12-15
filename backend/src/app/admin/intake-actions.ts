@@ -15,6 +15,7 @@ import {
 import { hfConfig } from '@/services/higgsfield';
 import { approveGeneration, isUuid, quoteGeneration, refreshPending, rejectGeneration, startGeneration, type Quote } from '@/services/view-generation';
 import { env } from '@/lib/env';
+import { shopView } from '@/services/ai-wallet';
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 const QUEUE = '/admin/catalog/intake';
@@ -149,16 +150,17 @@ const webhookUrl = () => {
 };
 const viewList = (only?: string[]) => (only ?? []).map(viewOf).filter((v): v is ViewKey => !!v);
 
-export async function quoteViewsAction(ids: string[], only?: string[]): Promise<Result<{ quote: Quote }>> {
-  try { const ctx = await requireAdmin('catalog.write'); return { ok: true, quote: await quoteGeneration(db(), ctx, ids, viewList(only)) }; } catch (e) { return fail(e); }
+export async function quoteViewsAction(ids: string[], only?: string[]): Promise<Result<{ quote: Quote & { showCost: boolean } }>> {
+  try { const ctx = await requireAdmin('catalog.write'); return { ok: true, quote: shopView(await quoteGeneration(db(), ctx, ids, viewList(only)), ctx) }; } catch (e) { return fail(e); }
 }
 
-export async function startViewsAction(ids: string[], maxUsd: number | null, only?: string[]): Promise<Result<{ started: number; usd: number; skipped: string[] }>> {
+/** `maxPaise` is the wallet total the admin agreed to; nothing runs if the price has gone up since. */
+export async function startViewsAction(ids: string[], maxPaise: number | null, only?: string[]): Promise<Result<{ started: number; paise: number; skipped: string[] }>> {
   try {
     const ctx = await requireAdmin('catalog.write');
-    const r = await startGeneration(db(), ctx, ids, { only: viewList(only), webhookUrl: webhookUrl(), maxUsd: maxUsd ?? undefined });
-    revalidatePath(QUEUE);
-    return { ok: true, ...r };
+    const r = await startGeneration(db(), ctx, ids, { only: viewList(only), webhookUrl: webhookUrl(), maxPaise: maxPaise ?? undefined });
+    revalidatePath(QUEUE); revalidatePath('/admin/wallet');
+    return { ok: true, started: r.started, paise: r.paise, skipped: r.skipped };
   } catch (e) { return fail(e); }
 }
 

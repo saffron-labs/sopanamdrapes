@@ -1,14 +1,15 @@
 'use client';
-// "Generate missing views with AI": quotes the Higgsfield cost first, runs only after the admin confirms,
+// "Generate missing views with AI": quotes the wallet price first, runs only after the admin confirms,
 // then polls until the photos are ready to approve.
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { VIEW_LABELS, type ViewKey } from '@/lib/intake-grouping';
 import { quoteViewsAction, refreshViewsAction, startViewsAction } from '../../../intake-actions';
+import { WalletLine } from '../../wallet/wallet-line';
 
 type Quote = Extract<Awaited<ReturnType<typeof quoteViewsAction>>, { ok: true }>['quote'];
 
-const usd = (n: number) => `$${n < 1 ? n.toFixed(3).replace(/0$/, '') : n.toFixed(2)}`;
+const inr = (paise: number) => '₹' + (paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
 /** `ids` fixed (saree page) or read from the queue's ticked rows (queue). `pending` running jobs turn polling on. */
 export function GenerateViews({ ids, pending, pollFor, label = 'Generate missing views with AI' }: { ids?: string[]; pending: number; pollFor?: string; label?: string }) {
@@ -44,14 +45,15 @@ export function GenerateViews({ ids, pending, pollFor, label = 'Generate missing
 
   const go = () => start(async () => {
     if (!quote) return;
-    const r = await startViewsAction(chosen.current, quote.usdTotal);
+    const r = await startViewsAction(chosen.current, quote.wallet.totalPaise);
     setQuote(null);
     if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
-    setMsg({ ok: r.started > 0, text: `Started ${r.started} photo${r.started === 1 ? '' : 's'} (${usd(r.usd)}). They appear for approval in about a minute.${r.skipped.length ? ` Skipped: ${r.skipped.slice(0, 3).join('; ')}` : ''}` });
+    setMsg({ ok: r.started > 0, text: `Started ${r.started} photo${r.started === 1 ? '' : 's'} (${inr(r.paise)} from the wallet). They appear for approval in about a minute.${r.skipped.length ? ` Skipped: ${r.skipped.slice(0, 3).join('; ')}` : ''}` });
     router.refresh();
   });
 
-  const overCap = quote && quote.usdTotal != null && quote.spentTodayUsd + quote.usdTotal > quote.capUsd;
+  const overCap = !!quote?.overCap;
+  const short = !!quote && !quote.wallet.enough;
   return (
     <div className="bk-gen">
       {!quote ? (
@@ -60,14 +62,11 @@ export function GenerateViews({ ids, pending, pollFor, label = 'Generate missing
         <div className="bk-quote" role="dialog" aria-label="Confirm generation">
           <div><strong>{quote.views} photo{quote.views === 1 ? '' : 's'}</strong> for {quote.sarees.filter((s) => s.views.length).length} saree{quote.sarees.filter((s) => s.views.length).length === 1 ? '' : 's'}:{' '}
             {quote.sarees.filter((s) => s.views.length).slice(0, 4).map((s) => `${s.id} (${s.views.map((v) => VIEW_LABELS[v as ViewKey]).join(', ')})`).join('; ')}{quote.sarees.filter((s) => s.views.length).length > 4 ? '…' : ''}</div>
-          <div className="sub">
-            {quote.usdTotal != null ? <>About <b>{usd(quote.usdEach!)}</b> each, <b>{usd(quote.usdTotal)}</b> in all (≈ ₹{quote.inrTotal}). </> : <>Higgsfield did not give a price; its listed rate applies. </>}
-            Today so far: {usd(quote.spentTodayUsd)} of the {usd(quote.capUsd)} daily limit. Model: {quote.model}.
-          </div>
+          <WalletLine w={quote.wallet} count={quote.views} cost={quote} />
           <div className="actions" style={{ marginTop: 8 }}>
-            <button type="button" className="btn sm" onClick={go} disabled={busy || !!overCap}>{busy ? 'Starting…' : `Generate ${quote.views} photo${quote.views === 1 ? '' : 's'}`}</button>
+            <button type="button" className="btn sm" onClick={go} disabled={busy || overCap || short}>{busy ? 'Starting…' : `Generate ${quote.views} photo${quote.views === 1 ? '' : 's'}`}</button>
             <button type="button" className="btn ghost sm" onClick={() => setQuote(null)} disabled={busy}>Cancel</button>
-            {overCap ? <span className="sub" style={{ color: 'var(--cb-down)' }}>Over today&apos;s limit</span> : null}
+            {overCap ? <span className="sub" style={{ color: 'var(--cb-down)' }}>Over today&apos;s AI photo limit</span> : null}
           </div>
         </div>
       )}

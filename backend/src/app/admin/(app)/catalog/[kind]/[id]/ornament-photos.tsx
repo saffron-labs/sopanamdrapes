@@ -1,12 +1,13 @@
 'use client';
-// "Make the other two photos with AI": quotes the Higgsfield price first, runs only after the admin confirms,
+// "Make the other two photos with AI": quotes the wallet price first, runs only after the admin confirms,
 // then polls until the photos are ready to approve.
 import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { quoteShotsAction, refreshShotsAction, startShotsAction } from '../../../../ornament-shot-actions';
+import { WalletLine } from '../../../wallet/wallet-line';
 
 type Quote = Extract<Awaited<ReturnType<typeof quoteShotsAction>>, { ok: true }>['quote'];
-const usd = (n: number) => `$${n < 1 ? n.toFixed(3).replace(/0$/, '') : n.toFixed(2)}`;
+const inr = (paise: number) => '₹' + (paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
 export function GenerateShots({ id, pending, labels }: { id: string; pending: number; labels: Record<string, string> }) {
   const router = useRouter();
@@ -38,14 +39,15 @@ export function GenerateShots({ id, pending, labels }: { id: string; pending: nu
 
   const go = () => start(async () => {
     if (!quote) return;
-    const r = await startShotsAction(id, quote.usdTotal);
+    const r = await startShotsAction(id, quote.wallet.totalPaise);
     setQuote(null);
     if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
-    setMsg({ ok: r.started > 0, text: `Started ${r.started} photo${r.started === 1 ? '' : 's'} (${usd(r.usd)}). They appear for approval in about a minute.${r.skipped.length ? ` Skipped: ${r.skipped.slice(0, 3).join('; ')}` : ''}` });
+    setMsg({ ok: r.started > 0, text: `Started ${r.started} photo${r.started === 1 ? '' : 's'} (${inr(r.paise)} from the wallet). They appear for approval in about a minute.${r.skipped.length ? ` Skipped: ${r.skipped.slice(0, 3).join('; ')}` : ''}` });
     router.refresh();
   });
 
-  const overCap = quote && quote.usdTotal != null && quote.spentTodayUsd + quote.usdTotal > quote.capUsd;
+  const overCap = !!quote?.overCap;
+  const short = !!quote && !quote.wallet.enough;
   return (
     <div className="bk-gen">
       {!quote ? (
@@ -53,14 +55,11 @@ export function GenerateShots({ id, pending, labels }: { id: string; pending: nu
       ) : (
         <div className="bk-quote" role="dialog" aria-label="Confirm generation">
           <div><strong>{quote.views} photo{quote.views === 1 ? '' : 's'}</strong>: {quote.shots.map((s) => labels[s] ?? s).join(', ')}</div>
-          <div className="sub">
-            {quote.usdTotal != null ? <>About <b>{usd(quote.usdEach!)}</b> each, <b>{usd(quote.usdTotal)}</b> in all (≈ ₹{quote.inrTotal}). </> : <>Higgsfield did not give a price; its listed rate applies. </>}
-            Today so far: {usd(quote.spentTodayUsd)} of the {usd(quote.capUsd)} daily limit. Model: {quote.model}.
-          </div>
+          <WalletLine w={quote.wallet} count={quote.views} cost={quote} />
           <div className="actions" style={{ marginTop: 8 }}>
-            <button type="button" className="btn sm" onClick={go} disabled={busy || !!overCap}>{busy ? 'Starting…' : `Generate ${quote.views} photo${quote.views === 1 ? '' : 's'}`}</button>
+            <button type="button" className="btn sm" onClick={go} disabled={busy || overCap || short}>{busy ? 'Starting…' : `Generate ${quote.views} photo${quote.views === 1 ? '' : 's'}`}</button>
             <button type="button" className="btn ghost sm" onClick={() => setQuote(null)} disabled={busy}>Cancel</button>
-            {overCap ? <span className="sub" style={{ color: 'var(--cb-down)' }}>Over today&apos;s limit</span> : null}
+            {overCap ? <span className="sub" style={{ color: 'var(--cb-down)' }}>Over today&apos;s AI photo limit</span> : null}
           </div>
         </div>
       )}
