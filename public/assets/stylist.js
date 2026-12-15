@@ -974,7 +974,7 @@ function hideHello(){const h=log.querySelector('.sk-hello');if(h)h.remove();cons
 function hello(back){
   const d=document.createElement('div');d.className='sk-hello';
   const summary=[profile.occasion&&OCC_LABEL[profile.occasion],profile.skinTone&&TONE(profile.skinTone)&&TONE(profile.skinTone).label.toLowerCase()+' skin'].filter(Boolean).join(', ');
-  d.innerHTML=`<span class="hello-ic" aria-hidden="true">${I_SPARK}</span><h1>${back?'Welcome back':'What are we dressing for?'}</h1>
+  d.innerHTML=`<span class="hello-ic" aria-hidden="true"><i class="sk-mark"></i></span><h1>${back?'Welcome back':'What are we dressing for?'}</h1>
    <p>${!back&&hereHello()?esc(hereHello()):back?(summary?'Last time: '+esc(summary)+'. Pick up there, or start something new.':'Pick up where we left off, or start something new.'):esc(HELLO[FROM]||'I’m Sakhi, your personal stylist. I’ll put together the saree, the accessories and how to wear it.')}</p>`;
   log.appendChild(d);
   const acts=back

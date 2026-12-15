@@ -476,3 +476,10 @@ html.embed .sk-starters{order:-1;justify-content:flex-start;gap:6px;margin:0 0 1
 html.embed .starter{min-height:32px;padding:6px 12px;font-size:13px;gap:6px}
 html.embed .starter svg{width:15px;height:15px}
 html.embed .sk-fine{margin-top:8px}
+
+/* official Sopanam mark in place of the "S" and the sparkle (colour follows currentColor) */
+.sk-mark{display:block;width:60%;height:60%;background:currentColor;-webkit-mask:url(../brand/sopanam-mark-maroon.svg) center/contain no-repeat;mask:url(../brand/sopanam-mark-maroon.svg) center/contain no-repeat}
+.sk-av{background:var(--on-accent);color:var(--accent);box-shadow:0 0 0 2px var(--zari)}
+html .sk-top .sk-av{box-shadow:0 0 0 1.5px var(--zari)}
+.sk-av .sk-mark{width:62%;height:62%}
+.hello-ic .sk-mark{width:26px;height:26px}
