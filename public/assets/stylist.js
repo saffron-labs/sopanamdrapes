@@ -654,7 +654,7 @@ document.addEventListener('click',e=>{
   if('checkout' in d){if(EMBED&&parent!==window){try{parent.postMessage({type:'sd-checkout'},location.origin)}catch(e){}}else location.href='index.html?checkout=1';return}
   if(d.mode){pm.mode=d.mode;$('#pmFile').click();return}
   switch(b.id){
-    case 'restartBtn':case 'newChatBtn':toggleSide(false);if(confirmRestart())restart();return;
+    case 'restartBtn':case 'newChatBtn':if(b.id==='restartBtn'){b.style.setProperty('--spin',(parseFloat(b.style.getPropertyValue('--spin'))||0)+360+'deg')}toggleSide(false);if(confirmRestart())restart();return;
     case 'menuSideBtn':toggleSide(true);return;
     case 'sideCloseBtn':toggleSide(false);return;
     case 'restyleBtn':toggleSide(false);me('Restyle me');return styleNow();
@@ -672,8 +672,37 @@ function confirmRestart(){return true}
 $('#scrim').addEventListener('click',()=>openBag(false));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#photoModal').hidden)closePhoto();else if(!$('#bag').hidden)openBag(false);else if($('#skSide').classList.contains('open'))toggleSide(false);else if(EMBED){try{parent.postMessage({type:'sd-close'},location.origin)}catch(err){}}}});
 $('#photoModal').addEventListener('click',e=>{if(e.target.id==='photoModal')closePhoto()});
-$('#form').addEventListener('submit',e=>{e.preventDefault();const v=$('#msg').value;$('#msg').value='';$('#sendBtn').disabled=true;send(v)});
-$('#msg').addEventListener('input',()=>{$('#sendBtn').disabled=!$('#msg').value.trim()});
+$('#form').addEventListener('submit',e=>{e.preventDefault();let v=$('#msg').value;if(!v.trim()&&typer.on&&typer.hold)v=TYPE_PROMPTS[typer.i];if(!v.trim())return;$('#msg').value='';$('#sendBtn').disabled=true;fitMsg();send(v)});
+$('#msg').addEventListener('input',()=>{$('#sendBtn').disabled=!$('#msg').value.trim();fitMsg()});
+// Enter sends, Shift+Enter adds a line
+$('#msg').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#form').requestSubmit()}});
+function fitMsg(){const t=$('#msg');t.style.height='';t.style.height=Math.min(t.scrollHeight,132)+'px'}
+
+// Composer types example questions on a loop while it is empty and not in use.
+const TYPE_PROMPTS=['I’m 5’2”, dusky, cousin’s wedding under ₹7k. What should I wear?','What do I wear to the office for Onam?','Which jewellery goes with a wine georgette?','Style the emerald Kanjivaram for my muhurtham','Is tussar silk comfortable for a full day?'];
+const typer={on:false,hold:false,i:0,timer:0};
+(function(){
+  const t=$('#msg'),form=$('#form'),base=t.getAttribute('placeholder');
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  let i=0,n=0,dir=1;
+  function idle(){return !t.value&&document.activeElement!==t&&document.visibilityState==='visible'&&$('.sk-chat').classList.contains('is-empty')}
+  function tick(){
+    clearTimeout(typer.timer);
+    if(!idle()){t.setAttribute('placeholder',base);form.classList.remove('typing','hold');if(typer.on&&!t.value)$('#sendBtn').disabled=true;typer.on=typer.hold=false;typer.timer=setTimeout(tick,800);return}
+    typer.on=true;typer.i=i;form.classList.add('typing');
+    const p=TYPE_PROMPTS[i];
+    if(dir>0){n++;t.setAttribute('placeholder',p.slice(0,n));
+      if(n>=p.length){dir=-1;form.classList.add('hold');typer.hold=true;$('#sendBtn').disabled=false;typer.timer=setTimeout(()=>{form.classList.remove('hold');typer.hold=false;if(!t.value)$('#sendBtn').disabled=true;tick()},3200);return}
+      typer.timer=setTimeout(tick,46);return}
+    n=Math.max(0,n-3);t.setAttribute('placeholder',p.slice(0,n)||base);
+    if(!n){dir=1;i=(i+1)%TYPE_PROMPTS.length;typer.timer=setTimeout(tick,900);return}
+    typer.timer=setTimeout(tick,16);
+  }
+  // Tapping the box while a question is typed out takes it over, ready to edit or send.
+  t.addEventListener('pointerdown',()=>{if(typer.on&&typer.hold&&!t.value){t.value=TYPE_PROMPTS[i];$('#sendBtn').disabled=false;requestAnimationFrame(()=>{fitMsg();t.setSelectionRange(t.value.length,t.value.length)})}});
+  t.addEventListener('focus',tick);t.addEventListener('blur',()=>{typer.timer=setTimeout(tick,1500)});
+  typer.timer=setTimeout(tick,1200);
+})();
 
 // voice input, en-IN
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -945,7 +974,7 @@ function hideHello(){const h=log.querySelector('.sk-hello');if(h)h.remove();cons
 function hello(back){
   const d=document.createElement('div');d.className='sk-hello';
   const summary=[profile.occasion&&OCC_LABEL[profile.occasion],profile.skinTone&&TONE(profile.skinTone)&&TONE(profile.skinTone).label.toLowerCase()+' skin'].filter(Boolean).join(', ');
-  d.innerHTML=`<h1>${back?'Welcome back':'What are we dressing for?'}</h1>
+  d.innerHTML=`<span class="hello-ic" aria-hidden="true">${I_SPARK}</span><h1>${back?'Welcome back':'What are we dressing for?'}</h1>
    <p>${!back&&hereHello()?esc(hereHello()):back?(summary?'Last time: '+esc(summary)+'. Pick up there, or start something new.':'Pick up where we left off, or start something new.'):esc(HELLO[FROM]||'I’m Sakhi, your personal stylist. I’ll put together the saree, the accessories and how to wear it.')}</p>`;
   log.appendChild(d);
   const acts=back
