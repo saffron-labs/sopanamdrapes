@@ -1,13 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs/promises';
 import { eq } from 'drizzle-orm';
-import { ornamentGenerations, ornaments } from '@/db/schema';
+import { ornamentGenerations, ornaments, walletEntries } from '@/db/schema';
 import type { AdminCtx } from '@/lib/audit';
 import type { HfClient, HfStatus } from '@/services/higgsfield';
 import { saveProduct } from '@/services/admin-catalog';
 import { approveShot, missingShots, promptFor, quoteShots, refreshPendingShots, rejectShot, setHfClient, setShotPhoto, startShots } from '@/services/ornament-shots';
 import { LOCAL_DIR } from '@/services/storage';
-import { freshDb } from './helpers';
+import { freshDb as emptyDb } from './helpers';
+
+/** A clean database whose AI photo wallet has ₹1,000, so photos can start. */
+const freshDb = async () => { const d = await emptyDb(); await d.insert(walletEntries).values({ kind: 'recharge', amountPaise: 100_000, note: 'test', createdBy: 'test' }); return d; };
 
 const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1, 1]);
 const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 73, 72, 68, 82]);

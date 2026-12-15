@@ -12,6 +12,7 @@ import { assertCan } from '@/lib/rbac';
 import { fullViewOf, orderImages, pruneViews } from './bulk-intake';
 import { buildBody, hfConfig, hfConfigured, httpClient, type HfClient, type HfStatus } from './higgsfield';
 import { LOCAL_DIR, MEDIA_NAME, storeProductImage } from './storage';
+import { chargePhoto, notEnoughMessage, refundFailed, walletQuote, type WalletQuote } from './ai-wallet';
 
 type Row = typeof sarees.$inferSelect;
 type Gen = typeof viewGenerations.$inferSelect;
@@ -69,7 +70,7 @@ export async function spentTodayUsd(db: Db): Promise<number> {
   return Number(r?.s ?? 0);
 }
 
-export type Quote = { sarees: { id: string; name: string; views: ViewKey[]; problem?: string }[]; views: number; usdEach: number | null; usdTotal: number | null; inrTotal: number | null; spentTodayUsd: number; capUsd: number; model: string; configured: boolean };
+export type Quote = { sarees: { id: string; name: string; views: ViewKey[]; problem?: string }[]; views: number; usdEach: number | null; usdTotal: number | null; inrTotal: number | null; spentTodayUsd: number; capUsd: number; overCap: boolean; model: string; configured: boolean; wallet: WalletQuote };
 
 /** What "Generate missing views" would make for these sarees, and what it would cost. Nothing is run. */
 export async function quoteGeneration(db: Db, ctx: AdminCtx, ids: string[], only?: ViewKey[]): Promise<Quote> {
@@ -92,7 +93,11 @@ export async function quoteGeneration(db: Db, ctx: AdminCtx, ids: string[], only
     usdEach = await client().estimate(c.model, buildBody(c.model, promptFor('back', sample), sourcesFor(sample).map(() => 'https://example.com/reference.jpg')));
   }
   const usdTotal = usdEach == null ? null : Math.round(usdEach * count * 10000) / 10000;
-  return { sarees: out, views: count, usdEach, usdTotal, inrTotal: usdTotal == null ? null : Math.round(usdTotal * c.usdToInr), spentTodayUsd: await spentTodayUsd(db), capUsd: c.dailyCapUsd, model: c.model, configured: !!override || hfConfigured() };
+  const spent = await spentTodayUsd(db);
+  return {
+    sarees: out, views: count, usdEach, usdTotal, inrTotal: usdTotal == null ? null : Math.round(usdTotal * c.usdToInr), spentTodayUsd: spent, capUsd: c.dailyCapUsd,
+    overCap: usdTotal != null && spent + usdTotal > c.dailyCapUsd + 1e-9, model: c.model, configured: !!override || hfConfigured(), wallet: await walletQuote(db, 'saree', count),
+  };
 }
 
 /** Higgsfield needs public https URLs. Photos on this server's own disk (local dev) are uploaded to Higgsfield first. */
@@ -108,16 +113,19 @@ async function publicUrl(hf: HfClient, url: string): Promise<string> {
  * Starts one Higgsfield request per missing view for each saree. Refuses to go over the daily spend cap.
  * `webhookUrl` is where Higgsfield reports back; without one, the admin page and the cron poll for results.
  */
-export async function startGeneration(db: Db, ctx: AdminCtx, ids: string[], opts: { only?: ViewKey[]; webhookUrl?: string; maxUsd?: number } = {}): Promise<{ started: number; usd: number; skipped: string[] }> {
+export async function startGeneration(db: Db, ctx: AdminCtx, ids: string[], opts: { only?: ViewKey[]; webhookUrl?: string; maxUsd?: number; maxPaise?: number } = {}): Promise<{ started: number; usd: number; paise: number; skipped: string[] }> {
   const q = await quoteGeneration(db, ctx, ids, opts.only);
   if (!q.views) throw badRequest(q.sarees.find((s) => s.problem) ? `Nothing to generate: ${q.sarees.filter((s) => s.problem).map((s) => `${s.id} ${s.problem}`).join('; ')}` : 'Every view already has a photo or is being generated');
   const each = q.usdEach ?? 0;
   if (opts.maxUsd != null && q.usdTotal != null && q.usdTotal > opts.maxUsd + 1e-9) throw badRequest(`The price changed to $${q.usdTotal.toFixed(2)}. Check it and try again`);
-  if (q.spentTodayUsd + each * q.views > q.capUsd + 1e-9) throw badRequest(`That would pass today's Higgsfield limit of $${q.capUsd.toFixed(2)} ($${q.spentTodayUsd.toFixed(2)} used). Try fewer sarees, or raise HIGGSFIELD_DAILY_CAP_USD`);
+  if (opts.maxPaise != null && q.wallet.totalPaise > opts.maxPaise) throw badRequest('The photo price changed. Check it and try again');
+  if (!q.wallet.enough) throw badRequest(notEnoughMessage(q.wallet, q.views));
+  if (q.spentTodayUsd + each * q.views > q.capUsd + 1e-9) throw badRequest("That would pass today's AI photo limit. Try fewer sarees, or try again tomorrow");
   const hf = client();
   const c = hfConfig();
-  let started = 0; const skipped: string[] = [];
+  let started = 0; let paise = 0; let broke = false; const skipped: string[] = [];
   for (const s of q.sarees) {
+    if (broke) break;
     if (!s.views.length) continue;
     const [row] = await db.select().from(sarees).where(eq(sarees.id, s.id));
     if (!row) continue;
@@ -125,21 +133,33 @@ export async function startGeneration(db: Db, ctx: AdminCtx, ids: string[], opts
     try { refs = await Promise.all(sourcesFor(row).map((u) => publicUrl(hf, u))); } catch (e) { skipped.push(`${s.id}: ${e instanceof Error ? e.message : 'photo not reachable'}`); continue; }
     for (const view of s.views) {
       const prompt = promptFor(view, row);
-      const [g] = await db.insert(viewGenerations).values({ sareeId: s.id, view, model: c.model, prompt, sourceUrls: sourcesFor(row), createdBy: ctx.email, costUsd: q.usdEach == null ? null : String(q.usdEach) }).returning();
+      // The photo row and its wallet charge are made together: no photo is ever made without being paid for.
+      let g: Gen; let price = 0;
+      try {
+        g = await db.transaction(async (tx) => {
+          const [ins] = await tx.insert(viewGenerations).values({ sareeId: s.id, view, model: c.model, prompt, sourceUrls: sourcesFor(row), createdBy: ctx.email, costUsd: q.usdEach == null ? null : String(q.usdEach) }).returning();
+          price = await chargePhoto(tx, { item: 'saree', generationId: ins!.id, productId: s.id, label: VIEW_LABELS[view], costUsd: q.usdEach, by: ctx.email });
+          return ins!;
+        });
+      } catch (e) {
+        skipped.push(`${s.id} ${VIEW_LABELS[view]}: ${e instanceof Error ? e.message : 'could not charge the wallet'}`);
+        broke = true; break;
+      }
       try {
         const { requestId } = await hf.submit(c.model, buildBody(c.model, prompt, refs), { webhookUrl: opts.webhookUrl, idempotencyKey: g!.id });
         await db.update(viewGenerations).set({ requestId, updatedAt: new Date() }).where(eq(viewGenerations.id, g!.id));
-        started++;
+        started++; paise += price;
       } catch (e) {
         const msg = e instanceof Error ? e.message.slice(0, 200) : 'could not start';
         await db.update(viewGenerations).set({ status: 'failed', error: msg, costUsd: null, updatedAt: new Date() }).where(eq(viewGenerations.id, g!.id));
         skipped.push(`${s.id} ${VIEW_LABELS[view]}: ${msg}`);
-        if (/API key|out of credits/.test(msg)) break; // the rest would fail the same way
+        if (/API key|out of credits/.test(msg)) { broke = true; break; } // the rest would fail the same way
       }
     }
     await audit(db, ctx, 'saree.views_generate', 'saree', s.id, null, { views: s.views, model: c.model, usdEach: q.usdEach });
   }
-  return { started, usd: Math.round(each * started * 10000) / 10000, skipped };
+  await refundFailed(db);
+  return { started, usd: Math.round(each * started * 10000) / 10000, paise, skipped };
 }
 
 // ───────── results ─────────
@@ -154,6 +174,7 @@ export async function applyStatus(db: Db, g: Gen, st: HfStatus, hf?: HfClient): 
   if (st.status !== 'completed' || !st.images[0]) {
     const error = st.status === 'nsfw' ? 'Higgsfield flagged the result as unsafe' : st.status === 'canceled' ? 'Cancelled' : st.error || 'Generation failed';
     await db.update(viewGenerations).set({ status: 'failed', error, updatedAt: new Date() }).where(eq(viewGenerations.id, g.id));
+    await refundFailed(db);
     return 'failed';
   }
   try {
@@ -164,6 +185,7 @@ export async function applyStatus(db: Db, g: Gen, st: HfStatus, hf?: HfClient): 
     return done ? 'ready' : g.status;
   } catch (e) {
     await db.update(viewGenerations).set({ status: 'failed', error: e instanceof Error ? e.message.slice(0, 200) : 'Could not save the result', updatedAt: new Date() }).where(eq(viewGenerations.id, g.id));
+    await refundFailed(db);
     return 'failed';
   }
 }
@@ -176,6 +198,7 @@ export async function refreshPending(db: Db, sareeId?: string, limit = 20): Prom
   if (!jobs.length) return 0;
   await db.update(viewGenerations).set({ status: 'failed', error: 'Timed out', updatedAt: new Date() })
     .where(and(inArray(viewGenerations.status, [...PENDING]), lt(viewGenerations.createdAt, new Date(Date.now() - 2 * 3600_000))));
+  await refundFailed(db);
   const hf = client();
   let changed = 0;
   for (const g of jobs) {

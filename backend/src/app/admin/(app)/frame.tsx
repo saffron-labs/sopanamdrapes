@@ -16,6 +16,7 @@ function activeOf(path: string): string | null {
   if (path === '/admin/orders') return 'orderlist';
   if (path.startsWith('/admin/orders/')) return 'orders';
   if (path.startsWith('/admin/promos')) return 'promos';
+  if (path.startsWith('/admin/wallet')) return 'wallet';
   if (path.startsWith('/admin/delivery')) return 'delivery';
   if (path.startsWith('/admin/whatsapp')) return 'whatsapp';
   if (path.startsWith('/admin/team')) return 'team';

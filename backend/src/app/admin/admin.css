@@ -277,3 +277,15 @@ body{margin:0}
 .lg .lk-nm b{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lg .lk-nm i{font-style:normal;color:var(--cb-muted);font-size:12px}
 .lg .lk-foot{padding-top:4px}
+
+/* AI photo wallet history: a table on wide screens, stacked rows on phones */
+.lg .wtable .w-only{display:none}
+@media (max-width:640px){
+  .lg .wtable thead{display:none}
+  .lg .wtable tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"what amt" "det bal" "when hf";gap:2px 12px;padding:14px 0;border-bottom:1px solid var(--cb-line)}
+  .lg .wtable tr:last-child{border-bottom:0}
+  .lg .wtable td{border:0;padding:0;background:none!important}
+  .lg .wtable .w-what{grid-area:what}.lg .wtable .w-amt{grid-area:amt}.lg .wtable .w-det{grid-area:det}.lg .wtable .w-bal{grid-area:bal;color:var(--cb-muted);font-size:13px}
+  .lg .wtable .w-when{grid-area:when;font-size:12.5px}.lg .wtable .w-hf{grid-area:hf}
+  .lg .wtable .w-only{display:inline}
+}

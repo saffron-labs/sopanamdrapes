@@ -11,6 +11,7 @@ import { badRequest, notFound } from '@/lib/errors';
 import { assertCan } from '@/lib/rbac';
 import { buildBody, hfConfig, hfConfigured, httpClient, type HfClient, type HfStatus } from './higgsfield';
 import { LOCAL_DIR, MEDIA_NAME, storeProductImage } from './storage';
+import { chargePhoto, notEnoughMessage, refundFailed, walletQuote, type WalletQuote } from './ai-wallet';
 import { spentTodayUsd } from './view-generation';
 
 type Row = typeof ornaments.$inferSelect;
@@ -101,7 +102,7 @@ export function missingShots(row: Pick<Row, 'shots' | 'images'>, open: Pick<Gen,
   return GENERATED_SHOTS.filter((k) => !row.shots[k] && !busy.has(k));
 }
 
-export type ShotQuote = { id: string; name: string; shots: ShotKey[]; problem?: string; views: number; usdEach: number | null; usdTotal: number | null; inrTotal: number | null; spentTodayUsd: number; capUsd: number; model: string; configured: boolean };
+export type ShotQuote = { id: string; name: string; shots: ShotKey[]; problem?: string; views: number; usdEach: number | null; usdTotal: number | null; inrTotal: number | null; spentTodayUsd: number; capUsd: number; overCap: boolean; model: string; configured: boolean; wallet: WalletQuote };
 
 async function spentToday(db: Db): Promise<number> {
   const IST = 5.5 * 3600_000;
@@ -125,7 +126,11 @@ export async function quoteShots(db: Db, ctx: AdminCtx, id: string): Promise<Sho
   let usdEach: number | null = null;
   if (shots.length && configured) usdEach = await client().estimate(c.model, buildBody(c.model, promptFor(shots[0]!, row), ['https://example.com/reference.jpg']));
   const usdTotal = usdEach == null ? null : Math.round(usdEach * shots.length * 10000) / 10000;
-  return { id, name: row.name, shots, problem, views: shots.length, usdEach, usdTotal, inrTotal: usdTotal == null ? null : Math.round(usdTotal * c.usdToInr), spentTodayUsd: await spentToday(db), capUsd: c.dailyCapUsd, model: c.model, configured };
+  const spent = await spentToday(db);
+  return {
+    id, name: row.name, shots, problem, views: shots.length, usdEach, usdTotal, inrTotal: usdTotal == null ? null : Math.round(usdTotal * c.usdToInr), spentTodayUsd: spent, capUsd: c.dailyCapUsd,
+    overCap: usdTotal != null && spent + usdTotal > c.dailyCapUsd + 1e-9, model: c.model, configured, wallet: await walletQuote(db, 'ornament', shots.length),
+  };
 }
 
 async function publicUrl(hf: HfClient, url: string): Promise<string> {
@@ -137,29 +142,42 @@ async function publicUrl(hf: HfClient, url: string): Promise<string> {
 }
 
 /** Starts one Higgsfield request per missing shot. Refuses to go over the daily spend cap. */
-export async function startShots(db: Db, ctx: AdminCtx, id: string, opts: { webhookUrl?: string; maxUsd?: number } = {}): Promise<{ started: number; usd: number; skipped: string[] }> {
+export async function startShots(db: Db, ctx: AdminCtx, id: string, opts: { webhookUrl?: string; maxUsd?: number; maxPaise?: number } = {}): Promise<{ started: number; usd: number; paise: number; skipped: string[] }> {
   const q = await quoteShots(db, ctx, id);
   if (q.problem) throw badRequest(`Nothing to generate: ${q.problem}`);
   if (!q.views) throw badRequest('Both photos already exist or are being made');
   const each = q.usdEach ?? 0;
   if (opts.maxUsd != null && q.usdTotal != null && q.usdTotal > opts.maxUsd + 1e-9) throw badRequest(`The price changed to $${q.usdTotal.toFixed(2)}. Check it and try again`);
-  if (q.spentTodayUsd + each * q.views > q.capUsd + 1e-9) throw badRequest(`That would pass today's Higgsfield limit of $${q.capUsd.toFixed(2)} ($${q.spentTodayUsd.toFixed(2)} used). Try again tomorrow, or raise HIGGSFIELD_DAILY_CAP_USD`);
+  if (opts.maxPaise != null && q.wallet.totalPaise > opts.maxPaise) throw badRequest('The photo price changed. Check it and try again');
+  if (!q.wallet.enough) throw badRequest(notEnoughMessage(q.wallet, q.views));
+  if (q.spentTodayUsd + each * q.views > q.capUsd + 1e-9) throw badRequest("That would pass today's AI photo limit. Try again tomorrow");
   const [row] = await db.select().from(ornaments).where(eq(ornaments.id, id));
   if (!row) throw notFound('Ornament not found');
   const hf = client();
   const c = hfConfig();
   const source = sourceFor(row)!;
   const skipped: string[] = [];
-  let started = 0;
+  let started = 0; let paise = 0;
   let ref: string;
   try { ref = await publicUrl(hf, source); } catch (e) { throw badRequest(e instanceof Error ? e.message : 'The product photo is not reachable'); }
   for (const shot of q.shots) {
     const prompt = promptFor(shot, row);
-    const [g] = await db.insert(ornamentGenerations).values({ ornamentId: id, shot, model: c.model, prompt, sourceUrls: [source], createdBy: ctx.email, costUsd: q.usdEach == null ? null : String(q.usdEach) }).returning();
+    // The photo row and its wallet charge are made together: no photo is ever made without being paid for.
+    let g: Gen; let price = 0;
+    try {
+      g = await db.transaction(async (tx) => {
+        const [ins] = await tx.insert(ornamentGenerations).values({ ornamentId: id, shot, model: c.model, prompt, sourceUrls: [source], createdBy: ctx.email, costUsd: q.usdEach == null ? null : String(q.usdEach) }).returning();
+        price = await chargePhoto(tx, { item: 'ornament', generationId: ins!.id, productId: id, label: shotLabel(row.slot, shot), costUsd: q.usdEach, by: ctx.email });
+        return ins!;
+      });
+    } catch (e) {
+      skipped.push(`${shotLabel(row.slot, shot)}: ${e instanceof Error ? e.message : 'could not charge the wallet'}`);
+      break;
+    }
     try {
       const { requestId } = await hf.submit(c.model, buildBody(c.model, prompt, [ref]), { webhookUrl: opts.webhookUrl, idempotencyKey: g!.id });
       await db.update(ornamentGenerations).set({ requestId, updatedAt: new Date() }).where(eq(ornamentGenerations.id, g!.id));
-      started++;
+      started++; paise += price;
     } catch (e) {
       const msg = e instanceof Error ? e.message.slice(0, 200) : 'could not start';
       await db.update(ornamentGenerations).set({ status: 'failed', error: msg, costUsd: null, updatedAt: new Date() }).where(eq(ornamentGenerations.id, g!.id));
@@ -168,7 +186,8 @@ export async function startShots(db: Db, ctx: AdminCtx, id: string, opts: { webh
     }
   }
   await audit(db, ctx, 'ornament.shots_generate', 'ornament', id, null, { shots: q.shots, model: c.model, usdEach: q.usdEach });
-  return { started, usd: Math.round(each * started * 10000) / 10000, skipped };
+  await refundFailed(db);
+  return { started, usd: Math.round(each * started * 10000) / 10000, paise, skipped };
 }
 
 // ───────── results ─────────
@@ -182,6 +201,7 @@ export async function applyShotStatus(db: Db, g: Gen, st: HfStatus, hf?: HfClien
   if (st.status !== 'completed' || !st.images[0]) {
     const error = st.status === 'nsfw' ? 'Higgsfield flagged the result as unsafe' : st.status === 'canceled' ? 'Cancelled' : st.error || 'Generation failed';
     await db.update(ornamentGenerations).set({ status: 'failed', error, updatedAt: new Date() }).where(eq(ornamentGenerations.id, g.id));
+    await refundFailed(db);
     return 'failed';
   }
   try {
@@ -192,6 +212,7 @@ export async function applyShotStatus(db: Db, g: Gen, st: HfStatus, hf?: HfClien
     return done ? 'ready' : g.status;
   } catch (e) {
     await db.update(ornamentGenerations).set({ status: 'failed', error: e instanceof Error ? e.message.slice(0, 200) : 'Could not save the result', updatedAt: new Date() }).where(eq(ornamentGenerations.id, g.id));
+    await refundFailed(db);
     return 'failed';
   }
 }
@@ -204,6 +225,7 @@ export async function refreshPendingShots(db: Db, ornamentId?: string, limit = 2
   if (!jobs.length) return 0;
   await db.update(ornamentGenerations).set({ status: 'failed', error: 'Timed out', updatedAt: new Date() })
     .where(and(inArray(ornamentGenerations.status, [...PENDING]), lt(ornamentGenerations.createdAt, new Date(Date.now() - 2 * 3600_000))));
+  await refundFailed(db);
   const hf = client();
   let changed = 0;
   for (const g of jobs) {

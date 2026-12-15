@@ -126,6 +126,35 @@ export const ornamentGenerations = pgTable('ornament_generations', {
   uniqueIndex('ornament_generations_request_idx').on(t.requestId),
 ]);
 
+// ───────────────────────── AI photo wallet ─────────────────────────
+
+/** A prepaid rupee wallet for AI photos: recharges add to it, each generated photo is charged when it starts, and a failed one is refunded. */
+export const WALLET_KINDS = ['recharge', 'charge', 'refund', 'adjustment'] as const;
+export type WalletKind = (typeof WALLET_KINDS)[number];
+export const WALLET_ITEMS = ['saree', 'ornament'] as const;
+export type WalletItem = (typeof WALLET_ITEMS)[number];
+
+/** Append-only ledger: the balance is the sum of amount_paise (positive adds money, negative spends it). */
+export const walletEntries = pgTable('wallet_entries', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  kind: text('kind', { enum: WALLET_KINDS }).notNull(),
+  amountPaise: integer('amount_paise').notNull(),
+  item: text('item', { enum: WALLET_ITEMS }),
+  /** The view_generations or ornament_generations row a charge or refund belongs to. */
+  generationId: uuid('generation_id'),
+  /** Saree or ornament id (SA00011, OR00003). */
+  productId: text('product_id'),
+  label: text('label'),
+  /** What Higgsfield charged for this photo. Shown only to the people who run the wallet. */
+  costUsd: numeric('cost_usd', { precision: 10, scale: 4 }),
+  note: text('note'),
+  createdBy: text('created_by').notNull(),
+  createdAt: createdAt(),
+}, (t) => [
+  index('wallet_entries_created_idx').on(t.createdAt),
+  uniqueIndex('wallet_entries_generation_idx').on(t.kind, t.generationId).where(sql`${t.generationId} is not null`),
+]);
+
 export const ornaments = pgTable('ornaments', {
   id: text('id').primaryKey(), // OR00001
   slot: text('slot', { enum: SLOTS }).notNull(),
@@ -464,6 +493,7 @@ export const tableNames = [
   'sarees', 'ornaments', 'default_looks', 'customers', 'addresses', 'wishlist', 'sessions', 'otp_challenges', 'orders', 'order_items',
   'order_events', 'payments', 'refunds', 'return_requests', 'webhook_events', 'promo_codes', 'promo_redemptions', 'stock_movements',
   'settings', 'admin_users', 'admin_sessions', 'audit_log', 'rate_limits', 'view_generations', 'whatsapp_templates', 'whatsapp_messages',
+  'wallet_entries',
 ] as const;
 
 // ---- Intelligence room: first-party, anonymous traffic. No IP addresses are stored. ----

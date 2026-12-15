@@ -10,6 +10,7 @@ import { env } from '@/lib/env';
 import { hfConfig } from '@/services/higgsfield';
 import { approveShot, quoteShots, refreshPendingShots, rejectShot, setShotPhoto, startShots, type ShotQuote } from '@/services/ornament-shots';
 import { isUuid } from '@/services/view-generation';
+import { shopView } from '@/services/ai-wallet';
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -46,16 +47,17 @@ const webhookUrl = () => {
   return hfConfig().webhookSecret && origin.startsWith('https://') ? `${origin}/api/v1/webhooks/higgsfield` : undefined;
 };
 
-export async function quoteShotsAction(id: string): Promise<Result<{ quote: ShotQuote }>> {
-  try { const ctx = await requireAdmin('catalog.write'); return { ok: true, quote: await quoteShots(db(), ctx, ornamentId(id)) }; } catch (e) { return fail(e); }
+export async function quoteShotsAction(id: string): Promise<Result<{ quote: ShotQuote & { showCost: boolean } }>> {
+  try { const ctx = await requireAdmin('catalog.write'); return { ok: true, quote: shopView(await quoteShots(db(), ctx, ornamentId(id)), ctx) }; } catch (e) { return fail(e); }
 }
 
-export async function startShotsAction(id: string, maxUsd: number | null): Promise<Result<{ started: number; usd: number; skipped: string[] }>> {
+/** `maxPaise` is the wallet total the admin agreed to; nothing runs if the price has gone up since. */
+export async function startShotsAction(id: string, maxPaise: number | null): Promise<Result<{ started: number; paise: number; skipped: string[] }>> {
   try {
     const ctx = await requireAdmin('catalog.write');
-    const r = await startShots(db(), ctx, ornamentId(id), { webhookUrl: webhookUrl(), maxUsd: maxUsd ?? undefined });
-    revalidatePath(`/admin/catalog/ornament/${id}`);
-    return { ok: true, ...r };
+    const r = await startShots(db(), ctx, ornamentId(id), { webhookUrl: webhookUrl(), maxPaise: maxPaise ?? undefined });
+    revalidatePath(`/admin/catalog/ornament/${id}`); revalidatePath('/admin/wallet');
+    return { ok: true, started: r.started, paise: r.paise, skipped: r.skipped };
   } catch (e) { return fail(e); }
 }
 

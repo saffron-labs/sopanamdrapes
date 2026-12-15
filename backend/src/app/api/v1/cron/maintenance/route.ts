@@ -8,6 +8,7 @@ import { purgeExpiredAdminSessions } from '@/services/admin-auth';
 import { hfConfigured } from '@/services/higgsfield';
 import { refreshPending } from '@/services/view-generation';
 import { refreshPendingShots } from '@/services/ornament-shots';
+import { refundFailed } from '@/services/ai-wallet';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,5 +24,7 @@ export async function GET(req: Request) {
   // Generated Styling Room views: pick up results the webhook missed.
   const views = hfConfigured() ? await refreshPending(d).catch((e) => { console.error('[cron] views', e); return 0; }) : 0;
   const shots = hfConfigured() ? await refreshPendingShots(d).catch((e) => { console.error('[cron] ornament shots', e); return 0; }) : 0;
-  return Response.json({ ok: true, expired, closed, views, shots });
+  // AI photo wallet: return the money for any photo that failed (each is refunded once).
+  const refunds = await refundFailed(d).catch((e) => { console.error('[cron] wallet refunds', e); return 0; });
+  return Response.json({ ok: true, expired, closed, views, shots, refunds });
 }
