@@ -6,7 +6,7 @@ import type { AdminCtx } from '@/lib/audit';
 import { resetEnvCache } from '@/lib/env';
 import { clearSettingsCache } from '@/lib/settings';
 import {
-  isWalletManager, recordAdjustment, recordRecharge, refundFailed, setWalletPrices, shopView, walletBalance, walletCsv, walletHistory, walletSummary,
+  isWalletManager, walletCard, recordAdjustment, recordRecharge, refundFailed, setWalletPrices, shopView, walletBalance, walletCsv, walletHistory, walletSummary,
 } from '@/services/ai-wallet';
 import { updateSettings } from '@/services/admin-misc';
 import { addIntakePhoto, createIntakeDraft } from '@/services/bulk-intake';
@@ -231,5 +231,13 @@ describe('AI photo wallet', () => {
     expect(await pr.json()).toEqual({ sareePhotoPaise: 1250, ornamentPhotoPaise: 800 });
     expect((await opsPricesPut(call('/prices', { method: 'PUT', body: JSON.stringify({ sareePhotoRupees: 0 }) }))).status).toBe(400);
     delete process.env.WALLET_OPS_KEY; resetEnvCache();
+  });
+
+  it('tells the dashboard how many full saree and accessory sets the balance covers', async () => {
+    const d = await freshDb();
+    expect(await walletCard(d)).toMatchObject({ balancePaise: 0, sarees: 0, ornaments: 0, low: true });
+    await recordRecharge(d, labs(), 1000, 'UPI 1');
+    // ₹10 a saree photo × 4 = ₹40 a saree; ₹7.50 × 2 = ₹15 an accessory
+    expect(await walletCard(d)).toMatchObject({ balancePaise: 100_000, sarees: 25, ornaments: 66, sareeSet: 4, ornamentSet: 2, low: false, href: '/admin/wallet' });
   });
 });

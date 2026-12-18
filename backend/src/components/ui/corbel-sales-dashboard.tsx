@@ -55,6 +55,7 @@ import {
   Search,
   Settings,
   ShoppingCart,
+  Wallet,
   Store,
   Sun,
   TriangleAlert,
@@ -100,12 +101,17 @@ export interface CorbelData {
   notices: { id: string; kind: "order" | "alert" | "package"; text: string; ago: number }[];
   team: { initials: string; name: string; hue: number }[];
   live: number;
+  /** AI photo wallet, for people who can make AI photos. */
+  wallet?: CorbelWallet;
   ownerEmail?: string;
   subtitle?: string;
 }
 /** Pages of the template that exist for real elsewhere: opening one navigates there. */
 export type CorbelLinks = Partial<Record<string, string>>;
 export type CorbelAdvance = (orderNumber: string) => Promise<{ ok: boolean; message: string }>;
+
+/** The AI photo wallet card on the dashboard: balance and how many full photo sets it still covers. */
+export interface CorbelWallet { balancePaise: number; sarees: number; ornaments: number; sareeSet: number; ornamentSet: number; low: boolean; href: string }
 
 /** A page of the wider admin that is listed under More. */
 export interface CorbelExtra { id: string; label: string; href: string }
@@ -412,6 +418,8 @@ const STYLE = `
 .cb-well{background:var(--cb-well)}
 .cb-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 16px;border-radius:999px;background:var(--cb-glass-2);box-shadow:inset 0 0 0 1px var(--cb-line-2);font-weight:600;font-size:13.5px;white-space:nowrap;transition:background-color .2s,color .2s}
 .cb-btn:hover{background:var(--cb-glass-3)}
+.cb-wallet{height:auto;min-height:40px;padding:5px 16px 5px 14px}
+.cb-wallet-low{margin-left:6px;padding:1px 7px;border-radius:99px;font-size:11px;font-weight:700;background:var(--cb-warn-soft,#fbecd0);color:var(--cb-warn,#9a6700)}
 .cb-btn-ink{background:var(--cb-pill);color:var(--cb-on-pill);box-shadow:none}
 .cb-btn-ink:hover{background:color-mix(in srgb,var(--cb-pill) 84%,var(--cb-primary))}
 .cb-btn-ghost{background:transparent;box-shadow:none;color:var(--cb-muted)}
@@ -1241,7 +1249,21 @@ function Donut({ scope }: { scope: Scope }) {
   );
 }
 
-function DashboardView({ storeName, onGo, toast }: { storeName: string; onGo: (v: View) => void; toast: (t: string) => void }) {
+function WalletCard({ w, onOpen }: { w: CorbelWallet; onOpen: (href: string) => void }) {
+  const rupees = "₹" + Math.floor(w.balancePaise / 100).toLocaleString("en-IN");
+  const tip = `AI photo wallet. A saree set is ${w.sareeSet} photos, an accessory set is ${w.ornamentSet}. Open the wallet for history and recharges.`;
+  return (
+    <button type="button" className="cb-btn cb-wallet max-sm:w-full" onClick={() => onOpen(w.href)} title={tip} aria-label={`AI photo wallet: ${rupees} credit, enough for about ${w.sarees} sarees or ${w.ornaments} accessories`}>
+      <Wallet size={16} aria-hidden="true" />
+      <span className="flex flex-col items-start leading-[1.15]">
+        <span className="text-[13.5px]">{rupees} <span className="cb-faint font-medium">AI credit</span>{w.low ? <span className="cb-wallet-low">Low</span> : null}</span>
+        <span className="cb-faint text-[11.5px] font-medium">≈ {w.sarees.toLocaleString("en-IN")} saree{w.sarees === 1 ? "" : "s"} or {w.ornaments.toLocaleString("en-IN")} accessor{w.ornaments === 1 ? "y" : "ies"}</span>
+      </span>
+    </button>
+  );
+}
+
+function DashboardView({ storeName, onGo, toast, wallet, onOpen }: { storeName: string; onGo: (v: View) => void; toast: (t: string) => void; wallet?: CorbelWallet; onOpen: (href: string) => void }) {
   const [scope, setScope] = useState<Scope>("all");
   const [exported, setExported] = useState(false);
   const k = KPI[scope];
@@ -1273,7 +1295,8 @@ function DashboardView({ storeName, onGo, toast }: { storeName: string; onGo: (v
           <Segmented tabs label="Sales channel" items={SCOPES} value={scope} onChange={setScope} />
         </div>
         <p className="cb-faint flex items-center gap-1.5 text-[12.5px] max-md:hidden"><Clock size={15} aria-hidden="true" />{["January","February","March","April","May","June","July","August","September","October","November","December"][MONTH]} {YEAR}, month to date</p>
-        <div className="flex gap-2 max-sm:w-full">
+        <div className="flex flex-wrap gap-2 max-sm:w-full">
+          {wallet ? <WalletCard w={wallet} onOpen={onOpen} /> : null}
           <button type="button" className="cb-btn max-sm:flex-1" onClick={() => onGo("orders")}><ShoppingCart size={16} aria-hidden="true" />Open orders</button>
           <button type="button" className="cb-btn cb-btn-ink max-sm:flex-1" onClick={doExport}>
             <motion.span key={String(exported)} initial={{ scale: 0.72 }} animate={{ scale: 1 }} transition={{ duration: 0.55, ease: BACK }} className="inline-flex">
@@ -3206,7 +3229,7 @@ export default function CorbelDashboard({
 
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={view} className={locked ? "flex flex-col lg:flex-1" : undefined} exit={{ opacity: 0, y: -8, transition: { duration: 0.2 } }}>
-                {view === "dashboard" && <DashboardView storeName={storeName} onGo={go} toast={toast} />}
+                {view === "dashboard" && <DashboardView storeName={storeName} onGo={go} toast={toast} wallet={data?.wallet} onOpen={(href) => { if (onNavigate) onNavigate(href); else window.location.href = href; }} />}
                 {view === "orders" && <OrdersView orders={orders} onOpen={setOpenOrder} />}
                 {view === "settings" && (
                   <SettingsView

@@ -3,6 +3,7 @@ import { requireAdmin } from '@/admin/session';
 import { can, type Permission } from '@/lib/rbac';
 import { db } from '@/db/client';
 import { corbelData, withoutReports } from '@/services/corbel-data';
+import { walletCard } from '@/services/ai-wallet';
 import { AdminFrame } from './frame';
 import './corbel.css';
 
@@ -25,6 +26,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const owner = ctx.email.split('@')[0]!.replace(/[._-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   const full = await corbelData(db(), owner, ctx.email);
   const data = can(ctx.role, 'reports.read') ? full : withoutReports(full);
+  // The AI photo wallet card is for people who can make AI photos. A missing wallet table must not break the dashboard.
+  if (can(ctx.role, 'catalog.write')) data.wallet = await walletCard(db()).catch(() => undefined);
   const extras = EXTRAS.filter((x) => can(ctx.role, x.perm)).map(({ id, label, href }) => ({ id, label, href }));
   return (
     <Suspense fallback={null}>
