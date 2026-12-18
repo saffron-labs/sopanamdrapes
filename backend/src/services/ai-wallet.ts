@@ -282,3 +282,18 @@ export async function opsSetPrices(db: Db, p: { sareePhotoRupees?: unknown; orna
   await savePrices(db, opsCtx(typeof p.recordedBy === 'string' ? p.recordedBy : ''), { sareeRupees: n(p.sareePhotoRupees), ornamentRupees: n(p.ornamentPhotoRupees), lowRupees: n(p.lowBalanceRupees) });
   return (await opsSummary(db)).prices;
 }
+
+/** Photos in one full set: a saree's four missing views (close-up, back, pallu, weave), an accessory's worn and close-up shots. */
+export const SAREE_SET = 4;
+export const ORNAMENT_SET = 2;
+
+/** The small wallet card on the dashboard. */
+export async function walletCard(db: Db) {
+  const s = await getSettings(db);
+  const balancePaise = await walletBalance(db);
+  const per = (each: number, n: number) => Math.max(0, Math.floor(balancePaise / (each * n)));
+  return {
+    balancePaise, sarees: per(s.aiSareePhotoPaise, SAREE_SET), ornaments: per(s.aiOrnamentPhotoPaise, ORNAMENT_SET),
+    sareeSet: SAREE_SET, ornamentSet: ORNAMENT_SET, low: balancePaise < s.aiLowBalancePaise, href: '/admin/wallet',
+  };
+}
