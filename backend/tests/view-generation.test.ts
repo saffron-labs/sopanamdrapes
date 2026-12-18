@@ -12,6 +12,8 @@ import {
 } from '@/services/view-generation';
 import { LOCAL_DIR } from '@/services/storage';
 import { freshDb as emptyDb } from './helpers';
+import { resetEnvCache } from '@/lib/env';
+import { ornamentPhoto } from '@/lib/ornament-photo';
 
 /** A clean database whose AI photo wallet has ₹1,000, so photos can start. */
 const freshDb = async () => { const d = await emptyDb(); await d.insert(walletEntries).values({ kind: 'recharge', amountPaise: 100_000, note: 'test', createdBy: 'test' }); return d; };
@@ -149,14 +151,14 @@ describe('Higgsfield view generation', () => {
       { id: 'OR00001', slot: 'necklace', name: 'Temple Necklace', mrpPaise: 100, images: ['https://cdn.test/n.jpg'] },
       { id: 'OR00002', slot: 'necklace', name: 'Second Necklace', mrpPaise: 100, images: ['https://cdn.test/n2.jpg'] },
       { id: 'OR00003', slot: 'earrings', name: 'Jhumka', mrpPaise: 100, shots: { product: 'https://cdn.test/e.jpg' } },
-      { id: 'OR00004', slot: 'bangles', name: 'No Photo Bangles', mrpPaise: 100 },
+      { id: 'OR00044', slot: 'bangles', name: 'No Photo Bangles', mrpPaise: 100 },
     ]);
     expect((await quoteLook(d, ctx(), id, 'bridal', [])).problem).toMatch(/accessory/);
-    const q = await quoteLook(d, ctx(), id, 'bridal', ['OR00001', 'OR00002', 'OR00003', 'OR00004']);
+    const q = await quoteLook(d, ctx(), id, 'bridal', ['OR00001', 'OR00002', 'OR00003', 'OR00044']);
     // one per type, only pieces with a photo
     expect(q.pieces.map((p) => p.id)).toEqual(['OR00001', 'OR00003']);
     expect(q).toMatchObject({ references: 3, views: 1, problem: undefined });
-    await startLook(d, ctx(), id, 'bridal', ['OR00001', 'OR00002', 'OR00003', 'OR00004']);
+    await startLook(d, ctx(), id, 'bridal', ['OR00001', 'OR00002', 'OR00003', 'OR00044']);
     const body = hf.submits[0]!.body;
     expect(body.image_urls).toEqual(['https://hf.example/up/1.jpg', 'https://cdn.test/n.jpg', 'https://cdn.test/e.jpg']);
     expect(body.prompt).toContain('photo 2 is the necklace (Temple Necklace); photo 3 is the earrings (Jhumka)');
@@ -173,6 +175,25 @@ describe('Higgsfield view generation', () => {
     expect(await approveGeneration(d, ctx(), g!.id)).toEqual({ view: 'look_bridal', url: g!.resultUrl });
     // a look photo does not touch the saree's own photos
     expect(await row(d, id)).toMatchObject({ views: before.views, images: before.images });
+  });
+
+  it('uses the storefront photo for seeded accessories whose image is a placeholder', async () => {
+    const d = await freshDb();
+    const hf = fake(); setHfClient(hf);
+    const id = await saree(d, ['model']);
+    await d.insert(ornaments).values([{ id: 'OR00007', slot: 'earrings', name: 'Jhumka', mrpPaise: 100, images: ['/images/ornaments/OR00007.png'] }]);
+    await expect(startLook(d, ctx(), id, 'light', ['OR00007'])).rejects.toThrow(/not reachable/); // APP_ORIGIN is http in tests
+    process.env.APP_ORIGIN = 'https://shop.test'; resetEnvCache();
+    try {
+      await startLook(d, ctx(), id, 'light', ['OR00007']);
+      expect(hf.submits.at(-1)!.body.image_urls).toContain('https://shop.test/img/orn/OR00007.jpg');
+    } finally { process.env.APP_ORIGIN = 'http://localhost:3000'; resetEnvCache(); }
+  });
+
+  it('picks a real accessory photo, else the built-in storefront photo', () => {
+    expect(ornamentPhoto({ id: 'OR00001', images: ['/images/ornaments/OR00001.png'], shots: {} }, { small: true })).toBe('/img/orn/OR00001-s.jpg');
+    expect(ornamentPhoto({ id: 'OR00001', images: ['https://cdn.test/a.jpg'], shots: {} })).toBe('https://cdn.test/a.jpg');
+    expect(ornamentPhoto({ id: 'OR00030', images: ['/images/x.png'], shots: {} })).toBeUndefined();
   });
 
   it('accepts a webhook result for a known request', async () => {

@@ -20,6 +20,7 @@ import { fullViewOf } from '@/services/bulk-intake';
 import { LookSlots } from './look-slots';
 import { LOOKS } from './look-labels';
 import { effectivePrice } from '@/lib/pricing';
+import { ornamentPhoto } from '@/lib/ornament-photo';
 import { GenerateViews } from '../../intake/generate-views';
 import { ProductWizard } from '../../product-wizard';
 import { Badge, Field, Flash, Head, one, type SP } from '../../../../ui';
@@ -183,7 +184,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
 
       {kind === 'saree' && p && write ? (() => {
         const now = new Date();
-        const pickable = orn.map((o) => ({ id: o.id, name: o.name, slot: o.slot, rupees: Math.round(effectivePrice(o, now) / 100), img: o.shots.product ?? o.images[0] }));
+        const pickable = orn.map((o) => ({ id: o.id, name: o.name, slot: o.slot, rupees: Math.round(effectivePrice(o, now) / 100), img: ornamentPhoto(o, { small: true }) }));
         const boxes = LOOKS.map((l) => ({ ...l, photo: undefined, ornaments: [] as string[] }));
         return (
           <div className="card">

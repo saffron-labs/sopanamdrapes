@@ -12,6 +12,8 @@ import { assertCan } from '@/lib/rbac';
 import { fullViewOf, orderImages, pruneViews } from './bulk-intake';
 import { buildBody, hfConfig, hfConfigured, httpClient, type HfClient, type HfStatus } from './higgsfield';
 import { LOCAL_DIR, MEDIA_NAME, storeProductImage } from './storage';
+import { ornamentPhoto } from '@/lib/ornament-photo';
+import { env } from '@/lib/env';
 import { chargePhoto, notEnoughMessage, refundFailed, walletQuote, type WalletQuote } from './ai-wallet';
 
 type Row = typeof sarees.$inferSelect;
@@ -138,6 +140,12 @@ export async function quoteGeneration(db: Db, ctx: AdminCtx, ids: string[], only
 /** Higgsfield needs public https URLs. Photos on this server's own disk (local dev) are uploaded to Higgsfield first. */
 async function publicUrl(hf: HfClient, url: string): Promise<string> {
   if (/^https:\/\//.test(url)) return url;
+  // The storefront's built-in accessory photos are served by this app: send their public address.
+  if (/^\/img\/orn\/OR\d{5}\.jpg$/.test(url)) {
+    const origin = env().APP_ORIGIN;
+    if (!origin.startsWith('https://')) throw badRequest('A reference photo is not reachable');
+    return `${origin}${url}`;
+  }
   const m = url.match(/^\/media\/(.+)$/);
   if (!m || !MEDIA_NAME.test(m[1]!)) throw badRequest('A reference photo is not reachable');
   const bytes = await fs.readFile(path.join(LOCAL_DIR, m[1]!));
@@ -308,7 +316,7 @@ async function lookPieces(db: Db, ids: string[]): Promise<LookPiece[]> {
   const byId = new Map(rows.map((r) => [r.id, r]));
   const out: LookPiece[] = []; const slots = new Set<string>();
   for (const id of wanted) {
-    const r = byId.get(id); const photo = r?.shots.product ?? r?.images[0];
+    const r = byId.get(id); const photo = r ? ornamentPhoto(r) : undefined;
     if (!r || !photo || slots.has(r.slot)) continue;
     slots.add(r.slot); out.push({ id: r.id, name: r.name, slot: r.slot, photo });
   }
