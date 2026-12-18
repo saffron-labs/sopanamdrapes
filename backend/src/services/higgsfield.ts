@@ -25,6 +25,7 @@ export function hfConfig() {
     // Higgsfield shows "<id>:<secret>" together; if that whole string was pasted as the secret, keep only the part after the colon.
     keySecret: (e.HIGGSFIELD_API_KEY_SECRET || secretFromPair || '').trim().split(':').pop() ?? '',
     // Cheapest image model on the Higgsfield API that edits from reference photos (Dec 2026 price list: about $0.013/image).
+    // It takes up to 16 reference photos (image_urls) with enhance_prompt off, enough for a look: saree + up to 6 accessories.
     model: e.HIGGSFIELD_IMAGE_MODEL || 'marketing-studio/image',
     quality: e.HIGGSFIELD_QUALITY || 'medium',
     resolution: e.HIGGSFIELD_RESOLUTION || '1k',

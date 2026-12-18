@@ -36,6 +36,17 @@ const updatedAt = () => ts('updated_at').notNull().defaultNow();
 export const VIEW_KEYS = ['model', 'close', 'back', 'pallu', 'detail'] as const;
 export type ViewKey = (typeof VIEW_KEYS)[number];
 export const VIEW_LABELS: Record<ViewKey, string> = { model: 'Full view', close: 'Close-up', back: 'Back', pallu: 'Pallu', detail: 'The weave' };
+/** AI photos for the Styling Room's three style suggestions (Classic pairing, Light touch, Full bridal): the saree worn with that look's accessories. */
+export const LOOK_KEYS = ['default', 'light', 'bridal'] as const;
+export type LookKey = (typeof LOOK_KEYS)[number];
+export const LOOK_TARGETS = ['look_default', 'look_light', 'look_bridal'] as const;
+export type LookTarget = (typeof LOOK_TARGETS)[number];
+export const LOOK_TARGET_LABELS: Record<LookTarget, string> = { look_default: 'Classic pairing look', look_light: 'Light touch look', look_bridal: 'Full bridal look' };
+/** What a saree generation makes: one of the five views, or a look photo. */
+export const GEN_TARGETS = [...VIEW_KEYS, ...LOOK_TARGETS] as const;
+export type GenTarget = (typeof GEN_TARGETS)[number];
+export const isLookTarget = (t: string): t is LookTarget => (LOOK_TARGETS as readonly string[]).includes(t);
+export const genLabel = (t: GenTarget): string => (isLookTarget(t) ? LOOK_TARGET_LABELS[t] : VIEW_LABELS[t]);
 export type Intake = {
   batch?: string;
   source?: string;
@@ -84,7 +95,7 @@ export const GENERATION_STATUSES = ['queued', 'in_progress', 'ready', 'failed', 
 export const viewGenerations = pgTable('view_generations', {
   id: uuid('id').primaryKey().defaultRandom(),
   sareeId: text('saree_id').notNull().references(() => sarees.id, { onDelete: 'cascade' }),
-  view: text('view', { enum: VIEW_KEYS }).notNull(),
+  view: text('view', { enum: GEN_TARGETS }).notNull(),
   status: text('status', { enum: GENERATION_STATUSES }).notNull().default('queued'),
   requestId: text('request_id'),
   model: text('model').notNull(),

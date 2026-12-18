@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { asc, eq } from 'drizzle-orm';
 import { db } from '@/db/client';
-import { ornaments, SHOT_KEYS, SLOTS, VIEW_KEYS, VIEW_LABELS, WORLDS, type ViewKey } from '@/db/schema';
+import { isLookTarget, ornaments, SHOT_KEYS, SLOTS, VIEW_KEYS, VIEW_LABELS, WORLDS, type ViewKey } from '@/db/schema';
 import { requireAdmin } from '@/admin/session';
 import { can } from '@/lib/rbac';
 import { ApiError } from '@/lib/errors';
@@ -41,11 +41,14 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   const write = can(ctx.role, 'catalog.write');
   const orn = kind === 'saree' && !isNew ? await db().select({ id: ornaments.id, name: ornaments.name, slot: ornaments.slot, images: ornaments.images, shots: ornaments.shots, mrpPaise: ornaments.mrpPaise, discountPercent: ornaments.discountPercent, discountStartsAt: ornaments.discountStartsAt, discountEndsAt: ornaments.discountEndsAt }).from(ornaments).where(eq(ornaments.status, 'active')).orderBy(asc(ornaments.slot), asc(ornaments.id)) : [];
   const worlds = v<string[]>('worlds', []);
-  const gens = kind === 'saree' && p ? await listGenerations(db(), ctx, [p.id]) : [];
+  const allGens = kind === 'saree' && p ? await listGenerations(db(), ctx, [p.id]) : [];
+  // View photos show under "Made with AI"; look photos show inside their style suggestion box.
+  const gens = allGens.flatMap((g) => (isLookTarget(g.view) ? [] : [{ ...g, view: g.view as ViewKey }]));
+  const lookGens = allGens.flatMap((g) => (isLookTarget(g.view) ? [{ id: g.id, look: g.view.slice(5), status: g.status, url: g.resultUrl ?? undefined, error: g.error ?? undefined }] : []));
   const shotGens = kind === 'ornament' && p ? await listShotGenerations(db(), ctx, p.id) : [];
   const shotPending = shotGens.filter((g) => g.status === 'queued' || g.status === 'in_progress').length;
   const orSlot = (kind === 'ornament' ? v('slot', 'necklace') : 'necklace') as (typeof SLOTS)[number];
-  const genPending = gens.filter((g) => g.status === 'queued' || g.status === 'in_progress').length;
+  const genPending = allGens.filter((g) => g.status === 'queued' || g.status === 'in_progress').length;
 
   return (
     <>
@@ -140,6 +143,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
               <div key={k} className="bk-view">
                 <strong>{VIEW_LABELS[k]}</strong>
                 <SlotUpload id={p.id} view={k} label={VIEW_LABELS[k]} savedUrl={views[k]} fallbackUrl={k === 'model' ? mainShown ?? undefined : undefined} making={gens.some((g) => g.view === k && (g.status === 'queued' || g.status === 'in_progress'))} action={slotUploadAction} />
+                {k === 'model' && mainShown ? (
+                  <GenerateViews ids={[p.id]} pending={0} only={['model']} redo label="Improve with AI" />) : null}
                 {views[k] ? (
                   <form action={slotSetAction}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="url" value={views[k]} /><input type="hidden" name="view" value="" /><input type="hidden" name="back" value={back} />
                     <button className="btn ghost sm" type="submit">Make it an extra photo</button></form>) : null}
@@ -172,7 +177,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
                     <button className="btn ghost sm" type="submit">Apply</button></form>
                 </div>))}
               </div></>) : null}
-            <div className="sub" style={{ marginTop: 10 }}>JPG, PNG or WebP up to 5 MB. Replacing a view removes the old photo. Approving an AI photo puts it in its view and replaces what was there.</div>
+            <div className="sub" style={{ marginTop: 10 }}>JPG, PNG or WebP up to 5 MB. Replacing a view removes the old photo. Approving an AI photo puts it in its view and replaces what was there. Improve with AI remakes the Full view at the same quality as the AI views; approving it keeps your original as an extra photo.</div>
           </div>);
       })() : null}
 
@@ -185,8 +190,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
             <div className="head" style={{ marginBottom: 12 }}>
               <h2 style={{ margin: 0 }}>Style suggestions <span className="hint">the three looks shown in the Styling Room: a photo and the accessories for each</span></h2>
             </div>
-            <LookSlots sareeId={p.id} looks={boxes} ornaments={pickable} defaultIds={data!.looks} />
-            <div className="sub" style={{ marginTop: 10 }}>Upload the photo yourself (JPG, PNG or WebP up to 5 MB). A look left empty keeps the Styling Room’s own photo and pairing. Preview mode: looks are kept in this browser only until the database is connected.</div>
+            <LookSlots sareeId={p.id} looks={boxes} ornaments={pickable} defaultIds={data!.looks} gens={lookGens} />
+            <div className="sub" style={{ marginTop: 10 }}>Upload the photo yourself (JPG, PNG or WebP up to 5 MB), or pick the accessories and make the photo with AI: it sends the saree photo and each accessory&apos;s photo, and charges the wallet like a saree view. A look left empty keeps the Styling Room’s own photo and pairing. Preview mode: looks are kept in this browser only until the database is connected.</div>
           </div>);
       })() : null}
 
