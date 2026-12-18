@@ -5,7 +5,7 @@ import { headers } from 'next/headers';
 import { redirect, unstable_rethrow } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/db/client';
-import { VIEW_KEYS, type ViewKey } from '@/db/schema';
+import { LOOK_KEYS, VIEW_KEYS, type LookKey, type ViewKey } from '@/db/schema';
 import { requireAdmin } from '@/admin/session';
 import { ApiError } from '@/lib/errors';
 import {
@@ -13,7 +13,7 @@ import {
   saveIntakeRows, setPhotoView, type RowEdit,
 } from '@/services/bulk-intake';
 import { hfConfig } from '@/services/higgsfield';
-import { approveGeneration, isUuid, quoteGeneration, refreshPending, rejectGeneration, startGeneration, type Quote } from '@/services/view-generation';
+import { approveGeneration, isUuid, quoteGeneration, quoteLook, refreshPending, rejectGeneration, startGeneration, startLook, type LookQuote, type Quote } from '@/services/view-generation';
 import { env } from '@/lib/env';
 import { shopView } from '@/services/ai-wallet';
 
@@ -150,15 +150,16 @@ const webhookUrl = () => {
 };
 const viewList = (only?: string[]) => (only ?? []).map(viewOf).filter((v): v is ViewKey => !!v);
 
-export async function quoteViewsAction(ids: string[], only?: string[]): Promise<Result<{ quote: Quote & { showCost: boolean } }>> {
-  try { const ctx = await requireAdmin('catalog.write'); return { ok: true, quote: shopView(await quoteGeneration(db(), ctx, ids, viewList(only)), ctx) }; } catch (e) { return fail(e); }
+/** `redo` remakes the views in `only` even if they have a photo (the Full view's "Improve with AI"). */
+export async function quoteViewsAction(ids: string[], only?: string[], redo = false): Promise<Result<{ quote: Quote & { showCost: boolean } }>> {
+  try { const ctx = await requireAdmin('catalog.write'); return { ok: true, quote: shopView(await quoteGeneration(db(), ctx, ids, viewList(only), { redo: redo === true }), ctx) }; } catch (e) { return fail(e); }
 }
 
 /** `maxPaise` is the wallet total the admin agreed to; nothing runs if the price has gone up since. */
-export async function startViewsAction(ids: string[], maxPaise: number | null, only?: string[]): Promise<Result<{ started: number; paise: number; skipped: string[] }>> {
+export async function startViewsAction(ids: string[], maxPaise: number | null, only?: string[], redo = false): Promise<Result<{ started: number; paise: number; skipped: string[] }>> {
   try {
     const ctx = await requireAdmin('catalog.write');
-    const r = await startGeneration(db(), ctx, ids, { only: viewList(only), webhookUrl: webhookUrl(), maxPaise: maxPaise ?? undefined });
+    const r = await startGeneration(db(), ctx, ids, { only: viewList(only), redo: redo === true, webhookUrl: webhookUrl(), maxPaise: maxPaise ?? undefined });
     revalidatePath(QUEUE); revalidatePath('/admin/wallet');
     return { ok: true, started: r.started, paise: r.paise, skipped: r.skipped };
   } catch (e) { return fail(e); }
@@ -183,4 +184,34 @@ export async function generationDecisionAction(f: FormData) {
     if (decision === 'approve') { await approveGeneration(db(), ctx, gen); return 'Photo approved and added to its view'; }
     await rejectGeneration(db(), ctx, gen); return 'Photo dismissed';
   });
+}
+
+// ───────── Higgsfield: style suggestion look photos ─────────
+
+const lookOf = (v: unknown): LookKey => { if (typeof v === 'string' && (LOOK_KEYS as readonly string[]).includes(v)) return v as LookKey; throw new ApiError('bad_request', 'Unknown look'); };
+const ornamentList = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 20) : []);
+
+export async function quoteLookAction(sareeId: string, look: string, ornamentIds: string[]): Promise<Result<{ quote: LookQuote & { showCost: boolean } }>> {
+  try { const ctx = await requireAdmin('catalog.write'); return { ok: true, quote: shopView(await quoteLook(db(), ctx, productId(sareeId), lookOf(look), ornamentList(ornamentIds)), ctx) }; } catch (e) { return fail(e); }
+}
+
+export async function startLookAction(sareeId: string, look: string, ornamentIds: string[], maxPaise: number | null): Promise<Result<{ paise: number }>> {
+  try {
+    const ctx = await requireAdmin('catalog.write');
+    const id = productId(sareeId);
+    const r = await startLook(db(), ctx, id, lookOf(look), ornamentList(ornamentIds), { webhookUrl: webhookUrl(), maxPaise: maxPaise ?? undefined });
+    revalidatePath(`/admin/catalog/saree/${id}`); revalidatePath('/admin/wallet');
+    return { ok: true, paise: r.paise };
+  } catch (e) { return fail(e); }
+}
+
+/** "Use this photo" / "Dismiss" on a look photo. Approving returns its URL so the look box can keep it. */
+export async function lookDecisionAction(gen: string, decision: 'approve' | 'reject'): Promise<Result<{ url?: string }>> {
+  try {
+    const ctx = await requireAdmin('catalog.write');
+    if (!isUuid(gen)) throw new ApiError('bad_request', 'Invalid photo');
+    if (decision === 'approve') { const r = await approveGeneration(db(), ctx, gen); return { ok: true, url: r.url }; }
+    await rejectGeneration(db(), ctx, gen);
+    return { ok: true };
+  } catch (e) { return fail(e); }
 }

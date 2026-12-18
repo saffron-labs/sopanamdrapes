@@ -12,7 +12,8 @@ type Quote = Extract<Awaited<ReturnType<typeof quoteViewsAction>>, { ok: true }>
 const inr = (paise: number) => '₹' + (paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 
 /** `ids` fixed (saree page) or read from the queue's ticked rows (queue). `pending` running jobs turn polling on. */
-export function GenerateViews({ ids, pending, pollFor, label = 'Generate missing views with AI' }: { ids?: string[]; pending: number; pollFor?: string; label?: string }) {
+/** `only` + `redo` remake those views even if they have a photo (the Full view's "Improve with AI"). */
+export function GenerateViews({ ids, pending, pollFor, label = 'Generate missing views with AI', only, redo = false }: { ids?: string[]; pending: number; pollFor?: string; label?: string; only?: ViewKey[]; redo?: boolean }) {
   const router = useRouter();
   const [quote, setQuote] = useState<Quote | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -36,16 +37,16 @@ export function GenerateViews({ ids, pending, pollFor, label = 'Generate missing
     setMsg(null);
     chosen.current = pick();
     if (!chosen.current.length) { setMsg({ ok: false, text: 'Tick the sarees to generate views for' }); return; }
-    const r = await quoteViewsAction(chosen.current);
+    const r = await quoteViewsAction(chosen.current, only, redo);
     if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
     if (!r.quote.configured) { setMsg({ ok: false, text: 'Higgsfield is not set up on this server yet (HIGGSFIELD_API_KEY_ID and HIGGSFIELD_API_KEY_SECRET)' }); return; }
-    if (!r.quote.views) { setMsg({ ok: false, text: r.quote.sarees.find((s) => s.problem) ? `${r.quote.sarees.filter((s) => s.problem).map((s) => `${s.id} ${s.problem}`).join('; ')}` : 'Every view already has a photo or is being made' }); return; }
+    if (!r.quote.views) { setMsg({ ok: false, text: r.quote.sarees.find((s) => s.problem) ? `${r.quote.sarees.filter((s) => s.problem).map((s) => `${s.id} ${s.problem}`).join('; ')}` : redo ? 'A new photo for this view is already being made or waiting for you below' : 'Every view already has a photo or is being made' }); return; }
     setQuote(r.quote);
   });
 
   const go = () => start(async () => {
     if (!quote) return;
-    const r = await startViewsAction(chosen.current, quote.wallet.totalPaise);
+    const r = await startViewsAction(chosen.current, quote.wallet.totalPaise, only, redo);
     setQuote(null);
     if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
     setMsg({ ok: r.started > 0, text: `Started ${r.started} photo${r.started === 1 ? '' : 's'} (${inr(r.paise)} from the wallet). They appear for approval in about a minute.${r.skipped.length ? ` Skipped: ${r.skipped.slice(0, 3).join('; ')}` : ''}` });

@@ -2,13 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import { eq } from 'drizzle-orm';
-import { sarees, viewGenerations, walletEntries } from '@/db/schema';
+import { ornaments, sarees, viewGenerations, walletEntries } from '@/db/schema';
 import type { AdminCtx } from '@/lib/audit';
 import { addIntakePhoto, createIntakeDraft } from '@/services/bulk-intake';
 import { buildBody, parseStatus, verifyWebhook, type HfClient, type HfStatus } from '@/services/higgsfield';
 import {
   approveGeneration, handleWebhookDelivery, missingViews, quoteGeneration, refreshPending, rejectGeneration, setHfClient,
-  sourcesFor, startGeneration,
+  quoteLook, sourcesFor, startGeneration, startLook,
 } from '@/services/view-generation';
 import { LOCAL_DIR } from '@/services/storage';
 import { freshDb as emptyDb } from './helpers';
@@ -115,6 +115,64 @@ describe('Higgsfield view generation', () => {
     await rejectGeneration(d, ctx(), gens.find((g) => g.view === 'back')!.id);
     // the failed back view can now be generated again
     expect((await quoteGeneration(d, ctx(), [id])).sarees[0]!.views).toEqual(['back']);
+  });
+
+  it('improves the Full view on request and keeps the original as an extra photo', async () => {
+    const d = await freshDb();
+    const hf = fake(); setHfClient(hf);
+    const id = await saree(d, ['model', 'detail']);
+    const original = (await row(d, id)).views.model!;
+    // not offered by "Generate missing views", only when asked for
+    expect((await quoteGeneration(d, ctx(), [id], ['model'])).views).toBe(0);
+    expect((await quoteGeneration(d, ctx(), [id], ['model'], { redo: true })).sarees[0]!.views).toEqual(['model']);
+    const r = await startGeneration(d, ctx(), [id], { only: ['model'], redo: true });
+    expect(r.started).toBe(1);
+    expect(hf.submits[0]!.body.prompt).toMatch(/^Remake the first reference photo/);
+    expect(hf.submits[0]!.body.image_urls).toHaveLength(2);
+    // one at a time
+    expect((await quoteGeneration(d, ctx(), [id], ['model'], { redo: true })).views).toBe(0);
+    hf.statuses.set('req-1', { status: 'completed', images: ['https://cdn.hf/1.png'] });
+    await refreshPending(d, id);
+    const [g] = await d.select().from(viewGenerations).where(eq(viewGenerations.sareeId, id));
+    await approveGeneration(d, ctx(), g!.id);
+    const after = await row(d, id);
+    expect(after.views.model).toBe(g!.resultUrl);
+    expect(after.images[0]).toBe(g!.resultUrl);
+    expect(after.images).toContain(original);
+  });
+
+  it('makes a style suggestion photo from the saree and the look\'s accessories', async () => {
+    const d = await freshDb();
+    const hf = fake(); setHfClient(hf);
+    const id = await saree(d, ['model']);
+    await d.insert(ornaments).values([
+      { id: 'OR00001', slot: 'necklace', name: 'Temple Necklace', mrpPaise: 100, images: ['https://cdn.test/n.jpg'] },
+      { id: 'OR00002', slot: 'necklace', name: 'Second Necklace', mrpPaise: 100, images: ['https://cdn.test/n2.jpg'] },
+      { id: 'OR00003', slot: 'earrings', name: 'Jhumka', mrpPaise: 100, shots: { product: 'https://cdn.test/e.jpg' } },
+      { id: 'OR00004', slot: 'bangles', name: 'No Photo Bangles', mrpPaise: 100 },
+    ]);
+    expect((await quoteLook(d, ctx(), id, 'bridal', [])).problem).toMatch(/accessory/);
+    const q = await quoteLook(d, ctx(), id, 'bridal', ['OR00001', 'OR00002', 'OR00003', 'OR00004']);
+    // one per type, only pieces with a photo
+    expect(q.pieces.map((p) => p.id)).toEqual(['OR00001', 'OR00003']);
+    expect(q).toMatchObject({ references: 3, views: 1, problem: undefined });
+    await startLook(d, ctx(), id, 'bridal', ['OR00001', 'OR00002', 'OR00003', 'OR00004']);
+    const body = hf.submits[0]!.body;
+    expect(body.image_urls).toEqual(['https://hf.example/up/1.jpg', 'https://cdn.test/n.jpg', 'https://cdn.test/e.jpg']);
+    expect(body.prompt).toContain('photo 2 is the necklace (Temple Necklace); photo 3 is the earrings (Jhumka)');
+    expect(body.prompt).toContain('Full bridal');
+    expect((await quoteLook(d, ctx(), id, 'bridal', ['OR00001'])).problem).toMatch(/already being made/);
+    const [charge] = await d.select().from(walletEntries).where(eq(walletEntries.kind, 'charge'));
+    expect(charge).toMatchObject({ label: 'Full bridal look', productId: id });
+
+    hf.statuses.set('req-1', { status: 'completed', images: ['https://cdn.hf/look.png'] });
+    await refreshPending(d, id);
+    const [g] = await d.select().from(viewGenerations).where(eq(viewGenerations.sareeId, id));
+    expect(g).toMatchObject({ view: 'look_bridal', status: 'ready' });
+    const before = await row(d, id);
+    expect(await approveGeneration(d, ctx(), g!.id)).toEqual({ view: 'look_bridal', url: g!.resultUrl });
+    // a look photo does not touch the saree's own photos
+    expect(await row(d, id)).toMatchObject({ views: before.views, images: before.images });
   });
 
   it('accepts a webhook result for a known request', async () => {

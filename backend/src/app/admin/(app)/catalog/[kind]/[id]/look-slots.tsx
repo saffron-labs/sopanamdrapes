@@ -1,9 +1,11 @@
 'use client';
-// Styling Room looks: three boxes (Classic pairing, Light touch, Full bridal). Each has a photo uploaded by hand and an
+// Styling Room looks: three boxes (Classic pairing, Light touch, Full bridal). Each has a photo (uploaded by hand or made
+// with AI from the saree and the picked accessories) and an
 // PREVIEW MODE: looks are saved in this browser only (localStorage). To connect the database again, restore the reverted
 // commit (sarees.styling_looks, services/styling-looks.ts, stylingLookAction) and post the form instead.
 // accessory picker: chips for what is in the look, a search box and type filters to find more, one accessory per type.
 import { useEffect, useMemo, useState } from 'react';
+import { LookAi, type LookGen } from './look-ai';
 
 export type PickerOrnament = { id: string; name: string; slot: string; rupees: number; img?: string };
 export type LookBoxData = { key: string; name: string; line: string; photo?: string; ornaments: string[] };
@@ -36,8 +38,8 @@ function Buttons({ dirty, hasSaved, saved, onClear }: { dirty: boolean; hasSaved
   );
 }
 
-function LookBox({ sareeId, look: base, all, defaultIds }: {
-  sareeId: string; look: LookBoxData; all: PickerOrnament[]; defaultIds: string[];
+function LookBox({ sareeId, look: base, all, defaultIds, gens }: {
+  sareeId: string; look: LookBoxData; all: PickerOrnament[]; defaultIds: string[]; gens: LookGen[];
 }) {
   const [look, setLook] = useState<LookBoxData>(base);
   const [saved, setSaved] = useState(false);
@@ -92,6 +94,12 @@ function LookBox({ sareeId, look: base, all, defaultIds }: {
       resetForm();
     } catch { setError('Could not keep this look in the browser. Try a smaller photo'); }
   };
+  // An approved AI photo is kept for this look straight away, with the accessories it was made with.
+  const keepAiPhoto = (url: string) => {
+    try { localStorage.setItem(storeKey, JSON.stringify({ photo: url, ornaments: picked } satisfies Draft)); setSaved(true); } catch { setError('Could not keep this look in the browser'); }
+    setLook((l) => ({ ...l, photo: url, ornaments: picked }));
+    resetForm();
+  };
   const clear = () => { localStorage.removeItem(storeKey); setLook((l) => ({ ...l, photo: undefined, ornaments: [] })); setPicked([]); setSaved(false); resetForm(); };
 
   const shown = preview ?? (removePhoto ? undefined : look.photo);
@@ -111,6 +119,7 @@ function LookBox({ sareeId, look: base, all, defaultIds }: {
           <label className="lk-check"><input type="checkbox" checked={removePhoto} onChange={(e) => setRemovePhoto(e.target.checked)} /> Remove this photo</label>) : null}
         {error ? <div className="sub" role="alert" style={{ color: 'var(--cb-bad, #b3261e)' }}>{error}</div> : null}
         {!shown ? <div className="sub">Empty: the Styling Room shows the saree photo for this look</div> : null}
+        <LookAi sareeId={sareeId} look={look.key} lookName={look.name} picked={picked} gens={gens} onUse={keepAiPhoto} />
       </div>
 
       <div className="lk-pick">
@@ -158,8 +167,8 @@ function LookBox({ sareeId, look: base, all, defaultIds }: {
   );
 }
 
-export function LookSlots({ sareeId, looks, ornaments, defaultIds }: {
-  sareeId: string; looks: LookBoxData[]; ornaments: PickerOrnament[]; defaultIds: string[];
+export function LookSlots({ sareeId, looks, ornaments, defaultIds, gens = [] }: {
+  sareeId: string; looks: LookBoxData[]; ornaments: PickerOrnament[]; defaultIds: string[]; gens?: LookGen[];
 }) {
-  return <div className="lk-grid">{looks.map((l) => <LookBox key={l.key} sareeId={sareeId} look={l} all={ornaments} defaultIds={defaultIds} />)}</div>;
+  return <div className="lk-grid">{looks.map((l) => <LookBox key={l.key} sareeId={sareeId} look={l} all={ornaments} defaultIds={defaultIds} gens={gens} />)}</div>;
 }
