@@ -834,7 +834,8 @@ function Spark({ scope, delay }: { scope: Scope; delay: number }) {
   const r = revenue(scope, "cur");
   const pts = Array.from({ length: 8 }, (_, i) => r[(MONTH - 7 + i + 12) % 12] ?? 0);
   const lo = Math.min(...pts) * 0.9, hi = Math.max(...pts);
-  const xy = pts.map((v, i) => [4 + i * (76 / 7), 34 - ((v - lo) / (hi - lo)) * 28] as const);
+  // A flat line (no sales yet) would divide by zero and draw nothing, so it sits at the baseline.
+  const xy = pts.map((v, i) => [4 + i * (76 / 7), hi > lo ? 34 - ((v - lo) / (hi - lo)) * 28 : 34] as const);
   const line = xy.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
   const end = xy[xy.length - 1] ?? [80, 20];
   return (
@@ -1181,8 +1182,10 @@ function Donut({ scope }: { scope: Scope }) {
   const [focus, setFocus] = useState(-1);
   const first = useRef(true);
   useEffect(() => { first.current = false; }, []);
+  // No visits yet: every share is 0%, not NaN.
+  const pct = (n: number) => (v.total > 0 ? (n / v.total) * 100 : 0);
   let acc = 0;
-  const segs = v.parts.map((p) => { const s = { start: acc, len: (p.value / v.total) * 100 }; acc += s.len; return s; });
+  const segs = v.parts.map((p) => { const s = { start: acc, len: pct(p.value) }; acc += s.len; return s; });
   const big = v.parts.reduce((b, p, j) => (p.value > (v.parts[b]?.value ?? 0) ? j : b), 0);
   const k = focus < 0 ? big : focus;
   const p = v.parts[k];
@@ -1199,7 +1202,7 @@ function Donut({ scope }: { scope: Scope }) {
                 <button
                   type="button"
                   aria-pressed={focus === i}
-                  aria-label={`${part.label}: ${num(part.value)} (${Math.round((part.value / v.total) * 100)}%)`}
+                  aria-label={`${part.label}: ${num(part.value)} (${Math.round(pct(part.value))}%)`}
                   onPointerEnter={() => setFocus(i)}
                   onPointerLeave={() => setFocus(-1)}
                   onFocus={() => setFocus(i)}
@@ -1234,7 +1237,7 @@ function Donut({ scope }: { scope: Scope }) {
             ))}
           </svg>
           <div className="pointer-events-none absolute inset-0 grid place-content-center text-center">
-            <b className="text-[26px] font-semibold leading-[1.1] tracking-[-0.03em]"><Count value={p ? (p.value / v.total) * 100 : 0} format={(n) => `${Math.round(n)}%`} duration={0.6} /></b>
+            <b className="text-[26px] font-semibold leading-[1.1] tracking-[-0.03em]"><Count value={p ? pct(p.value) : 0} format={(n) => `${Math.round(n)}%`} duration={0.6} /></b>
             <small className="cb-faint text-xs">{p?.label}</small>
           </div>
         </div>
