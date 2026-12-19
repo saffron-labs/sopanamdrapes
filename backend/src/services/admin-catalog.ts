@@ -1,7 +1,7 @@
-import { and, asc, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Db } from '@/db/client';
-import { defaultLooks, ornaments, sarees, SLOTS, stockMovements, WORLDS } from '@/db/schema';
+import { auditLog, defaultLooks, ornamentGenerations, ornaments, orderItems, reviews, sarees, SLOTS, stockMovements, viewGenerations, WORLDS } from '@/db/schema';
 import { audit, type AdminCtx } from '@/lib/audit';
 import { badRequest, notFound } from '@/lib/errors';
 import { assertCan } from '@/lib/rbac';
@@ -94,7 +94,10 @@ export async function nextId(db: Db, kind: Kind): Promise<string> {
   const prefix = kind === 'saree' ? 'SA' : 'OR';
   const t = table(kind);
   const [r] = await db.select({ m: sql<string | null>`max(${t.id})` }).from(t).where(sql`${t.id} ~ '^${sql.raw(prefix)}[0-9]{5}$'`);
-  const n = r?.m ? Number(r.m.slice(2)) + 1 : 1;
+  // Codes of deleted products are never reused: their stock ledger, wallet entries and audit rows still name them.
+  const [g] = await db.select({ m: sql<string | null>`max(${auditLog.entityId})` }).from(auditLog).where(and(eq(auditLog.action, `${kind}.delete`), sql`${auditLog.entityId} ~ '^${sql.raw(prefix)}[0-9]{5}$'`));
+  const top = [r?.m, g?.m].filter((m): m is string => Boolean(m)).sort().pop();
+  const n = top ? Number(top.slice(2)) + 1 : 1;
   return `${prefix}${String(n).padStart(5, '0')}`;
 }
 
@@ -144,6 +147,43 @@ export async function setProductStatus(db: Db, ctx: AdminCtx, kind: Kind, id: st
     if (!before) throw notFound('Product not found');
     await tx.update(t).set({ status, updatedAt: new Date() }).where(eq(t.id, id));
     await audit(tx, ctx, `${kind}.status`, kind, id, before, { status });
+  });
+}
+
+export type DeleteResult = { deleted: { id: string; name: string }[]; blocked: { id: string; name: string; why: string }[] };
+
+/**
+ * Deletes products for good. Meant for test items. A product stays (and should be archived instead) when:
+ * - any order has it, because invoices, refunds and returns point at it;
+ * - it has customer ratings;
+ * - an AI photo for it is still being made (the wallet charge would lose its photo).
+ * Style suggestions, wishlists and finished AI photo rows go with it (FK cascade). The stock ledger and wallet entries
+ * stay (both are append-only records), and the audit log keeps the full row, so nextId() never hands out a deleted code
+ * again. Photo files stay in storage.
+ */
+export async function deleteProducts(db: Db, ctx: AdminCtx, kind: Kind, ids: string[]): Promise<DeleteResult> {
+  assertCan(ctx.role, 'catalog.delete');
+  const want = [...new Set(ids.filter((id) => /^[A-Za-z0-9_-]{1,40}$/.test(id)))].slice(0, 100);
+  if (!want.length) throw badRequest('Choose at least one item to delete');
+  const t = table(kind);
+  return db.transaction(async (tx) => {
+    const rows = await tx.select().from(t).where(inArray(t.id, want)).for('update');
+    if (!rows.length) throw notFound('Those items are already gone');
+    const found = rows.map((r) => r.id);
+    const ordered = new Set((await tx.selectDistinct({ id: orderItems.productId }).from(orderItems).where(and(eq(orderItems.kind, kind), inArray(orderItems.productId, found)))).map((r) => r.id));
+    const rated = new Set((await tx.selectDistinct({ id: reviews.productId }).from(reviews).where(and(eq(reviews.kind, kind), inArray(reviews.productId, found)))).map((r) => r.id));
+    const making = new Set(kind === 'saree'
+      ? (await tx.selectDistinct({ id: viewGenerations.sareeId }).from(viewGenerations).where(and(inArray(viewGenerations.sareeId, found), inArray(viewGenerations.status, ['queued', 'in_progress'])))).map((r) => r.id)
+      : (await tx.selectDistinct({ id: ornamentGenerations.ornamentId }).from(ornamentGenerations).where(and(inArray(ornamentGenerations.ornamentId, found), inArray(ornamentGenerations.status, ['queued', 'in_progress'])))).map((r) => r.id));
+    const out: DeleteResult = { deleted: [], blocked: [] };
+    for (const r of rows) {
+      const why = ordered.has(r.id) ? 'it is in an order' : rated.has(r.id) ? 'it has customer ratings' : making.has(r.id) ? 'an AI photo is still being made' : '';
+      if (why) { out.blocked.push({ id: r.id, name: r.name, why }); continue; }
+      await tx.delete(t).where(eq(t.id, r.id));
+      await audit(tx, ctx, `${kind}.delete`, kind, r.id, r, null);
+      out.deleted.push({ id: r.id, name: r.name });
+    }
+    return out;
   });
 }
 

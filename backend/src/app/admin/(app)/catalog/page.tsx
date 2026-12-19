@@ -6,6 +6,8 @@ import { inr, label } from '@/admin/format';
 import { countProductsByStatus, listProducts, PRODUCT_STATUSES, type Kind, type ProductStatus } from '@/services/admin-catalog';
 import { Flash, Head, one, type SP } from '../../ui';
 import { ProductThumb } from './product-thumb';
+import { SelectToDelete } from './delete-products';
+import { deleteProductsAction } from '../../actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -58,6 +60,34 @@ export default async function Catalogue({ searchParams }: { searchParams: SP }) 
     return `/admin/catalog?${p.toString()}`;
   };
   const filtered = Boolean(q.trim()) || lowStock;
+  const canDelete = can(ctx.role, 'catalog.delete');
+  const list = (
+    <ul className={`pl-list${canDelete ? ' pick' : ''}`}>
+      <li className="pl-head" aria-hidden="true">{canDelete ? <span className="pl-pick" /> : null}<span /><span>{kind === 'saree' ? 'Saree' : 'Accessory'}</span><span className="r">Price</span><span className="r">Stock</span></li>
+      {rows.map((p) => {
+        const img = thumbOf(p);
+        const st = stockText(p);
+        const off = p.discountPercent ?? 0;
+        return (
+          <li key={p.id}>
+            {canDelete ? <label className="pl-pick"><input type="checkbox" name="id" value={p.id} data-name={p.name} /><span className="sr">Select {p.name || p.id}</span></label> : null}
+            <Link href={`/admin/catalog/${kind}/${p.id}`} className={`pl-row s-${p.status}`}>
+              <span className="pl-thumb"><ProductThumb key={img} src={img} /></span>
+              <span className="pl-name">
+                <b>{p.name || 'Untitled'}</b>
+                <span className="sub">{p.id}{'slot' in p ? ` · ${label(p.slot)}` : ''}</span>
+              </span>
+              <span className="pl-price r">
+                <b>{inr(salePaise(p))}</b>
+                {off ? <span className="sub"><s>{inr(p.mrpPaise)}</s> {off}% off</span> : null}
+              </span>
+              <span className={`pl-stock r ${st.cls}`}>{st.text}</span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
 
   return (
     <>
@@ -91,32 +121,9 @@ export default async function Catalogue({ searchParams }: { searchParams: SP }) 
           <div className="empty">
             {filtered ? <>No {STATUS_LABEL[status].toLowerCase()} {noun} match this search. <Link href={href({ q: '', low: '' })}>Clear search</Link></> : EMPTY_NOTE[status]}
           </div>
-        ) : (
-          <ul className="pl-list">
-            <li className="pl-head" aria-hidden="true"><span /><span>{kind === 'saree' ? 'Saree' : 'Accessory'}</span><span className="r">Price</span><span className="r">Stock</span></li>
-            {rows.map((p) => {
-              const img = thumbOf(p);
-              const st = stockText(p);
-              const off = p.discountPercent ?? 0;
-              return (
-                <li key={p.id}>
-                  <Link href={`/admin/catalog/${kind}/${p.id}`} className={`pl-row s-${p.status}`}>
-                    <span className="pl-thumb"><ProductThumb key={img} src={img} /></span>
-                    <span className="pl-name">
-                      <b>{p.name || 'Untitled'}</b>
-                      <span className="sub">{p.id}{'slot' in p ? ` · ${label(p.slot)}` : ''}</span>
-                    </span>
-                    <span className="pl-price r">
-                      <b>{inr(salePaise(p))}</b>
-                      {off ? <span className="sub"><s>{inr(p.mrpPaise)}</s> {off}% off</span> : null}
-                    </span>
-                    <span className={`pl-stock r ${st.cls}`}>{st.text}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+        ) : canDelete ? (
+          <SelectToDelete action={deleteProductsAction} kind={kind} back={href({})} done={href({})}>{list}</SelectToDelete>
+        ) : list}
       </div>
     </>
   );

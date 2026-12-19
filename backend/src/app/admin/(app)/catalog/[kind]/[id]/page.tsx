@@ -8,7 +8,8 @@ import { can } from '@/lib/rbac';
 import { ApiError } from '@/lib/errors';
 import { label, toLocalInput, when } from '@/admin/format';
 import { getProduct, type Kind } from '@/services/admin-catalog';
-import { uploadImageAction, defaultLookAction, productStatusAction, saveProductAction, stockAction } from '../../../../actions';
+import { uploadImageAction, defaultLookAction, deleteProductsAction, productStatusAction, saveProductAction, stockAction } from '../../../../actions';
+import { DeleteOne } from '../../delete-products';
 import { SlotUpload } from './slot-upload';
 import { PhotoZoom } from './photo-zoom';
 import { GenerateShots, ShotPicker } from './ornament-photos';
@@ -59,6 +60,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         {p && write ? (['active', 'draft', 'archived'] as const).filter((s) => s !== p.status).map((s) => (
           <form key={s} action={productStatusAction}><input type="hidden" name="kind" value={kind} /><input type="hidden" name="id" value={p.id} /><input type="hidden" name="status" value={s} /><input type="hidden" name="back" value={`/admin/catalog/${kind}/${p.id}`} />
             <button className="btn ghost sm" type="submit">{s === 'active' ? 'Publish' : s === 'draft' ? 'Move to draft' : 'Archive'}</button></form>)) : null}
+        {p && can(ctx.role, 'catalog.delete') ? <DeleteOne action={deleteProductsAction} kind={kind} item={{ id: p.id, name: String(v('name', '')) }} back={`/admin/catalog/${kind}/${p.id}`} done={`/admin/catalog?kind=${kind}&status=${String(p.status)}`} /> : null}
       </Head>
       <Flash ok={one(sp.ok)} err={one(sp.err)} />
       {p ? <p><Badge v={String(p.status)} /></p> : null}
