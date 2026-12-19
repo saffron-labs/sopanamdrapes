@@ -5,6 +5,7 @@ import { auditLog, defaultLooks, ornamentGenerations, ornaments, orderItems, rev
 import { audit, type AdminCtx } from '@/lib/audit';
 import { badRequest, notFound } from '@/lib/errors';
 import { assertCan } from '@/lib/rbac';
+import { rowsOf } from '@/lib/sql-rows';
 import { storeProductImage } from './storage';
 import { orderImages, pruneViews } from './bulk-intake';
 import { orderShotImages, pruneShots } from './ornament-shots';
@@ -171,7 +172,11 @@ export async function deleteProducts(db: Db, ctx: AdminCtx, kind: Kind, ids: str
     if (!rows.length) throw notFound('Those items are already gone');
     const found = rows.map((r) => r.id);
     const ordered = new Set((await tx.selectDistinct({ id: orderItems.productId }).from(orderItems).where(and(eq(orderItems.kind, kind), inArray(orderItems.productId, found)))).map((r) => r.id));
-    const rated = new Set((await tx.selectDistinct({ id: reviews.productId }).from(reviews).where(and(eq(reviews.kind, kind), inArray(reviews.productId, found)))).map((r) => r.id));
+    // The reviews table comes with migration 0011, which a database may not have yet: then nothing can be rated.
+    const hasReviews = rowsOf<{ ok: boolean }>(await tx.execute(sql`select to_regclass('public.reviews') is not null as ok`))[0]?.ok;
+    const rated = new Set(hasReviews
+      ? (await tx.selectDistinct({ id: reviews.productId }).from(reviews).where(and(eq(reviews.kind, kind), inArray(reviews.productId, found)))).map((r) => r.id)
+      : []);
     const making = new Set(kind === 'saree'
       ? (await tx.selectDistinct({ id: viewGenerations.sareeId }).from(viewGenerations).where(and(inArray(viewGenerations.sareeId, found), inArray(viewGenerations.status, ['queued', 'in_progress'])))).map((r) => r.id)
       : (await tx.selectDistinct({ id: ornamentGenerations.ornamentId }).from(ornamentGenerations).where(and(inArray(ornamentGenerations.ornamentId, found), inArray(ornamentGenerations.status, ['queued', 'in_progress'])))).map((r) => r.id));

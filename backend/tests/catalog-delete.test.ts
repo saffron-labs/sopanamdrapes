@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { Db } from '@/db/client';
 import type { AdminCtx } from '@/lib/audit';
 import { auditLog, defaultLooks, sarees, stockMovements, viewGenerations, wishlist } from '@/db/schema';
@@ -48,6 +48,16 @@ describe('deleting products', () => {
     const r = await deleteProducts(d, owner, 'saree', ['SA00001']);
     expect(r.deleted).toEqual([]);
     expect(r.blocked[0]?.why).toBe('an AI photo is still being made');
+  });
+
+  it('works on a database that does not have the reviews table yet (migration 0011 not run)', async () => {
+    await d.execute(sql`alter table reviews rename to reviews_hidden`);
+    try {
+      const r = await deleteProducts(d, owner, 'saree', ['SA00098']);
+      expect(r.deleted.map((x) => x.id)).toEqual(['SA00098']);
+    } finally {
+      await d.execute(sql`alter table reviews_hidden rename to reviews`);
+    }
   });
 
   it('only the owner can delete', async () => {
