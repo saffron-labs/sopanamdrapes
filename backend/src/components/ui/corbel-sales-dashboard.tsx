@@ -40,7 +40,6 @@ import {
   CircleHelp,
   Clock,
   Download,
-  Globe,
   Info,
   Kanban,
   LayoutGrid,
@@ -76,7 +75,7 @@ import {
 const Lock = (_p: { size?: number; strokeWidth?: number; className?: string; "aria-hidden"?: "true" | boolean }) => null;
 
 /* =========================================================================
-   Corbel: a sales dashboard for a shop that sells online and in store.
+   Corbel: a sales dashboard for an online shop.
    Working views in one component: the Dashboard (count-ups, the sales
    gauge, monthly bars with a travelling lens, a visits heatmap and a donut)
    and Orders (a status-filtered queue with a fulfilment sheet). Settings
@@ -174,11 +173,6 @@ function relTime(min: number) {
 
 /* ── the numbers behind the dashboard ───────────────────────────────────── */
 type Scope = "all" | "online" | "store";
-const SCOPES: { id: Scope; label: string }[] = [
-  { id: "all", label: "Overview" },
-  { id: "online", label: "Online" },
-  { id: "store", label: "In store" },
-];
 let YEAR = 2026;
 let MONTH = 9;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -1264,7 +1258,8 @@ function WalletCard({ w, onOpen }: { w: CorbelWallet; onOpen: (href: string) => 
 }
 
 function DashboardView({ storeName, onGo, toast, wallet, onOpen }: { storeName: string; onGo: (v: View) => void; toast: (t: string) => void; wallet?: CorbelWallet; onOpen: (href: string) => void }) {
-  const [scope, setScope] = useState<Scope>("all");
+  /* Sopanam sells online only, so the dashboard shows the online channel without a channel switch */
+  const scope: Scope = "online";
   const [exported, setExported] = useState(false);
   const k = KPI[scope];
   const r = revenue(scope, "cur");
@@ -1291,9 +1286,6 @@ function DashboardView({ storeName, onGo, toast, wallet, onOpen }: { storeName: 
   return (
     <div className="flex flex-col gap-4">
       <motion.div className="flex flex-wrap items-center justify-between gap-2.5" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15 }}>
-        <div className="max-sm:flex-1 max-sm:[&>div]:w-full">
-          <Segmented tabs label="Sales channel" items={SCOPES} value={scope} onChange={setScope} />
-        </div>
         <p className="cb-faint flex items-center gap-1.5 text-[12.5px] max-md:hidden"><Clock size={15} aria-hidden="true" />{["January","February","March","April","May","June","July","August","September","October","November","December"][MONTH]} {YEAR}, month to date</p>
         <div className="flex flex-wrap gap-2 max-sm:w-full">
           {wallet ? <WalletCard w={wallet} onOpen={onOpen} /> : null}
@@ -1307,7 +1299,7 @@ function DashboardView({ storeName, onGo, toast, wallet, onOpen }: { storeName: 
         </div>
       </motion.div>
 
-      <div className="@container" role="tabpanel" aria-label={SCOPES.find((s) => s.id === scope)?.label}>
+      <div className="@container">
         <div className="grid grid-cols-12 gap-4 max-sm:gap-3">
           <section aria-label="Key figures" className="col-span-12 grid grid-cols-2 gap-4 max-sm:gap-2.5 @[760px]:grid-cols-4">
             <KpiTile i={0} tone="sky" label="Active sales" tip="Value of orders placed but not yet delivered." value={k.active} format={money} delta={k.activeD} more="See orders" onMore={() => onGo("orders")}>
@@ -1377,7 +1369,6 @@ function StatusDot({ s }: { s: OrderStatus }) {
 
 function OrdersView({ orders, onOpen }: { orders: Order[]; onOpen: (id: string) => void }) {
   const [tab, setTab] = useState<OrderTab>("all");
-  const [ch, setCh] = useState<"all" | Channel>("all");
   const [q, setQ] = useState("");
   const counts = useMemo(() => {
     const c: Partial<Record<OrderTab, number>> = { all: orders.length };
@@ -1385,7 +1376,7 @@ function OrdersView({ orders, onOpen }: { orders: Order[]; onOpen: (id: string) 
     return c;
   }, [orders]);
   const shown = orders.filter((o) =>
-    (tab === "all" || o.status === tab) && (ch === "all" || o.channel === ch) &&
+    (tab === "all" || o.status === tab) &&
     (!q.trim() || `${o.id} ${o.customer} ${o.city}`.toLowerCase().includes(q.trim().toLowerCase().replace(/^#/, ""))));
   const open = orders.filter(isOpen);
   const week = orders.filter((o) => o.placed < 7 * 1440);
@@ -1394,7 +1385,7 @@ function OrdersView({ orders, onOpen }: { orders: Order[]; onOpen: (id: string) 
     { label: "Open orders", value: open.length, f: num, meta: `${money(open.reduce((s, o) => s + orderTotal(o), 0))} waiting to ship` },
     { label: "Ready to ship", value: orders.filter((o) => o.status === "packed").length, f: num, meta: "Packed and labelled" },
     { label: "Sales, last 7 days", value: weekRev, f: money, meta: `${week.length} orders` },
-    { label: "Average order", value: weekRev / Math.max(1, week.length), f: money2, meta: "Online and in store" },
+    { label: "Average order", value: weekRev / Math.max(1, week.length), f: money2, meta: "Per order, last 7 days" },
   ];
   return (
     <div className="flex flex-col gap-4">
@@ -1421,19 +1412,6 @@ function OrdersView({ orders, onOpen }: { orders: Order[]; onOpen: (id: string) 
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Channel">
-            {([["all", "All channels"], ["online", "Online"], ["store", "In store"]] as const).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={ch === id}
-                onClick={() => setCh(id)}
-                className={`h-8 rounded-full px-[13px] text-[12.5px] font-semibold transition-colors ${ch === id ? "bg-[var(--cb-pill)] text-[var(--cb-on-pill)]" : "cb-muted bg-[var(--cb-glass-2)] shadow-[inset_0_0_0_1px_var(--cb-line)] hover:text-[var(--cb-text)]"}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
           <label className="relative ml-auto min-w-0 flex-[1_1_220px] sm:max-w-[320px]">
             <span className="sr-only">Search orders</span>
             <Search size={16} className="cb-faint pointer-events-none absolute left-[13px] top-1/2 -translate-y-1/2" aria-hidden="true" />
@@ -1450,13 +1428,12 @@ function OrdersView({ orders, onOpen }: { orders: Order[]; onOpen: (id: string) 
                 <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] py-2.5 pl-5 pr-3.5 font-semibold max-sm:pl-4">Order</th>
                 <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] px-3.5 py-2.5 font-semibold">Customer</th>
                 <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] px-3.5 py-2.5 font-semibold max-md:hidden">Placed</th>
-                <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] px-3.5 py-2.5 font-semibold max-lg:hidden">Channel</th>
                 <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] px-3.5 py-2.5 text-right font-semibold max-md:hidden">Items</th>
                 <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] px-3.5 py-2.5 text-right font-semibold">Total</th>
                 <th scope="col" className="whitespace-nowrap border-b border-[var(--cb-line)] py-2.5 pl-3.5 pr-5 font-semibold max-sm:hidden">Status</th>
               </tr>
             </thead>
-            <tbody key={`${tab}-${ch}`}>
+            <tbody key={tab}>
               {shown.map((o, i) => (
                 <motion.tr
                   key={o.id}
@@ -1477,9 +1454,6 @@ function OrdersView({ orders, onOpen }: { orders: Order[]; onOpen: (id: string) 
                     </span>
                   </td>
                   <td className="cb-muted whitespace-nowrap px-3.5 py-1.5 max-md:hidden">{relTime(o.placed)}</td>
-                  <td className="whitespace-nowrap px-3.5 py-1.5 max-lg:hidden">
-                    <span className="cb-muted inline-flex items-center gap-1.5">{o.channel === "online" ? <Globe size={15} aria-hidden="true" /> : <Store size={15} aria-hidden="true" />}{o.channel === "online" ? "Online" : "In store"}</span>
-                  </td>
                   <td className="whitespace-nowrap px-3.5 py-1.5 text-right max-md:hidden">{itemsOf(o)}</td>
                   <td className="whitespace-nowrap px-3.5 py-1.5 text-right font-semibold">{money2(orderTotal(o))}<span className="block text-left sm:hidden"><StatusDot s={o.status} /></span></td>
                   <td className="whitespace-nowrap py-1.5 pl-3.5 pr-5 max-sm:hidden"><StatusDot s={o.status} /></td>
@@ -1560,7 +1534,6 @@ function OrderSheet({ order, onClose, onAdvance }: { order: Order | null; onClos
         <>
           <div className="cb-faint flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
             <StatusDot s={o.status} /><span>Placed {relTime(o.placed)}</span>
-            <span className="inline-flex items-center gap-1.5">{o.channel === "online" ? <Globe size={14} aria-hidden="true" /> : <Store size={14} aria-hidden="true" />}{o.channel === "online" ? "Online" : "In store"}</span>
           </div>
           {/* the stepper: its line grows to the current step */}
           <ol className="relative m-0 grid list-none grid-cols-5 p-0" aria-label={`Fulfilment: ${STATUS_LABEL[o.status]}`}>
@@ -2137,8 +2110,8 @@ const FULL: Record<FullView, string[]> = {
   ],
   analytics: [
     "Revenue, orders, average order value, conversion and returning customers against the period before.",
-    "Ranges of 7, 30 and 90 days or 12 months, for all channels, online or in store.",
-    "Revenue over time, online vs in store, the conversion funnel and traffic sources.",
+    "Ranges of 7, 30 and 90 days or 12 months for the online store.",
+    "Revenue over time, the conversion funnel and traffic sources.",
     "When people buy, by weekday and hour, and the top products.",
   ],
   automations: [
@@ -3175,7 +3148,7 @@ export default function CorbelDashboard({
               <span className="grid h-10 w-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-pill)] text-[var(--cb-on-pill)]"><Logo className="h-5 w-5" /></span>
               <span className="grid min-w-0 leading-[1.2]">
                 <b className="truncate text-[17px] font-bold tracking-[-0.02em] max-md:text-[15px]">{storeName}</b>
-                <small className="cb-muted whitespace-nowrap text-xs max-xl:hidden">{data?.subtitle ?? "Online and two shops"}</small>
+                <small className="cb-muted whitespace-nowrap text-xs max-xl:hidden">{data?.subtitle ?? "Online store"}</small>
               </span>
             </button>
             <div ref={tabsWrap} className="relative hidden min-w-0 justify-self-center lg:block">
