@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ORN, SLOT_LABEL, sareeSrc } from '../data/catalog';
+import { ORN, RULES, SLOT_LABEL, sareeSrc } from '../data/catalog';
 import { useShop } from '../context/ShopContext';
 import { setPageContext } from '../context/shopperContext';
 import { inr } from '../lib/format';
@@ -9,6 +9,8 @@ import { prepareCarry } from '../lib/carry';
 import { CARE, SLOT_NOTE, pairings } from '../lib/accessoryInfo';
 import { useOrnPhotos } from '../lib/ornPhotos';
 import { NotFoundPage } from '../pages/NotFoundPage';
+import { RatingLine, DeliveryBox, TrustPills } from '../components/trust/PdpTrust';
+import { ReviewsSection } from '../components/trust/Reviews';
 import { Heart, Ic, usePhoneScreen } from './parts';
 
 export function PhoneAccessory() {
@@ -94,13 +96,17 @@ function Screen({ o, navigate, addOrnament, toast, slide, setSlide, more, setMor
             <b>{inr(o.eff)}</b>
           </div>
         </div>
+        <RatingLine id={o.id} />
 
         <p className="ph-ds">
-          {more ? `${desc} ${CARE} Product code ${o.id}. Insured delivery across India; returns within 7 days for unworn pieces.` : desc}{' '}
+          {more ? `${desc} ${CARE} Product code ${o.id}. Insured delivery across India${RULES.returnWindowDays > 0 ? `; returns within ${RULES.returnWindowDays} days for unworn pieces` : ''}.` : desc}{' '}
           <button type="button" onClick={() => setMore((m) => !m)}>
             {more ? 'Show less' : 'Read more'}
           </button>
         </p>
+
+        <DeliveryBox />
+        <TrustPills />
 
         <div className="ph-lab">Pair with a saree</div>
         <div className="ph-pairs">
@@ -120,6 +126,7 @@ function Screen({ o, navigate, addOrnament, toast, slide, setSlide, more, setMor
           </span>
           <span aria-hidden="true">→</span>
         </Link>
+        <ReviewsSection id={o.id} noun="piece" />
       </section>
 
       <div className="ph-bar">

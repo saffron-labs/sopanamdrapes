@@ -6,6 +6,7 @@ import { LogoLockup } from '../components/brand/Logo';
 import { SareeImg } from '../components/cards/SareeImg';
 import { socialLinks } from '../components/layout/Footer';
 import { POLICY_PAGES, SITE, waLink } from '../data/site';
+import { RatingBadge } from '../components/trust/Rating';
 
 const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' };
 export const Ic = {
@@ -83,6 +84,7 @@ export function PhoneCard({ s }) {
         <SareeImg id={s.id} alt={`${s.name}, ${s.tone}`} />
         <Heart id={s.id} name={s.name} />
         {tag && <span className="ph-tag">{tag}</span>}
+        <RatingBadge id={s.id} className="on-photo" />
       </div>
       <div className="ph-name">{s.name}</div>
       <div className="ph-sub">{s.tone}, {s.fabric}</div>

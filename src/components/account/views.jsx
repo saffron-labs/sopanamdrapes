@@ -23,6 +23,7 @@ import {
 } from './accountData';
 import { CheckGlyph, HeartGlyph, LooksGlyph, ParcelGlyph, PinGlyph, PleatMark, TruckGlyph } from './glyphs';
 import { waLink } from '../../data/site';
+import { RateItems } from '../trust/RateItems';
 
 /* ---------- shared ---------- */
 
@@ -112,12 +113,18 @@ export function OrderCard({ order, onClose, compact = false }) {
               )}
               {order.serverId && !detail && <p className="acct-muted">Loading details…</p>}
               {order.payment && <p className="acct-muted">Paid by {order.payment}</p>}
+              {detail?.items && ['delivered', 'closed'].includes(detail.status) && <RateItems productIds={detail.items.map((i) => i.productId)} />}
             </div>
           )}
           <div className="acct-order-actions">
             <button type="button" className="acct-link" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
               {open ? 'Hide details' : 'Track and details'}
             </button>
+            {!open && order.serverId && ['delivered', 'closed'].includes(order.status) && (
+              <button type="button" className="acct-link" onClick={() => setOpen(true)}>
+                Rate and review
+              </button>
+            )}
             <a
               className="acct-link"
               href={waLink(`Hello Sopanam Drapes, I have a question about my order #${order.ref}`) || undefined}

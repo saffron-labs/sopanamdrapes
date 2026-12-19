@@ -4,10 +4,11 @@ import { ORN, SLOT_LABEL, saree, sareeSrc, ornSrc } from '../../data/catalog';
 export function describeItem(item) {
   if (item.kind === 'orn') {
     const o = ORN[item.oid] || { name: 'Accessory', slot: '' };
-    return { img: ornSrc(item.oid), title: o.name, detail: SLOT_LABEL[o.slot] || 'Accessory', isOrn: true };
+    return { id: item.oid, img: ornSrc(item.oid), title: o.name, detail: SLOT_LABEL[o.slot] || 'Accessory', isOrn: true };
   }
   const s = saree(item.sid) || { id: item.sid, name: 'Saree', tone: '' };
   return {
+    id: s.id,
     img: sareeSrc(s.id),
     title: s.name + (s.tone ? ', ' + s.tone : ''),
     name: s.name,

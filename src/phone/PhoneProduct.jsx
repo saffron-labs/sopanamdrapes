@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { SHOTS, WORLDS, saree as findSaree } from '../data/catalog';
+import { RULES, SHOTS, WORLDS, saree as findSaree } from '../data/catalog';
 import { useShop } from '../context/ShopContext';
 import { setPageContext } from '../context/shopperContext';
 import { inr } from '../lib/format';
@@ -9,6 +9,8 @@ import { prepareCarry } from '../lib/carry';
 import { SareeImg } from '../components/cards/SareeImg';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { WEAVE_NOTE } from '../pages/ProductPage';
+import { RatingLine, DeliveryBox, TrustPills } from '../components/trust/PdpTrust';
+import { ReviewsSection } from '../components/trust/Reviews';
 import { Heart, Ic, usePhoneScreen } from './parts';
 
 const VIEWS = [[null, 'Full drape'], ...SHOTS];
@@ -96,6 +98,7 @@ export function PhoneProduct() {
             <b>{inr(s.eff)}</b>
           </div>
         </div>
+        <RatingLine id={s.id} />
 
         <div className="ph-lab">Colour — {s.tone}</div>
         <div className="ph-pills">
@@ -107,11 +110,14 @@ export function PhoneProduct() {
         </div>
 
         <p className="ph-ds">
-          {more ? `${desc} Fabric: ${s.fabric}. Product code ${s.id}. Insured delivery across India; returns within 7 days for unworn pieces.` : desc}{' '}
+          {more ? `${desc} Fabric: ${s.fabric}. Product code ${s.id}. Insured delivery across India${RULES.returnWindowDays > 0 ? `; returns within ${RULES.returnWindowDays} days for unworn pieces` : ''}.` : desc}{' '}
           <button type="button" onClick={() => setMore((m) => !m)}>
             {more ? 'Show less' : 'Read more'}
           </button>
         </p>
+
+        <DeliveryBox />
+        <TrustPills />
 
         <Link className="ph-sakhi" to={`/styling-room.html?style=${s.id}`} onClick={() => prepareCarry(rail.current?.querySelector('.ph-main-img'))}>
           <span className="ph-sakhi-i">✦</span>
@@ -121,6 +127,7 @@ export function PhoneProduct() {
           </span>
           <span aria-hidden="true">→</span>
         </Link>
+        <ReviewsSection id={s.id} noun="saree" />
       </section>
 
       <div className="ph-bar">

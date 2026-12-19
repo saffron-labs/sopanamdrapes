@@ -16,6 +16,7 @@ import { addProductImage, adjustStock, saveProduct, setDefaultLook, setProductSt
 import { adminRefund, adminResolveReturn, adminSetNote, adminTransition } from '@/services/admin-orders';
 import { saveStage, sendTest } from '@/services/whatsapp';
 import { savePartners } from '@/services/delivery';
+import { moderateReview, replyToReview } from '@/services/reviews';
 import { savePromo, setCustomerBlocked, setPromoActive, updateSettings } from '@/services/admin-misc';
 
 // ───────── helpers ─────────
@@ -207,9 +208,27 @@ export async function saveSettingsAction(f: FormData) {
       codLimitPaise: rupeesToPaise('codLimit'), codFeePaise: rupeesToPaise('codFee'), shippingFlatPaise: rupeesToPaise('shippingFlat'), freeShippingOverPaise: rupeesToPaise('freeShippingOver'),
       returnWindowDays: num(f, 'returnWindowDays'), reservationMinutes: num(f, 'reservationMinutes'), maxQtyPerLook: num(f, 'maxQtyPerLook'),
       checkoutOpen: bool(f, 'checkoutOpen'), supportEmail: str(f, 'supportEmail'), supportPhone: str(f, 'supportPhone'),
+      dispatchDays: num(f, 'dispatchDays'), keralaDaysMin: num(f, 'keralaDaysMin'), keralaDaysMax: num(f, 'keralaDaysMax'),
+      indiaDaysMin: num(f, 'indiaDaysMin'), indiaDaysMax: num(f, 'indiaDaysMax'), reviewsOpen: bool(f, 'reviewsOpen'),
     });
     return 'Settings saved. The storefront picks them up within seconds';
   });
+}
+
+// ───────── reviews ─────────
+export async function moderateReviewAction(f: FormData) {
+  const ctx = await requireAdmin('reviews.moderate');
+  const back = safeBack(str(f, 'back'), '/admin/reviews');
+  return run(back, async () => {
+    const r = await moderateReview(db(), ctx, uuid(str(f, 'id')), str(f, 'do') === 'approve' ? 'approve' : 'reject', str(f, 'reason'));
+    revalidatePath('/admin/reviews');
+    return r.status === 'approved' ? 'Published. It shows on the product page within a minute' : 'Hidden from the site';
+  });
+}
+
+export async function replyReviewAction(f: FormData) {
+  const ctx = await requireAdmin('reviews.moderate');
+  return run(safeBack(str(f, 'back'), '/admin/reviews'), async () => { await replyToReview(db(), ctx, uuid(str(f, 'id')), str(f, 'reply')); return 'Reply saved'; });
 }
 
 // ───────── team ─────────

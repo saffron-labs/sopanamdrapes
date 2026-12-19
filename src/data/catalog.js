@@ -191,9 +191,28 @@ function replaceInPlace(target, next) {
   }
 }
 
+/**
+ * Store rules the product pages show (returns, COD, delivery estimate). Built-ins match the published policies;
+ * the live catalogue replaces them with what the owner set in Store settings.
+ */
+export const RULES = {
+  returnWindowDays: 7,
+  codEnabled: true,
+  codLimitPaise: 500000,
+  delivery: { dispatchDays: 2, kerala: [2, 4], india: [4, 8] },
+  reviewsOpen: true,
+};
+
+/** Star ratings from approved, verified-buyer reviews: { SA00001: { avg: 4.3, count: 12 } }. Empty until real reviews exist. */
+export const RATINGS = {};
+
 /** @param {any} api  the JSON from GET /api/v1/catalog */
 export function applyLiveCatalogue(api) {
   if (!api || !Array.isArray(api.sarees) || !Array.isArray(api.ornaments) || !api.sarees.length) return false;
+  if (api.rules && typeof api.rules === 'object') {
+    for (const k of Object.keys(RULES)) if (api.rules[k] !== undefined) RULES[k] = api.rules[k];
+  }
+  replaceInPlace(RATINGS, api.ratings && typeof api.ratings === 'object' ? api.ratings : {});
   if (!RETIRED.length) RETIRED.push(...SAREES.map((s) => ({ ...s })));
 
   const orns = api.ornaments.map((o) => ({ id: o.id, slot: o.slot, name: o.name, mrp: rupees(o.mrpPaise), eff: rupees(o.pricePaise) }));

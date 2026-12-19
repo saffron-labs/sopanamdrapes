@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useShop } from '../../context/ShopContext';
 import { inr } from '../../lib/format';
 import { describeItem } from './BagLine';
+import { RatingBadge } from '../trust/Rating';
 import { Journey } from './Journey';
 
 function Upsell({ bag }) {
@@ -64,6 +65,7 @@ export function BagDrawer() {
                 </div>
                 <div>
                   <div className="t">{d.title}</div>
+                  <RatingBadge id={d.id} className="in-bag" />
                   <div className="d">{d.detail}</div>
                   <div className="f">
                     <span>{inr(item.total)}</span>
