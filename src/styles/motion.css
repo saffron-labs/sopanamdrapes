@@ -56,7 +56,7 @@
   }
 }
 
-/* ---------- Page veil: ordinary page changes get a light frosted veil that clears ---------- */
+/* ---------- Page veil: a light cover with the gold S fades in, the page changes behind it, then it dissolves ---------- */
 @media (prefers-reduced-motion: no-preference) {
   .sd-veil {
     position: fixed;
@@ -65,27 +65,63 @@
     display: grid;
     place-items: center;
     pointer-events: none;
-    background: color-mix(in srgb, var(--bg) 72%, transparent);
-    -webkit-backdrop-filter: blur(14px) saturate(1.1);
-    backdrop-filter: blur(14px) saturate(1.1);
-    animation: sd-veil-clear 0.48s var(--sd-ease-silk) 0.06s both;
+    background: var(--bg);
   }
 
   .sd-veil .sd-veil-mark {
     width: auto;
-    height: clamp(40px, 6vw, 56px);
+    height: clamp(44px, 6vw, 60px);
     color: var(--zari);
-    animation: sd-veil-mark 0.48s var(--sd-ease-silk) both;
   }
 
-  @keyframes sd-veil-clear {
-    from { opacity: 1; -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); }
-    to { opacity: 0; -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); }
+  /* a short gold thread under the S */
+  .sd-veil::after {
+    content: '';
+    position: absolute;
+    top: calc(50% + clamp(36px, 4.6vw, 46px));
+    left: 50%;
+    width: 64px;
+    height: 1px;
+    margin-left: -32px;
+    background: linear-gradient(90deg, transparent, var(--zari) 30%, var(--zari) 70%, transparent);
   }
 
-  @keyframes sd-veil-mark {
-    0% { opacity: 0.85; transform: scale(0.96); }
-    100% { opacity: 0; transform: scale(1.04); }
+  /* 1. over the old page */
+  .sd-veil.is-cover { animation: sd-veil-in 0.28s ease-out both; }
+  .sd-veil.is-cover .sd-veil-mark { animation: sd-veil-mark-in 0.36s var(--sd-ease-silk) both; }
+  .sd-veil.is-cover::after { animation: sd-veil-thread-in 0.5s var(--sd-ease-silk) 0.08s both; }
+
+  /* 2. the new page is behind it: hold a beat, then dissolve */
+  .sd-veil.is-reveal,
+  .sd-veil.is-veil { animation: sd-veil-out 0.9s var(--sd-ease-silk) both; }
+  .sd-veil.is-reveal .sd-veil-mark,
+  .sd-veil.is-veil .sd-veil-mark { animation: sd-veil-mark-out 0.9s var(--sd-ease-silk) both; }
+  .sd-veil.is-reveal::after,
+  .sd-veil.is-veil::after { animation: sd-veil-out 0.7s var(--sd-ease-silk) both; }
+
+  @keyframes sd-veil-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes sd-veil-mark-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.97); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes sd-veil-thread-in {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  @keyframes sd-veil-out {
+    0%, 30% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  @keyframes sd-veil-mark-out {
+    0%, 30% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: translateY(-8px) scale(1.02); }
   }
 }
 
