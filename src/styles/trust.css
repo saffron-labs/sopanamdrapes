@@ -1,0 +1,115 @@
+/* Ratings, delivery box, trust pills and reviews (product pages, cards, bag, account). */
+
+/* ── Rating badge: "4.3 ★ | 12" ── */
+.sdr-badge { display: inline-flex; align-items: center; gap: 3px; padding: 3px 7px; border-radius: 6px; font: 700 12px/1 var(--body); color: #fff; background: #1f7a4d; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.sdr-badge.ok { background: #c27c0e; }
+.sdr-badge.low { background: #b3261e; }
+.sdr-badge > span { font-size: 10px; }
+.sdr-badge i { font-style: normal; font-weight: 600; opacity: 0.9; margin-left: 2px; }
+.sdr-badge.on-photo { position: absolute; left: 10px; bottom: 10px; z-index: 2; background: rgba(255, 255, 255, 0.94); color: var(--ink); box-shadow: 0 1px 4px rgba(34, 19, 22, 0.14); padding: 5px 8px; border-radius: 8px; }
+.sdr-badge.on-photo > span { color: #1f7a4d; }
+.sdr-badge.on-photo.ok > span { color: #c27c0e; }
+.sdr-badge.on-photo.low > span { color: #b3261e; }
+.sdr-badge.on-photo i { color: var(--muted); }
+.ph-tile .sdr-badge.on-photo { left: 9px; bottom: 9px; font-size: 11px; padding: 4px 7px; }
+.ph-tile .ph-tag ~ .sdr-badge.on-photo { bottom: 40px; }
+.sdr-badge.in-bag { margin: 4px 0 2px; font-size: 11px; padding: 2px 6px; }
+
+.sdr-stars { display: inline-flex; gap: 1px; color: #d8d3cc; letter-spacing: 0; line-height: 1; }
+.sdr-stars .on { color: #e0a526; }
+
+.sdr-line { display: inline-flex; align-items: center; gap: 8px; margin: 2px 0 10px; color: var(--muted); font: 500 13.5px var(--body); text-decoration: none; }
+.sdr-line:hover span:last-child { text-decoration: underline; }
+.ph-sheet .sdr-line { margin: -6px 0 12px; }
+
+/* ── Delivery box ── */
+.dl-box { margin: 18px 0 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); overflow: hidden; }
+.dl-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--line-subtle); font: 400 14px/1.4 var(--body); color: var(--ink); }
+.dl-row:first-child { border-top: 0; }
+.dl-row > svg { flex: none; margin-top: 1px; color: var(--muted); }
+.dl-row b { display: block; font-weight: 600; }
+.dl-row small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.dl-pin { align-items: center; background: var(--surface); }
+.dl-pin > span { flex: 1; }
+.dl-pin > span b { display: inline; }
+.dl-form { flex: 1; display: flex; gap: 8px; }
+.dl-form input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; font: 500 14px var(--body); background: #fff; color: var(--ink); }
+.dl-form input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.dl-form button, .dl-change { height: 36px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: var(--accent); font: 700 13.5px var(--body); cursor: pointer; }
+.dl-form button { background: var(--accent); color: var(--on-accent); }
+.dl-change:hover { text-decoration: underline; }
+.dl-err { margin: 0; padding: 0 14px 10px 46px; color: #b3261e; font-size: 12.5px; background: var(--surface); }
+
+/* ── Trust pills ── */
+.tp-row { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.tp-row a { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; height: 100%; padding: 12px 6px 10px; border: 1px solid var(--line); border-radius: 12px; text-decoration: none; color: var(--ink); background: var(--bg); transition: border-color 0.18s ease; }
+.tp-row a:hover { border-color: var(--ink); }
+.tp-ic { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--surface); color: var(--accent); }
+.tp-row b { font: 600 12.5px/1.2 var(--body); }
+.tp-row small { font: 400 11px/1.3 var(--body); color: var(--muted); }
+@media (max-width: 640px) {
+  .tp-row { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .tp-row a { padding: 10px 3px 8px; border-radius: 11px; }
+  .tp-ic { width: 34px; height: 34px; }
+  .tp-ic svg { width: 19px; height: 19px; }
+  .tp-row b { font-size: 11px; }
+  .tp-row small { font-size: 10px; }
+}
+
+/* ── Reviews section ── */
+.rv { margin: 40px 0 8px; padding: 26px 28px; border: 1px solid var(--line); border-radius: 20px; background: var(--bg); }
+.rv-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rv-top h2 { margin: 0; font: 600 22px/1.2 var(--display); letter-spacing: -0.01em; }
+.rv-empty { margin: 10px 0 0; color: var(--muted); font: 400 14px/1.55 var(--body); max-width: 62ch; }
+.rv-sum { display: grid; grid-template-columns: 170px 1fr; gap: 28px; align-items: center; margin: 18px 0 6px; padding-bottom: 20px; border-bottom: 1px solid var(--line-subtle); }
+.rv-big { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.rv-big b { font: 700 40px/1 var(--body); font-variant-numeric: lining-nums; }
+.rv-big b span { font-size: 26px; color: #1f7a4d; margin-left: 4px; }
+.rv-big > span { margin-top: 6px; font: 600 13.5px var(--body); }
+.rv-big small { color: var(--muted); font-size: 12px; }
+.rv-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.rv-bars li { display: grid; grid-template-columns: 30px 1fr 34px; gap: 10px; align-items: center; font: 500 12.5px var(--body); color: var(--muted); font-variant-numeric: tabular-nums; }
+.rv-bar { height: 6px; border-radius: 99px; background: var(--line-subtle); overflow: hidden; }
+.rv-bar i { display: block; height: 100%; border-radius: inherit; background: #1f7a4d; }
+.rv-bar.ok i { background: #c27c0e; }
+.rv-bar.low i { background: #b3261e; }
+.rv-n { text-align: right; }
+.rv-list { display: grid; }
+.rv-card { padding: 18px 0; border-bottom: 1px solid var(--line-subtle); }
+.rv-head { display: flex; align-items: center; gap: 10px; }
+.rv-head strong { font: 600 15px var(--body); }
+.rv-body { margin: 10px 0 0; font: 400 14.5px/1.6 var(--body); color: var(--ink); white-space: pre-line; }
+.rv-by { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0 0; font: 400 12.5px var(--body); color: var(--muted); }
+.rv-ver { display: inline-flex; align-items: center; gap: 4px; color: #1f7a4d; font-weight: 600; }
+.rv-reply { margin-top: 12px; padding: 10px 14px; border-left: 3px solid var(--zari); background: var(--surface); border-radius: 0 10px 10px 0; font-size: 13.5px; }
+.rv-reply p { margin: 4px 0 0; color: var(--ink); }
+.rv-more { margin-top: 14px; height: 40px; padding: 0 18px; border: 1px solid var(--ink); border-radius: 99px; background: transparent; font: 600 13.5px var(--body); color: var(--ink); cursor: pointer; }
+.rv-note { margin: 14px 0 0; color: var(--muted); font-size: 12px; }
+@media (max-width: 640px) {
+  .rv { margin: 22px 0 6px; padding: 18px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+  .rv-top h2 { font-size: 19px; }
+  .rv-sum { grid-template-columns: 110px 1fr; gap: 16px; }
+  .rv-big b { font-size: 32px; }
+}
+
+/* ── Rate your order (account panel) ── */
+.rate-box { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-subtle); }
+.rate-box h5 { margin: 0 0 8px; font: 600 14px var(--body); }
+.rate-box ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.rate-row { display: flex; align-items: center; gap: 10px; }
+.rate-row img { width: 44px; height: 54px; object-fit: cover; border-radius: 8px; background: var(--surface); }
+.rate-meta { flex: 1; min-width: 0; }
+.rate-meta b { display: block; font: 600 13.5px var(--body); }
+.rate-meta small { color: var(--muted); font-size: 12px; }
+.rate-st.approved { color: #1f7a4d; }
+.rate-stars { display: flex; gap: 4px; margin: 6px 0 2px 54px; }
+.rate-form .rate-stars { margin-left: 0; }
+.rate-stars button { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: #d8d3cc; font-size: 18px; line-height: 1; cursor: pointer; }
+.rate-stars button.on { color: #e0a526; border-color: #f0d9a8; background: #fffaf0; }
+.rate-form { display: grid; gap: 6px; margin: 8px 0 4px; }
+.rate-form label { font: 600 12.5px var(--body); margin-top: 4px; }
+.rate-form label span { color: var(--muted); font-weight: 400; }
+.rate-form input, .rate-form textarea { width: 100%; border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; font: 400 14px var(--body); color: #221316; -webkit-text-fill-color: #221316; background: #fff; box-sizing: border-box; }
+.rate-actions { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+.rate-err { margin: 0; color: #b3261e; font-size: 12.5px; }
+.rate-fine { margin: 2px 0 0; color: var(--muted); font-size: 11.5px; }

@@ -6,6 +6,7 @@ import { inr } from '../../lib/format';
 import { BagIcon } from '../icons';
 import { OrnImg } from './SareeImg';
 import { WishButton } from './WishButton';
+import { RatingBadge } from '../trust/Rating';
 
 export function OrnamentCard({ id }) {
   const { addOrnament } = useShop();
@@ -19,6 +20,7 @@ export function OrnamentCard({ id }) {
           <OrnImg id={id} alt={o.name} width="640" height="360" loading="lazy" />
         </Link>
         {o.mrp > o.eff && <span className="card-badge">{Math.round((1 - o.eff / o.mrp) * 100)}% off</span>}
+        <RatingBadge id={id} className="on-photo" />
         <WishButton id={id} name={o.name} />
         <button className="quick-add" type="button" aria-label={`Add the ${o.name} to your bag`} onClick={() => addOrnament(id)}>
           <BagIcon />

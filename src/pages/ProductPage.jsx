@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { track } from '../lib/track';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ORN, SAREES, SHOTS, SLOT_LABEL, WORLDS, saree as findSaree } from '../data/catalog';
+import { ORN, RULES, SAREES, SHOTS, SLOT_LABEL, WORLDS, saree as findSaree } from '../data/catalog';
 import { useShop } from '../context/ShopContext';
 import { setPageContext } from '../context/shopperContext';
 import { inr } from '../lib/format';
@@ -9,6 +9,9 @@ import { prepareCarry } from '../lib/carry';
 import { OrnImg, SareeImg } from '../components/cards/SareeImg';
 import { WishButton } from '../components/cards/WishButton';
 import { TrustStrip } from '../components/TrustStrip';
+import { RatingLine, DeliveryBox, TrustPills } from '../components/trust/PdpTrust';
+import { ReviewsSection } from '../components/trust/Reviews';
+import { RatingBadge } from '../components/trust/Rating';
 import { Footer } from '../components/layout/Footer';
 import { NotFoundPage } from './NotFoundPage';
 import { waLink } from '../data/site';
@@ -113,6 +116,7 @@ function Related({ s }) {
             <span className="pdp-related-art">
               {x.disc > 0 && <span className="card-badge">{Math.round((1 - x.eff / x.mrp) * 100)}% off</span>}
               <SareeImg id={x.id} alt={`${x.name}, ${x.tone}`} />
+              <RatingBadge id={x.id} className="on-photo" />
             </span>
             <strong>{x.name}</strong>
             <span className="pdp-related-meta">{x.tone}, {x.fabric}</span>
@@ -164,6 +168,7 @@ export function ProductPage() {
             <p className="eyebrow">{s.fabric}</p>
             <h1 className="pdp-title">{s.name}</h1>
             <p className="pdp-tone">{s.tone}</p>
+            <RatingLine id={s.id} />
 
             <div className="pdp-price">
               <b>{inr(s.eff)}</b>
@@ -179,6 +184,9 @@ export function ProductPage() {
             <p className="pdp-lede">{WEAVE_NOTE[s.weave] || 'A versatile drape, chosen in Fort Kochi and ready to wear.'}</p>
 
             {lowStock && <p className="pdp-stock">Only {s.stock} left in stock</p>}
+
+            <DeliveryBox />
+            <TrustPills />
 
             <div className="pdp-actions">
               <button className="btn pdp-buy" type="button" onClick={() => addSareeOnly(s.id)}>
@@ -231,7 +239,7 @@ export function ProductPage() {
             </details>
             <details className="pdp-fold">
               <summary>Delivery &amp; returns</summary>
-              <p>Insured delivery across India. Returns within 7 days for unworn pieces with tags intact. Cash on delivery available.</p>
+              <p>Insured delivery across India. {RULES.returnWindowDays > 0 ? `Returns within ${RULES.returnWindowDays} days for unworn pieces with tags intact. ` : ''}{RULES.codEnabled ? 'Cash on delivery available.' : ''}{' '}<Link to="/shipping.html">Shipping</Link> · <Link to="/returns.html">Returns</Link></p>
             </details>
             <details className="pdp-fold">
               <summary>Need help choosing?</summary>
@@ -250,6 +258,7 @@ export function ProductPage() {
       <TrustStrip compact />
 
       <div className="wrap">
+        <ReviewsSection id={s.id} noun="saree" />
         <CompleteTheLook s={s} />
         <Related s={s} />
         <Footer />

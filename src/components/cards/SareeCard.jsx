@@ -5,6 +5,7 @@ import { inr } from '../../lib/format';
 import { BagIcon } from '../icons';
 import { SareeImg } from './SareeImg';
 import { WishButton } from './WishButton';
+import { RatingBadge } from '../trust/Rating';
 
 export function SareeCard({ saree: s }) {
   const { addSareeOnly } = useShop();
@@ -21,6 +22,7 @@ export function SareeCard({ saree: s }) {
         </Link>
         {s.disc > 0 && <span className="card-badge">{Math.round((1 - s.eff / s.mrp) * 100)}% off</span>}
         <span className="card-dots" aria-hidden="true"><i /><i /></span>
+        <RatingBadge id={s.id} className="on-photo" />
         <WishButton id={s.id} name={s.name} />
         <button className="quick-add" type="button" aria-label={`Add the ${s.name} to your bag`} onClick={() => addSareeOnly(s.id)}>
           <BagIcon />

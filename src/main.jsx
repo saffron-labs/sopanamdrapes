@@ -17,6 +17,7 @@ import './styles/phone-account.css';
 import './styles/brand.css';
 import './styles/card-a.css';
 import './styles/site-content.css';
+import './styles/trust.css';
 
 /**
  * Where the site lives: '/sopanamdrapes' on GitHub Pages, '' on Vercel or locally.

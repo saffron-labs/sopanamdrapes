@@ -499,12 +499,46 @@ export const whatsappMessages = pgTable('whatsapp_messages', {
   createdAt: createdAt(),
 }, (t) => [index('wa_messages_created_idx').on(t.createdAt), index('wa_messages_order_idx').on(t.orderId, t.stage)]);
 
+// ───────────────────────── Reviews ─────────────────────────
+
+export const REVIEW_STATUSES = ['pending', 'approved', 'rejected'] as const;
+export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
+
+/**
+ * Ratings and reviews. Only a customer whose order with that product was delivered can write one (checked in the
+ * service), one per customer per product. Nothing shows on the site until the shop approves it on /admin/reviews.
+ */
+export const reviews = pgTable('reviews', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  kind: text('kind', { enum: ['saree', 'ornament'] }).notNull(),
+  productId: text('product_id').notNull(),
+  customerId: uuid('customer_id').notNull().references(() => customers.id, { onDelete: 'cascade' }),
+  orderId: uuid('order_id').notNull().references(() => orders.id, { onDelete: 'cascade' }),
+  rating: integer('rating').notNull(),
+  title: text('title').notNull().default(''),
+  body: text('body').notNull().default(''),
+  authorName: text('author_name').notNull().default(''), // "Asha K.", made from the customer's name when they write it
+  city: text('city').notNull().default(''),
+  status: text('status', { enum: REVIEW_STATUSES }).notNull().default('pending'),
+  rejectReason: text('reject_reason'),
+  reply: text('reply').notNull().default(''), // the shop's public answer
+  moderatedBy: text('moderated_by'),
+  moderatedAt: ts('moderated_at'),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  uniqueIndex('reviews_customer_product_idx').on(t.customerId, t.kind, t.productId),
+  index('reviews_product_idx').on(t.kind, t.productId, t.status),
+  index('reviews_status_idx').on(t.status, t.createdAt),
+  check('reviews_rating', sql`${t.rating} between 1 and 5`),
+]);
+
 /** Every table name, for test resets and tooling. */
 export const tableNames = [
   'sarees', 'ornaments', 'default_looks', 'customers', 'addresses', 'wishlist', 'sessions', 'otp_challenges', 'orders', 'order_items',
   'order_events', 'payments', 'refunds', 'return_requests', 'webhook_events', 'promo_codes', 'promo_redemptions', 'stock_movements',
   'settings', 'admin_users', 'admin_sessions', 'audit_log', 'rate_limits', 'view_generations', 'whatsapp_templates', 'whatsapp_messages',
-  'wallet_entries',
+  'wallet_entries', 'reviews',
 ] as const;
 
 // ---- Intelligence room: first-party, anonymous traffic. No IP addresses are stored. ----

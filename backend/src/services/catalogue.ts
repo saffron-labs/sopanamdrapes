@@ -3,6 +3,7 @@ import type { Executor } from '@/db/client';
 import { defaultLooks, ornaments, sarees } from '@/db/schema';
 import { effectivePrice, type CatalogueView } from '@/lib/pricing';
 import { getSettings } from '@/lib/settings';
+import { ratingSummaries } from './reviews';
 
 type Row = typeof sarees.$inferSelect;
 type OrnRow = typeof ornaments.$inferSelect;
@@ -30,11 +31,13 @@ export const publicOrnament = (r: OrnRow, now = new Date()) => ({
 
 export async function getPublicCatalogue(ex: Executor) {
   const now = new Date();
-  const [sRows, oRows, looks, s] = await Promise.all([
+  const [sRows, oRows, looks, s, ratings] = await Promise.all([
     ex.select().from(sarees).where(eq(sarees.status, 'active')).orderBy(asc(sarees.position), asc(sarees.id)),
     ex.select().from(ornaments).where(eq(ornaments.status, 'active')).orderBy(asc(ornaments.position), asc(ornaments.id)),
     ex.select().from(defaultLooks),
     getSettings(ex),
+    // A missing reviews table (migration not run yet) must never take the catalogue down.
+    ratingSummaries(ex).catch((): Record<string, { avg: number; count: number }> => ({})),
   ]);
   const activeOrn = new Set(oRows.map((o) => o.id));
   const defaults: Record<string, string[]> = {};
@@ -43,7 +46,10 @@ export async function getPublicCatalogue(ex: Executor) {
     sarees: sRows.map((r) => publicSaree(r, now)),
     ornaments: oRows.map((r) => publicOrnament(r, now)),
     defaultLooks: defaults,
-    rules: { bundlePercent: s.bundlePercent, bundleMinPieces: s.bundleMinPieces, returnWindowDays: s.returnWindowDays, maxQtyPerLook: s.maxQtyPerLook, codEnabled: s.codEnabled, codLimitPaise: s.codLimitPaise },
+    rules: { bundlePercent: s.bundlePercent, bundleMinPieces: s.bundleMinPieces, returnWindowDays: s.returnWindowDays, maxQtyPerLook: s.maxQtyPerLook, codEnabled: s.codEnabled, codLimitPaise: s.codLimitPaise,
+      delivery: { dispatchDays: s.dispatchDays, kerala: [s.keralaDaysMin, s.keralaDaysMax], india: [s.indiaDaysMin, s.indiaDaysMax] }, reviewsOpen: s.reviewsOpen },
+    /** Only approved reviews from verified buyers; products without one are absent. */
+    ratings,
     announcement: s.announcement,
     support: { email: s.supportEmail, phone: s.supportPhone },
   };

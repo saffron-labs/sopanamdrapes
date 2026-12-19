@@ -6,6 +6,7 @@ import { CloseIcon } from '../icons';
 import { DepotOrderButton } from './DepotOrderButton';
 import { Journey } from './Journey';
 import { waLink } from '../../data/site';
+import { estimate, shortDate } from '../../lib/delivery';
 
 const newOrderId = () => 'SD-2026-' + Math.floor(1000 + Math.random() * 9000);
 
@@ -184,7 +185,7 @@ export function CheckoutModal() {
       customer: { name, phone, pincode: pin, address },
       status: 'Confirmed',
       needBy: form.needBy,
-      estDelivery: '4-6 business days',
+      estDelivery: (() => { const e = estimate(form.pin); return `${e.min}–${e.max} days, by ${shortDate(e.to)}`; })(),
     };
     pending.current = order;
     return true;
@@ -231,7 +232,7 @@ export function CheckoutModal() {
                   <label htmlFor="shipPin">PIN code</label>
                   <input ref={pinRef} type="text" id="shipPin" inputMode="numeric" maxLength={6} autoComplete="postal-code" required value={form.pin} onChange={set('pin')} />
                   <small id="pinFeedback" className="co-pin" hidden={!pinOk}>
-                    {pinOk && (/^6[7-9]/.test(form.pin) ? '✓ Kerala: delivered in 2–4 days' : '✓ Delivered in 4–6 business days')}
+                    {pinOk && `✓ Delivery by ${shortDate(estimate(form.pin).to)}`}
                   </small>
                 </div>
                 <div className="form-group full">

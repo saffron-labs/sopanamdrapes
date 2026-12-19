@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Executor } from '@/db/client';
 import { settings as settingsTable } from '@/db/schema';
+import { badRequest } from './errors';
 
 // Every business rule the client may want to change lives here, not in code.
 export const COURIERS = ['shiprocket', 'delhivery', 'other'] as const;
@@ -22,6 +23,14 @@ export const settingsSchema = z.object({
   /** Orders at or above this amount (paise) ship free. 0 disables free shipping. */
   freeShippingOverPaise: z.number().int().min(0).max(100_000_000),
   returnWindowDays: z.number().int().min(0).max(60),
+  /** Delivery estimate on product pages and at checkout: working days to pack, then days in transit (Kerala pincodes 67-69, rest of India). */
+  dispatchDays: z.number().int().min(0).max(15),
+  keralaDaysMin: z.number().int().min(0).max(30),
+  keralaDaysMax: z.number().int().min(0).max(30),
+  indiaDaysMin: z.number().int().min(0).max(30),
+  indiaDaysMax: z.number().int().min(0).max(30),
+  /** Customers with a delivered order can rate what they bought. Untick to stop new reviews (published ones stay). */
+  reviewsOpen: z.boolean(),
   /** How long stock is held for an unpaid online order. */
   reservationMinutes: z.number().int().min(5).max(120),
   maxQtyPerLook: z.number().int().min(1).max(10),
@@ -53,6 +62,13 @@ export const DEFAULT_SETTINGS: Settings = {
   shippingFlatPaise: 0, // shipping charges were never published on the old site; confirm with the client
   freeShippingOverPaise: 0,
   returnWindowDays: 7,
+  // Same numbers as the Shipping policy page: packed within 2 working days, Kerala 2-4 days, rest of India 4-8.
+  dispatchDays: 2,
+  keralaDaysMin: 2,
+  keralaDaysMax: 4,
+  indiaDaysMin: 4,
+  indiaDaysMax: 8,
+  reviewsOpen: true,
   reservationMinutes: 30,
   maxQtyPerLook: 3,
   checkoutOpen: true,
@@ -86,6 +102,7 @@ export async function getSettings(ex: Executor, opts: { fresh?: boolean } = {}):
 export async function saveSettings(ex: Executor, patch: Partial<Settings>, actor: string): Promise<{ before: Settings; after: Settings }> {
   const before = await getSettings(ex, { fresh: true });
   const after = settingsSchema.parse({ ...before, ...patch });
+  if (after.keralaDaysMin > after.keralaDaysMax || after.indiaDaysMin > after.indiaDaysMax) throw badRequest('The shortest delivery time cannot be longer than the longest');
   for (const key of Object.keys(after) as (keyof Settings)[]) {
     if (JSON.stringify(after[key]) === JSON.stringify(before[key])) continue;
     await ex.insert(settingsTable).values({ key, value: after[key], updatedBy: actor })

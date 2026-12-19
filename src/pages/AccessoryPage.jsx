@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ORN, SLOT_LABEL } from '../data/catalog';
+import { ORN, RULES, SLOT_LABEL } from '../data/catalog';
 import { useShop } from '../context/ShopContext';
 import { setPageContext } from '../context/shopperContext';
 import { inr } from '../lib/format';
@@ -11,6 +11,9 @@ import { accessoryLink, useOrnPhotos } from '../lib/ornPhotos';
 import { OrnImg, SareeImg } from '../components/cards/SareeImg';
 import { WishButton } from '../components/cards/WishButton';
 import { TrustStrip } from '../components/TrustStrip';
+import { RatingLine, DeliveryBox, TrustPills } from '../components/trust/PdpTrust';
+import { ReviewsSection } from '../components/trust/Reviews';
+import { RatingBadge } from '../components/trust/Rating';
 import { Footer } from '../components/layout/Footer';
 import { NotFoundPage } from './NotFoundPage';
 import { waLink } from '../data/site';
@@ -79,6 +82,7 @@ function Related({ o }) {
             <span className="pdp-related-art orn-related-art">
               {x.mrp > x.eff && <span className="card-badge">{Math.round((1 - x.eff / x.mrp) * 100)}% off</span>}
               <OrnImg id={x.id} alt={x.name} loading="lazy" />
+              <RatingBadge id={x.id} className="on-photo" />
             </span>
             <strong>{x.name}</strong>
             <span className="pdp-related-meta">{SLOT_LABEL[x.slot]}</span>
@@ -129,6 +133,7 @@ export function AccessoryPage() {
             <p className="eyebrow">{SLOT_LABEL[o.slot]}</p>
             <h1 className="pdp-title">{o.name}</h1>
             <p className="pdp-tone">Fine accessories, Sopanam Drapes</p>
+            <RatingLine id={o.id} />
 
             <div className="pdp-price">
               <b>{inr(o.eff)}</b>
@@ -142,6 +147,9 @@ export function AccessoryPage() {
             <p className="pdp-tax">Inclusive of all taxes</p>
 
             <p className="pdp-lede">{SLOT_NOTE[o.slot]}</p>
+
+            <DeliveryBox />
+            <TrustPills />
 
             <div className="pdp-actions">
               <button className="btn pdp-buy" type="button" onClick={() => addOrnament(o.id)}>
@@ -177,7 +185,7 @@ export function AccessoryPage() {
             </details>
             <details className="pdp-fold">
               <summary>Delivery &amp; returns</summary>
-              <p>Insured delivery across India. Returns within 7 days for unworn pieces with tags intact. Cash on delivery available.</p>
+              <p>Insured delivery across India. {RULES.returnWindowDays > 0 ? `Returns within ${RULES.returnWindowDays} days for unworn pieces with tags intact. ` : ''}{RULES.codEnabled ? 'Cash on delivery available.' : ''}{' '}<Link to="/shipping.html">Shipping</Link> · <Link to="/returns.html">Returns</Link></p>
             </details>
             <details className="pdp-fold">
               <summary>Need help choosing?</summary>
@@ -196,6 +204,7 @@ export function AccessoryPage() {
       <TrustStrip compact />
 
       <div className="wrap">
+        <ReviewsSection id={o.id} noun="piece" />
         <PairWithSaree o={o} />
         <Related o={o} />
         <Footer />
