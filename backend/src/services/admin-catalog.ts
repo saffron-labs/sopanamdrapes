@@ -50,14 +50,34 @@ export const ornamentInput = z.object({
 export type SareeInput = z.infer<typeof sareeInput>;
 export type OrnamentInput = z.infer<typeof ornamentInput>;
 
-export async function listProducts(db: Db, ctx: AdminCtx, kind: Kind, f: { q?: string; status?: string; lowStock?: boolean } = {}) {
-  assertCan(ctx.role, 'catalog.read');
+function searchConds(kind: Kind, f: { q?: string; lowStock?: boolean }) {
   const t = table(kind);
   const conds = [];
   if (f.q?.trim()) { const like = `%${f.q.trim().replace(/[%_\\]/g, '\\$&')}%`; conds.push(or(ilike(t.name, like), ilike(t.id, like))); }
-  if (f.status && ['active', 'draft', 'archived'].includes(f.status)) conds.push(eq(t.status, f.status as 'active'));
   if (f.lowStock) conds.push(sql`${t.stock} <= ${t.lowStockThreshold}`);
+  return conds;
+}
+
+export async function listProducts(db: Db, ctx: AdminCtx, kind: Kind, f: { q?: string; status?: string; lowStock?: boolean } = {}) {
+  assertCan(ctx.role, 'catalog.read');
+  const t = table(kind);
+  const conds = searchConds(kind, f);
+  if (f.status && ['active', 'draft', 'archived'].includes(f.status)) conds.push(eq(t.status, f.status as 'active'));
   return db.select().from(t).where(conds.length ? and(...conds) : undefined).orderBy(asc(t.position), asc(t.id));
+}
+
+export const PRODUCT_STATUSES = ['active', 'draft', 'archived'] as const;
+export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
+
+/** How many products sit in each status tab, with the same search and low-stock filter as the list. */
+export async function countProductsByStatus(db: Db, ctx: AdminCtx, kind: Kind, f: { q?: string; lowStock?: boolean } = {}): Promise<Record<ProductStatus, number>> {
+  assertCan(ctx.role, 'catalog.read');
+  const t = table(kind);
+  const conds = searchConds(kind, f);
+  const rows = await db.select({ status: t.status, n: sql<number>`count(*)::int` }).from(t).where(conds.length ? and(...conds) : undefined).groupBy(t.status);
+  const out: Record<ProductStatus, number> = { active: 0, draft: 0, archived: 0 };
+  for (const r of rows) out[r.status] = Number(r.n);
+  return out;
 }
 
 export async function getProduct(db: Db, ctx: AdminCtx, kind: Kind, id: string) {

@@ -2,39 +2,111 @@ import Link from 'next/link';
 import { db } from '@/db/client';
 import { requireAdmin } from '@/admin/session';
 import { can } from '@/lib/rbac';
-import { inr } from '@/admin/format';
-import { listProducts, type Kind } from '@/services/admin-catalog';
-import { Badge, Empty, Flash, Head, one, type SP } from '../../ui';
+import { inr, label } from '@/admin/format';
+import { countProductsByStatus, listProducts, PRODUCT_STATUSES, type Kind, type ProductStatus } from '@/services/admin-catalog';
+import { Flash, Head, one, type SP } from '../../ui';
 
 export const dynamic = 'force-dynamic';
+
+const STATUS_LABEL: Record<ProductStatus, string> = { active: 'Active', draft: 'Draft', archived: 'Archived' };
+const EMPTY_NOTE: Record<ProductStatus, string> = {
+  active: 'Nothing is live in the shop yet. Publish a draft to show it here.',
+  draft: 'No drafts. New and bulk-uploaded items wait here until you publish them.',
+  archived: 'Nothing archived. Items you take off the shop for good land here.',
+};
+
+type Row = Awaited<ReturnType<typeof listProducts>>[number];
+
+/** The photo the owner recognises first: the full view for a saree, the product shot for an accessory. */
+const thumbOf = (p: Row): string | undefined => ('views' in p ? p.views.model : 'shots' in p ? p.shots.product : undefined) ?? p.images[0];
+
+const salePaise = (p: Row) => Math.round(p.mrpPaise * (100 - (p.discountPercent ?? 0)) / 100);
+
+function stockText(p: Row) {
+  if (p.stock <= 0) return { text: 'Out of stock', cls: 'bad' };
+  if (p.stock <= p.lowStockThreshold) return { text: `Only ${p.stock} left`, cls: 'warn' };
+  return { text: `${p.stock} in stock`, cls: '' };
+}
 
 export default async function Catalogue({ searchParams }: { searchParams: SP }) {
   const ctx = await requireAdmin('catalog.read');
   const sp = await searchParams;
   const kind: Kind = one(sp.kind) === 'ornament' ? 'ornament' : 'saree';
-  const q = one(sp.q); const status = one(sp.status); const lowStock = one(sp.low) === '1';
-  const rows = await listProducts(db(), ctx, kind, { q, status, lowStock });
+  const statusParam = one(sp.status);
+  const status: ProductStatus = (PRODUCT_STATUSES as readonly string[]).includes(statusParam) ? (statusParam as ProductStatus) : 'active';
+  const q = one(sp.q); const lowStock = one(sp.low) === '1';
+  const [rows, counts] = await Promise.all([
+    listProducts(db(), ctx, kind, { q, status, lowStock }),
+    countProductsByStatus(db(), ctx, kind, { q, lowStock }),
+  ]);
+  const noun = kind === 'saree' ? 'sarees' : 'accessories';
+  const total = counts.active + counts.draft + counts.archived;
+  const href = (over: Record<string, string | undefined>) => {
+    const p = new URLSearchParams();
+    const all = { kind, status, q, low: lowStock ? '1' : '', ...over };
+    for (const [k, v] of Object.entries(all)) if (v) p.set(k, v);
+    return `/admin/catalog?${p.toString()}`;
+  };
+  const filtered = Boolean(q.trim()) || lowStock;
+
   return (
     <>
-      <Head title="Catalogue" sub={`${rows.length} ${kind === 'saree' ? 'sarees' : 'accessories'}`}>
+      <Head title="Catalogue" sub={`${total} ${noun}${filtered ? ' match' : ''} · ${counts.active} live in the shop`}>
         {can(ctx.role, 'catalog.write') && kind === 'saree' ? <Link className="btn" href="/admin/catalog/intake">Bulk upload sarees</Link> : null}
-        {can(ctx.role, 'catalog.write') ? <Link className={`btn${kind === 'saree' ? ' ghost' : ''}`} href={`/admin/catalog/${kind}/new`}>Add {kind}</Link> : null}
+        {can(ctx.role, 'catalog.write') ? <Link className={`btn${kind === 'saree' ? ' ghost' : ''}`} href={`/admin/catalog/${kind}/new`}>Add {kind === 'saree' ? 'saree' : 'accessory'}</Link> : null}
       </Head>
       <Flash ok={one(sp.ok)} err={one(sp.err)} />
       <div className="tabs"><Link href="/admin/catalog?kind=saree" className={kind === 'saree' ? 'on' : ''}>Sarees</Link><Link href="/admin/catalog?kind=ornament" className={kind === 'ornament' ? 'on' : ''}>Accessories</Link></div>
-      <form className="filters" method="get"><input type="hidden" name="kind" value={kind} />
-        <div><label htmlFor="q">Search</label><input id="q" name="q" defaultValue={q} maxLength={60} placeholder="Name or code" /></div>
-        <div><label htmlFor="status">Status</label><select id="status" name="status" defaultValue={status}><option value="">All</option><option value="active">Live</option><option value="draft">Draft</option><option value="archived">Archived</option></select></div>
-        <label style={{ margin: 0 }}><input type="checkbox" name="low" value="1" defaultChecked={lowStock} /> Low stock only</label>
-        <button className="btn" type="submit">Filter</button>
-      </form>
-      <div className="card tablewrap">
-        {rows.length === 0 ? <Empty>Nothing here yet. {can(ctx.role, 'catalog.write') ? 'Add your first product above.' : ''}</Empty> : (
-          <table><thead><tr><th>Code</th><th>Name</th><th className="r">MRP</th><th className="r">Off</th><th className="r">Stock</th><th>Status</th></tr></thead>
-            <tbody>{rows.map((p) => (
-              <tr key={p.id}><td><Link href={`/admin/catalog/${kind}/${p.id}`}>{p.id}</Link></td><td>{p.name}{'slot' in p ? <span className="sub"> · {p.slot}</span> : null}</td>
-                <td className="r">{inr(p.mrpPaise)}</td><td className="r">{p.discountPercent ? `${p.discountPercent}%` : ''}</td>
-                <td className={`r ${p.stock <= p.lowStockThreshold ? 'warn' : ''}`}>{p.stock}</td><td><Badge v={p.status} /></td></tr>))}</tbody></table>)}
+
+      <div className="card pl">
+        <div className="pl-bar">
+          <nav className="pl-status" aria-label="Status">
+            {PRODUCT_STATUSES.map((s) => (
+              <Link key={s} href={href({ status: s })} className={`pl-st s-${s}${s === status ? ' on' : ''}`} aria-current={s === status ? 'page' : undefined}>
+                {STATUS_LABEL[s]}<span className="n">{counts[s]}</span>
+              </Link>
+            ))}
+          </nav>
+          <form className="pl-search" method="get" role="search">
+            <input type="hidden" name="kind" value={kind} /><input type="hidden" name="status" value={status} />
+            {lowStock ? <input type="hidden" name="low" value="1" /> : null}
+            <label htmlFor="q" className="sr">Search {noun}</label>
+            <input id="q" name="q" type="search" defaultValue={q} maxLength={60} placeholder="Search by name or code" />
+            <button className="btn ghost sm" type="submit">Search</button>
+          </form>
+          <Link href={href({ low: lowStock ? '' : '1' })} className={`pl-chip${lowStock ? ' on' : ''}`} aria-pressed={lowStock}>Low stock only</Link>
+        </div>
+
+        {rows.length === 0 ? (
+          <div className="empty">
+            {filtered ? <>No {STATUS_LABEL[status].toLowerCase()} {noun} match this search. <Link href={href({ q: '', low: '' })}>Clear search</Link></> : EMPTY_NOTE[status]}
+          </div>
+        ) : (
+          <ul className="pl-list">
+            <li className="pl-head" aria-hidden="true"><span /><span>{kind === 'saree' ? 'Saree' : 'Accessory'}</span><span className="r">Price</span><span className="r">Stock</span></li>
+            {rows.map((p) => {
+              const img = thumbOf(p);
+              const st = stockText(p);
+              const off = p.discountPercent ?? 0;
+              return (
+                <li key={p.id}>
+                  <Link href={`/admin/catalog/${kind}/${p.id}`} className={`pl-row s-${p.status}`}>
+                    <span className="pl-thumb">{img ? <img src={img} alt="" loading="lazy" /> : <i>No photo</i>}</span>
+                    <span className="pl-name">
+                      <b>{p.name || 'Untitled'}</b>
+                      <span className="sub">{p.id}{'slot' in p ? ` · ${label(p.slot)}` : ''}</span>
+                    </span>
+                    <span className="pl-price r">
+                      <b>{inr(salePaise(p))}</b>
+                      {off ? <span className="sub"><s>{inr(p.mrpPaise)}</s> {off}% off</span> : null}
+                    </span>
+                    <span className={`pl-stock r ${st.cls}`}>{st.text}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
     </>
   );
