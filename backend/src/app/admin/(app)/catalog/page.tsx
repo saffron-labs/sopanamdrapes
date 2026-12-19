@@ -5,6 +5,7 @@ import { can } from '@/lib/rbac';
 import { inr, label } from '@/admin/format';
 import { countProductsByStatus, listProducts, PRODUCT_STATUSES, type Kind, type ProductStatus } from '@/services/admin-catalog';
 import { Flash, Head, one, type SP } from '../../ui';
+import { ProductThumb } from './product-thumb';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,8 +18,17 @@ const EMPTY_NOTE: Record<ProductStatus, string> = {
 
 type Row = Awaited<ReturnType<typeof listProducts>>[number];
 
-/** The photo the owner recognises first: the full view for a saree, the product shot for an accessory. */
-const thumbOf = (p: Row): string | undefined => ('views' in p ? p.views.model : 'shots' in p ? p.shots.product : undefined) ?? p.images[0];
+/** Only real uploads count. The seed data holds placeholder paths like /images/sarees/SA00001.png that don't exist (same rule as the shop's catalog.js). */
+const upload = (u: string | undefined) => (u && /^https:\/\//.test(u) ? u : undefined);
+
+/**
+ * The photo the owner recognises first: the full view for a saree, the product shot for an accessory, else the first upload.
+ * Without an upload, the photo bundled with the shop (img/<id>.jpg), as the storefront does; ProductThumb shows "No photo" if that is missing too.
+ */
+function thumbOf(p: Row): string {
+  const first = 'views' in p ? upload(p.views.model) : 'shots' in p ? upload(p.shots.product) : undefined;
+  return first ?? p.images.map(upload).find(Boolean) ?? ('slot' in p ? `/img/orn/${p.id}-s.jpg` : `/img/${p.id}.jpg`);
+}
 
 const salePaise = (p: Row) => Math.round(p.mrpPaise * (100 - (p.discountPercent ?? 0)) / 100);
 
@@ -91,7 +101,7 @@ export default async function Catalogue({ searchParams }: { searchParams: SP }) 
               return (
                 <li key={p.id}>
                   <Link href={`/admin/catalog/${kind}/${p.id}`} className={`pl-row s-${p.status}`}>
-                    <span className="pl-thumb">{img ? <img src={img} alt="" loading="lazy" /> : <i>No photo</i>}</span>
+                    <span className="pl-thumb"><ProductThumb key={img} src={img} /></span>
                     <span className="pl-name">
                       <b>{p.name || 'Untitled'}</b>
                       <span className="sub">{p.id}{'slot' in p ? ` · ${label(p.slot)}` : ''}</span>
