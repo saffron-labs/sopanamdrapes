@@ -12,7 +12,7 @@ import { fromLocalInput } from '@/admin/format';
 import { adminLogout, adminPasswordLogin, adminVerifyTotp, changeOwnPassword } from '@/services/admin-auth';
 import { createAdminUser, resetAdminCredentials, updateAdmin } from '@/services/admin-users';
 import { setShotPhoto } from '@/services/ornament-shots';
-import { addProductImage, adjustStock, saveProduct, setDefaultLook, setProductStatus, type Kind } from '@/services/admin-catalog';
+import { addProductImage, adjustStock, saveProduct, setDefaultLook, setProductStatus, deleteProducts, type Kind } from '@/services/admin-catalog';
 import { adminRefund, adminResolveReturn, adminSetNote, adminTransition } from '@/services/admin-orders';
 import { saveStage, sendTest } from '@/services/whatsapp';
 import { savePartners } from '@/services/delivery';
@@ -161,6 +161,24 @@ export async function productStatusAction(f: FormData) {
   const kind = kindOf(str(f, 'kind')); const id = str(f, 'id'); const status = str(f, 'status');
   if (status !== 'active' && status !== 'draft' && status !== 'archived') throw new ApiError('bad_request', 'Unknown status');
   return run(safeBack(str(f, 'back'), `/admin/catalog?kind=${kind}`), async () => { await setProductStatus(db(), ctx, kind, id, status); return `Marked ${status}`; });
+}
+
+export async function deleteProductsAction(f: FormData) {
+  const ctx = await requireAdmin('catalog.delete');
+  const kind = kindOf(str(f, 'kind'));
+  const ids = f.getAll('id').map(String);
+  const noun = (n: number) => (kind === 'saree' ? (n === 1 ? 'saree' : 'sarees') : n === 1 ? 'accessory' : 'accessories');
+  let goList = false;
+  return run(safeBack(str(f, 'back'), `/admin/catalog?kind=${kind}`), async () => {
+    const r = await deleteProducts(db(), ctx, kind, ids);
+    if (!r.deleted.length) {
+      const b = r.blocked.map((x) => `${x.id} (${x.why})`).join(', ');
+      throw new ApiError('bad_request', `Nothing was deleted: ${b}. Archive ${r.blocked.length === 1 ? 'it' : 'them'} instead to take ${r.blocked.length === 1 ? 'it' : 'them'} off the shop`);
+    }
+    goList = true;
+    const done = `Deleted ${r.deleted.length} ${noun(r.deleted.length)}: ${r.deleted.map((x) => x.id).join(', ')}`;
+    return r.blocked.length ? `${done}. Kept ${r.blocked.map((x) => `${x.id} (${x.why})`).join(', ')}: archive instead` : done;
+  }, () => (goList ? safeBack(str(f, 'done'), `/admin/catalog?kind=${kind}`) : safeBack(str(f, 'back'), `/admin/catalog?kind=${kind}`)));
 }
 
 export async function stockAction(f: FormData) {

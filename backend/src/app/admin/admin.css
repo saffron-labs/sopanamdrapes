@@ -345,3 +345,31 @@ body{margin:0}
   .lg .pl-price{grid-area:p;text-align:left;align-self:end}
   .lg .pl-stock{grid-area:s;align-self:end;font-size:12.5px}
 }
+
+/* Catalogue: pick rows to delete, selection bar, confirm dialog */
+.lg .pl-list.pick>li{display:flex;align-items:center}
+.lg .pl-list.pick>li>.pl-row,.lg .pl-list.pick>li.pl-head>span:nth-child(2){flex:1;min-width:0}
+.lg .pl-list.pick .pl-head{display:grid;grid-template-columns:28px 56px minmax(0,1fr) 150px 130px;padding-left:18px}
+.lg .pl-list.pick .pl-head>span:nth-child(2){flex:none}
+.lg .pl-pick{flex:none;display:grid;place-items:center;width:46px;align-self:stretch;margin:0;padding-left:14px;cursor:pointer}
+.lg .pl-list.pick .pl-head .pl-pick{width:auto;padding:0}
+.lg .pl-list.pick .pl-row{padding-left:4px}
+.lg .pl-pick input{width:18px;height:18px;margin:0;cursor:pointer}
+.lg .pl-selbar{position:sticky;bottom:16px;z-index:5;display:flex;gap:10px;align-items:center;margin:0 12px 12px;padding:10px 12px 10px 18px;border-radius:999px;background:var(--cb-pill);color:var(--cb-on-pill);box-shadow:var(--cb-shadow)}
+.lg .pl-selbar span{margin-right:auto;font-size:14px}
+.lg .pl-selbar .btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 40%,transparent)}
+.lg .pl-dialog{position:fixed;inset:0;margin:auto;height:fit-content;max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:22px;padding:24px;max-width:460px;width:calc(100% - 32px);background:var(--cb-surface,#fff);color:var(--cb-text);box-shadow:0 24px 60px rgba(0,0,0,.25)}
+.lg .pl-dialog::backdrop{background:rgba(0,0,0,.35)}
+.lg .pl-dialog h2{margin:0 0 12px;font-size:19px}
+.lg .pl-dialog ul{margin:0 0 12px;padding:0;list-style:none;max-height:220px;overflow:auto}
+.lg .pl-dialog li{padding:7px 0;border-top:1px solid var(--cb-line)}
+.lg .pl-dialog li:first-child{border-top:0}
+.lg .pl-dialog li .sub{color:var(--cb-muted);font-size:12.5px;margin-left:6px}
+.lg .pl-dialog p{margin:0 0 10px;font-size:14px}
+.lg .pl-dialog-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+.lg .btn.ghost.pl-del,.cb .lg .btn.ghost.pl-del{color:var(--cb-down)}
+@media (max-width:640px){
+  .lg .pl-list.pick .pl-head{display:none}
+  .lg .pl-pick{width:36px;padding-left:10px}
+  .lg .pl-selbar{bottom:96px}
+}

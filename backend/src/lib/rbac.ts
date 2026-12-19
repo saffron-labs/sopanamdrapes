@@ -3,7 +3,7 @@ import { forbidden } from './errors';
 
 export const PERMISSIONS = [
   'orders.read', 'orders.update', 'orders.refund', 'orders.export',
-  'catalog.read', 'catalog.write', 'stock.adjust',
+  'catalog.read', 'catalog.write', 'catalog.delete', 'stock.adjust',
   'customers.read', 'promos.write', 'reports.read',
   'settings.write', 'content.write', 'team.manage', 'audit.read', 'reviews.moderate',
 ] as const;
