@@ -470,7 +470,7 @@ async function send(text,image){
   say('I can style a complete look for you, or answer anything about sarees, accessories, draping, delivery and returns. Shall we start with the occasion?');
   chips(['Find my look','How do I care for silk?','What is your return policy?','Kanjivaram vs Banarasi?']);
 }
-const defaultChips=()=>subject()?ctxQs().concat(['Find my look']).slice(0,4):profile.occasion?['Show me other options','Make it cheaper','How do I drape it?','What blouse should I wear?']:['Find my look','Match an inspiration photo','What suits dusky skin?','What is your return policy?'];
+const defaultChips=()=>subject()?ctxQs().concat(['Find my look']).slice(0,4):profile.occasion?['Show me other options','Make it cheaper','How do I drape it?','What blouse should I wear?']:['Find my look','Read my skin tone from a selfie','What suits dusky skin?','What is your return policy?'];
 function cheaper(){
   const cur=shown.length?Math.min(...shown.map(id=>S(id).eff)):5000;
   const target=profile.budget?Math.round(profile.budget*.7):Math.max(3000,Math.round(cur*1.1+2000));
@@ -485,8 +485,8 @@ function moreOptions(){
   chips(['Go back to my best match','Make it cheaper','Lighter jewellery']);
 }
 
-/* ---------- photo: skin tone + inspiration ---------- */
-const pm={mode:null,img:null,sample:null};
+/* ---------- photo: skin tone from a selfie ---------- */
+const pm={mode:null,sample:null};
 function openPhoto(mode){
   $('#photoModal').hidden=false;$('#pmPick').hidden=!!mode;$('#pmWork').hidden=true;$('#pmUse').hidden=true;$('#pmResult').hidden=true;$('#pmDot').hidden=true;
   pm.mode=mode||null;
@@ -512,76 +512,36 @@ function readSkin(rgb){
   const under=hue>60?'warm':hue<50?'cool':'neutral';
   return {tone,under,hex:'#'+rgb.map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''),L};
 }
-function nearestSaree(rgb){
-  const [L,a,b]=toLab(...rgb);let best=null,bd=1e9;
-  SAREES.forEach(s=>{const h=s.hex.slice(1);const q=toLab(parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16));const d=(q[0]-L)**2*.5+(q[1]-a)**2+(q[2]-b)**2;if(d<bd){bd=d;best=s}});
-  return best;
-}
-function dominant(){
-  const c=$('#pmCanvas'),ctx=c.getContext('2d'),w=c.width,h=c.height;
-  const d=ctx.getImageData(Math.round(w*.2),Math.round(h*.25),Math.round(w*.6),Math.round(h*.6)).data;
-  const bins={};
-  for(let i=0;i<d.length;i+=16){const r=d[i],g=d[i+1],b=d[i+2];const mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(mx-mn<28&&mx>40&&mx<235)continue;const k=(r>>5)+','+(g>>5)+','+(b>>5);(bins[k]=bins[k]||{n:0,r:0,g:0,b:0});bins[k].n++;bins[k].r+=r;bins[k].g+=g;bins[k].b+=b}
-  const top=Object.values(bins).sort((x,y)=>y.n-x.n)[0];
-  return top?[top.r/top.n,top.g/top.n,top.b/top.n]:[128,64,64];
-}
 $('#pmFile').addEventListener('change',e=>{
   const f=e.target.files[0];if(!f)return closePhoto();
   const img=new Image();img.onload=()=>{
     const max=900,sc=Math.min(1,max/Math.max(img.width,img.height));
     const c=$('#pmCanvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-    pm.img=c.toDataURL('image/jpeg',.82);
     $('#pmPick').hidden=true;$('#pmWork').hidden=false;
-    if(pm.mode==='skin'){
-      $('#pmHint').textContent='Tap a spot on your cheek, away from shadow and makeup. Daylight works best.';
-      const s=sampleAt(Math.round(c.width/2),Math.round(c.height*.45));showSkin(s,c.width/2,c.height*.45);
-    }else{
-      $('#pmHint').textContent='Sakhi reads the main colour of the saree. Tap the saree itself if it picks the background.';
-      const rgb=dominant();pm.sample=rgb;showInspo(rgb);
-    }
+    $('#pmHint').textContent='Tap a spot on your cheek, away from shadow and makeup. Daylight works best.';
+    const s=sampleAt(Math.round(c.width/2),Math.round(c.height*.45));showSkin(s,c.width/2,c.height*.45);
     URL.revokeObjectURL(img.src);
   };img.src=URL.createObjectURL(f);
 });
 function placeDot(x,y){const c=$('#pmCanvas'),k=c.clientWidth/c.width,dot=$('#pmDot');dot.hidden=false;dot.style.left=(x*k)+'px';dot.style.top=(y*k)+'px'}
 function showSkin(rgb,x,y){const r=readSkin(rgb);pm.sample=r;placeDot(x,y);
   $('#pmResult').hidden=false;$('#pmResult').innerHTML=`<span class="sw" style="background:${r.hex}"></span><div><b>${TONE(r.tone).label}, ${r.under} undertone</b>Not quite right? Tap another spot, or pick the swatch yourself after.</div>`;$('#pmUse').hidden=false}
-function showInspo(rgb){const s=nearestSaree(rgb);pm.match=s;const hex='#'+rgb.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
-  $('#pmResult').hidden=false;$('#pmResult').innerHTML=`<span class="sw" style="background:${hex}"></span><div><b>Closest in the collection: ${esc(s.name)}, ${esc(s.tone)}</b>Sakhi will look at the full photo when you send it.</div>`;$('#pmUse').hidden=false}
 $('#pmCanvas').addEventListener('click',e=>{
   const c=e.currentTarget,rect=c.getBoundingClientRect(),k=c.width/rect.width;
   const x=Math.round((e.clientX-rect.left)*k),y=Math.round((e.clientY-rect.top)*k);
   const rgb=sampleAt(x,y);
-  if(pm.mode==='skin')showSkin(rgb,x,y);else{placeDot(x,y);pm.sample=rgb;showInspo(rgb)}
+  showSkin(rgb,x,y);
 });
-$('#pmUse').addEventListener('click',async()=>{
+$('#pmUse').addEventListener('click',()=>{
   closePhoto();
-  if(pm.mode==='skin'){
-    const r=pm.sample;
-    const step=curStep();if(step)step.remove();
-    profile.skinTone=r.tone;profile.undertone=r.under;saveProfile();
-    me('Read from my selfie: '+TONE(r.tone).label+', '+r.under+' undertone');
-    say(`Your skin reads as **${TONE(r.tone).label.toLowerCase()}** with a **${r.under}** undertone. ${r.under==='warm'?'Yellow gold will glow on you.':r.under==='cool'?'Pearl, polki and silver tones will look lovely, and jewel colours suit you.':'You can wear both gold and silver tones.'} You can change this any time in your profile.`);
-    if(quiz){quiz.i++;if(quiz.single){quiz=null;styleNow()}else nextStep()}else if(profile.occasion)styleNow();else startQuiz();
-  }else{
-    const s=pm.match;
-    const small=await shrink(pm.img,512);
-    profile.occasion=profile.occasion||null;
-    await sendInspo(s,small);
-  }
+  const r=pm.sample;
+  const step=curStep();if(step)step.remove();
+  profile.skinTone=r.tone;profile.undertone=r.under;saveProfile();
+  me('Read from my selfie: '+TONE(r.tone).label+', '+r.under+' undertone');
+  say(`Your skin reads as **${TONE(r.tone).label.toLowerCase()}** with a **${r.under}** undertone. ${r.under==='warm'?'Yellow gold will glow on you.':r.under==='cool'?'Pearl, polki and silver tones will look lovely, and jewel colours suit you.':'You can wear both gold and silver tones.'} You can change this any time in your profile.`);
+  if(quiz){quiz.i++;if(quiz.single){quiz=null;styleNow()}else nextStep()}else if(profile.occasion)styleNow();else startQuiz();
 });
-async function shrink(dataUrl,max){return new Promise(res=>{const i=new Image();i.onload=()=>{const sc=Math.min(1,max/Math.max(i.width,i.height));const c=document.createElement('canvas');c.width=Math.round(i.width*sc);c.height=Math.round(i.height*sc);c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8))};i.src=dataUrl})}
-async function sendInspo(s,img){
-  chips([]);me('Find me something like this.',img);
-  history.push({role:'user',content:'Here is an inspiration photo. Describe the saree in it in one line, then suggest the closest looks from your collection with accessories.',image:img});
-  const t=typing();const ai=await askAI('',img);t.remove();
-  if(ai){applyProfile(ai.profile);say(ai.reply);const ids=(ai.sarees||[]).filter(id=>S(id)).slice(0,3);
-    const list=(ids.length?ids:[s.id]).map((id,i)=>buildLook({s:S(id),score:.85-i*.05,c:colorFit(S(id),profile),b:bodyFit(S(id),profile)},profile,i));showLooks(list);chips((ai.chips||defaultChips()).slice(0,4));return}
-  const others=recommend(profile,{prefer:[s.id],n:2});
-  const list=[buildLook({s,score:.9,c:colorFit(s,profile),b:bodyFit(s,profile)},profile,0)].concat(others.filter(L=>L.s.id!==s.id).slice(0,1).map(L=>({...L,rank:1})));
-  showLooks(list,`The main colour in your photo is closest to our **${s.name} in ${s.tone}**. Here it is styled as a full look, with one more option.`);
-  chips(['Find my look','Make it cheaper','Show me other options']);
-}
 
 /* ---------- profile panel ---------- */
 function renderCtx(){
@@ -627,7 +587,6 @@ document.addEventListener('click',e=>{
   if(d.chip){const c=d.chip;
     if(c==='Find my look'){chips([]);me('Style my look');startQuiz();return}
     if(c==='Style a new look'){chips([]);me(c);delete profile.occasion;saveProfile();startQuiz();return}
-    if(c==='Match an inspiration photo'){openPhoto('inspo');return}
     if(c==='Read my skin tone from a selfie'){openPhoto('skin');return}
     if(c==='Make it cheaper'&&aiOK===false){me(c);return cheaper()}
     if(c==='Show me other options'&&aiOK!==true){me(c);return moreOptions()}
@@ -967,7 +926,6 @@ function restart(){
 }
 const HELLO={bridal:'Planning your wedding look? I will style the full bridal set around you.',festive:'Getting ready for Onam or Vishu? Let me style a kasavu look for you.',celebrations:'Deepavali, Christmas or Perunnal? I will find your evening saree.',occasions:'Party or reception? I will find something light, dressy and right for you.',everyday:'Something for work or everyday? I will keep it comfortable and smart.',ornaments:'Choosing accessories? Tell me the saree and occasion and I will style them.'};
 const I_SPARK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>';
-const I_PIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg>';
 const I_FACE='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9 14.5c.8.9 1.8 1.4 3 1.4s2.2-.5 3-1.4"/><path d="M9.2 10h.01M14.8 10h.01" stroke-width="2.4" stroke-linecap="round"/></svg>';
 const I_GO='<svg class="ha-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg>';
 function hideHello(){const h=log.querySelector('.sk-hello');if(h)h.remove();const st=$('#starters');if(st)st.innerHTML='';const c=$('.sk-chat');if(c)c.classList.remove('is-empty')}
@@ -978,8 +936,8 @@ function hello(back){
    <p>${!back&&hereHello()?esc(hereHello()):back?(summary?'Last time: '+esc(summary)+'. Pick up there, or start something new.':'Pick up where we left off, or start something new.'):esc(HELLO[FROM]||'I’m Sakhi, your personal stylist. I’ll put together the saree, the accessories and how to wear it.')}</p>`;
   log.appendChild(d);
   const acts=back
-    ?[['Restyle me','Show my looks again',I_SPARK],['Style a new look','Style a new look',I_SPARK],['Match an inspiration photo','Match a photo',I_PIC]]
-    :[['Find my look','Style my look',I_SPARK],['Match an inspiration photo','Match a photo',I_PIC],['Read my skin tone from a selfie','Find my colours',I_FACE]];
+    ?[['Restyle me','Show my looks again',I_SPARK],['Style a new look','Style a new look',I_SPARK],['Read my skin tone from a selfie','Find my colours',I_FACE]]
+    :[['Find my look','Style my look',I_SPARK],['Read my skin tone from a selfie','Find my colours',I_FACE]];
   const qs=ctxQs().length?ctxQs():['What suits dusky skin?','Kanjivaram vs Banarasi?','How do I care for silk?'];
   $('#starters').innerHTML=acts.map(([c,l,i])=>`<button class="starter" data-chip="${esc(c)}" type="button">${i}${esc(l)}</button>`).join('')
     +qs.map(q=>`<button class="starter q" data-chip="${esc(q)}" type="button">${esc(q)}</button>`).join('');

@@ -11,7 +11,7 @@ import { SAKHI_MODEL, SAKHI_SYSTEM } from '@/services/sakhi';
 export const runtime = 'nodejs';
 export const maxDuration = 30;
 
-// Inspiration photos are sent as shrunken JPEG data URLs, so allow more than the usual 64 KB JSON cap.
+// Messages may carry a shrunken JPEG data URL, so allow more than the usual 64 KB JSON cap.
 const MAX_BODY_BYTES = 3 * 1024 * 1024;
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
