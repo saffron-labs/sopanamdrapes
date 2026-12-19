@@ -7,7 +7,7 @@
 
 /* ---------- Type, all sizes ---------- */
 
-/* Cormorant's default numerals are old-style (₹1 2,236). Prices need lining figures. */
+/* Prices need lining figures (some fonts default to old-style ₹1 2,236). */
 body,
 h1, h2, h3, h4,
 .price, .pdp-price, .plate-price {
