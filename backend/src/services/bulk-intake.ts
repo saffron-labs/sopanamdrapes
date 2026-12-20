@@ -316,14 +316,15 @@ export async function saveIntakeRows(db: Db, ctx: AdminCtx, edits: unknown[], re
   return changed;
 }
 
-export type BulkDetails = { colour?: string; fabric?: string; blouseType?: RowEdit['blouseType']; addWorld?: (typeof WORLDS)[number]; mrpRupees?: number; discountPercent?: number; stock?: number };
+export type BulkDetails = { colour?: string; fabric?: string; blouseType?: RowEdit['blouseType']; addWorld?: (typeof WORLDS)[number]; worlds?: (typeof WORLDS)[number][]; mrpRupees?: number; discountPercent?: number; stock?: number };
 
-/** "Set for ticked": the same colour, fabric, blouse, occasion, price, discount or stock on many drafts at once. Blank fields are left alone. */
+/** "Set for ticked": the same colour, fabric, blouse, pages (`worlds` replaces, `addWorld` adds one), price, discount or stock on many drafts at once. Blank fields are left alone. */
 export async function bulkSetDetails(db: Db, ctx: AdminCtx, ids: string[], set: BulkDetails): Promise<number> {
   assertCan(ctx.role, 'catalog.write');
   const unique = [...new Set(ids)].filter((i) => /^SA\d{5}$/.test(i)).slice(0, 300);
   if (!unique.length) throw badRequest('Tick the sarees to change');
   const has = (v: unknown) => v !== undefined && v !== '';
+  if (set.worlds && !set.worlds.length) delete set.worlds;
   if (!Object.values(set).some(has)) throw badRequest('Fill at least one box to set on the ticked sarees');
   const rows = set.addWorld ? await db.select({ id: sarees.id, worlds: sarees.worlds }).from(sarees).where(inArray(sarees.id, unique)) : [];
   const edits = unique.map((id) => ({
@@ -331,7 +332,8 @@ export async function bulkSetDetails(db: Db, ctx: AdminCtx, ids: string[], set: 
     ...(has(set.colour) ? { colour: set.colour } : {}),
     ...(has(set.fabric) ? { fabric: set.fabric } : {}),
     ...(set.blouseType ? { blouseType: set.blouseType } : {}),
-    ...(set.addWorld ? { worlds: [...new Set([...(rows.find((r) => r.id === id)?.worlds ?? []), set.addWorld])] } : {}),
+    ...(set.worlds ? { worlds: set.worlds } : {}),
+    ...(!set.worlds && set.addWorld ? { worlds: [...new Set([...(rows.find((r) => r.id === id)?.worlds ?? []), set.addWorld])] } : {}),
     ...(set.mrpRupees !== undefined ? { mrpRupees: set.mrpRupees } : {}),
     ...(set.discountPercent !== undefined ? { discountPercent: set.discountPercent } : {}),
     ...(set.stock !== undefined ? { stock: set.stock } : {}),

@@ -70,7 +70,7 @@ const intOrUndef = (v: FormDataEntryValue | null) => { const s = String(v ?? '')
 
 const textOrUndef = (v: FormDataEntryValue | null) => (v === null ? undefined : String(v).trim());
 const blouseOf = (v: FormDataEntryValue | null) => { const s = String(v ?? ''); return s === 'unstitched' || s === 'stitched' || s === 'none' ? s : undefined; };
-const worldOf = (v: FormDataEntryValue | null) => { const s = String(v ?? ''); return (WORLDS as readonly string[]).includes(s) ? (s as (typeof WORLDS)[number]) : undefined; };
+const worldsOf = (vs: FormDataEntryValue[]) => [...new Set(vs.map(String).filter((s): s is (typeof WORLDS)[number] => (WORLDS as readonly string[]).includes(s)))];
 
 /** The drafts form: Save, Set for ticked, Publish ticked, or Archive ticked (the button pressed is `op`). */
 export async function intakeQueueAction(f: FormData) {
@@ -87,13 +87,14 @@ export async function intakeQueueAction(f: FormData) {
       stock: intOrUndef(f.get(`stock.${id}`)),
       colour: textOrUndef(f.get(`colour.${id}`)),
       fabric: textOrUndef(f.get(`fabric.${id}`)),
+      worlds: f.get(`pages.${id}`) ? worldsOf(f.getAll(`worlds.${id}`)) : undefined,
     }));
     if (op === 'remove') return `${await archiveDrafts(db(), ctx, selected)} moved to Archived`;
     const changed = await saveIntakeRows(db(), ctx, edits);
     if (op === 'bulk') {
       const n = await bulkSetDetails(db(), ctx, selected, {
         colour: textOrUndef(f.get('set.colour')), fabric: textOrUndef(f.get('set.fabric')), blouseType: blouseOf(f.get('set.blouse')),
-        addWorld: worldOf(f.get('set.world')), mrpRupees: intOrUndef(f.get('set.mrp')), discountPercent: intOrUndef(f.get('set.disc')), stock: intOrUndef(f.get('set.stock')),
+        worlds: worldsOf(f.getAll('set.worlds')), mrpRupees: intOrUndef(f.get('set.mrp')), discountPercent: intOrUndef(f.get('set.disc')), stock: intOrUndef(f.get('set.stock')),
       });
       return `Updated ${n} ticked saree${n === 1 ? '' : 's'}`;
     }

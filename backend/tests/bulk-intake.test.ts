@@ -217,6 +217,12 @@ describe('drafts, views and publishing', () => {
     expect(await get(d, c)).toMatchObject({ fabric: '', mrpPaise: 0 });
     const moves = await d.select().from(stockMovements).where(eq(stockMovements.productId, a));
     expect(moves).toMatchObject([{ delta: 2, reason: 'initial' }]);
+    // pages picked in the drop-down replace what was there
+    await bulkSetDetails(d, ctx(), [a, c], { worlds: ['bridal', 'everyday'] });
+    expect((await get(d, a)).worlds).toEqual(['bridal', 'everyday']);
+    expect((await get(d, c)).worlds).toEqual(['bridal', 'everyday']);
+    await saveIntakeRows(d, ctx(), [{ id: c, worlds: [] }]);
+    expect((await get(d, c)).worlds).toEqual([]);
   });
 
   it('fills details from a sheet and exports the drafts as a sheet to fill', async () => {

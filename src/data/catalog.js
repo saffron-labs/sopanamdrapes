@@ -228,7 +228,8 @@ export function applyLiveCatalogue(api) {
       disc: r.discountPercent || 0, blouse: BLOUSE[r.blouseType] || BLOUSE.unstitched,
       // Exact stock is hidden by the API: show a count only when it is genuinely low.
       stock: !r.inStock ? 0 : r.left ?? 99,
-      worlds: r.worlds || [], weave: r.specs?.weave || 'thin', combo,
+      // The admin calls the Occasions page 'occasions'; the shop's page key for it is 'parties'.
+      worlds: (r.worlds || []).map((w) => (w === 'occasions' ? 'parties' : w)), weave: r.specs?.weave || 'thin', combo,
     };
   });
 

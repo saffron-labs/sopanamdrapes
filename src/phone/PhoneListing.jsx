@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { saree } from '../data/catalog';
+import { FEATURED_ORDER, SAREES } from '../data/catalog';
 import { setPageContext } from '../context/shopperContext';
 import { PhoneFooter, BagButton, Ic, PhoneCard, SearchRow, usePhoneScreen } from './parts';
 
@@ -19,8 +19,10 @@ export function PhoneListing({ page }) {
   }, [page]);
 
   const list = useMemo(() => {
-    const ids = [...new Set([...page.sarees, ...page.more])];
-    let out = ids.map(saree).filter(Boolean);
+    // Same rule as the desktop page: the sarees tagged for this page in the admin ("Shown in"), in featured order.
+    // The Occasions page shows every saree, like on desktop. SAREES holds the live catalogue once it has loaded.
+    const rank = (id) => { const i = FEATURED_ORDER.indexOf(id); return i < 0 ? Infinity : i; };
+    let out = SAREES.filter((s) => page.key === 'parties' || s.worlds.includes(page.key)).sort((a, b) => rank(a.id) - rank(b.id));
     const [, re] = CHIPS[chip];
     if (re) out = out.filter((s) => re.test(s.fabric));
     const cmp = SORTS[sort][1];
