@@ -218,7 +218,7 @@ export function SiteEditor({ initial, live, hasDraft, history, sarees, startTab 
       {tab === 'contact' && <Card title="Contact and store details" sub="Used in the footer, on product pages, in checkout and in order help links. One change updates them everywhere.">
         <div className="row">
           <Text label="WhatsApp number" value={c.contact.whatsapp} onChange={(v) => set(['contact', 'whatsapp'], v.replace(/\D/g, ''))} max={15} hint="digits only, with 91 in front" />
-          <Text label="Phone number as shown" value={c.contact.phone} onChange={(v) => set(['contact', 'phone'], v)} max={30} hint="+91 98470 12345" />
+          <Text label="Phone number as shown" value={c.contact.phone} onChange={(v) => set(['contact', 'phone'], v)} max={30} hint="+91 99623 56655" />
           <Text label="Email" value={c.contact.email} onChange={(v) => set(['contact', 'email'], v.trim())} max={200} />
         </div>
         <div className="row">

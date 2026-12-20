@@ -115,7 +115,7 @@ export async function loginWithGoogle(db: Db, g: GoogleProfile, meta: Meta): Pro
   await enforceRateLimit(db, `gsi:ip:${meta.ip}`, 30, 900);
   return db.transaction(async (tx) => {
     const [existing] = await tx.select().from(customers).where(eq(customers.googleSub, g.sub));
-    if (existing?.status === 'blocked') throw badRequest('This account cannot sign in. Please contact care@sopanamdrapes.com');
+    if (existing?.status === 'blocked') throw badRequest('This account cannot sign in. Please contact hi@sopanamdrapes.com');
     let customer = existing;
     let isNew = false;
     if (!customer) {

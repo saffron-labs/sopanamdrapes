@@ -65,7 +65,7 @@ export const siteContentSchema = z.object({
   menu: z.array(z.object({ key: z.enum(MENU_KEYS), label: text(30).min(1), hidden: z.boolean() })).length(MENU_KEYS.length)
     .refine((m) => new Set(m.map((i) => i.key)).size === MENU_KEYS.length, 'each menu item must appear once'),
   contact: z.object({
-    /** Digits only, with country code: 919847012345. Used for wa.me links. */
+    /** Digits only, with country code: 919962356655. Used for wa.me links. */
     whatsapp: z.string().regex(/^(\d{10,15})?$/, 'WhatsApp number: digits only, with 91 in front'),
     phone: text(30), email: z.union([z.literal(''), z.string().email().max(200)]),
     address: text(200), hours: text(120),
