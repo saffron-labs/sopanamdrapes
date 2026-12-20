@@ -46,7 +46,7 @@ export function fullViewOf(r: { views: Views; images: string[] }): string | unde
 
 // ───────── drafts ─────────
 
-const createInput = z.object({ title: z.string().trim().max(120).default(''), source: z.string().trim().max(200).default(''), batch: z.string().trim().regex(/^[A-Za-z0-9_-]{1,40}$/) });
+const createInput = z.object({ title: z.string().trim().max(120).default(''), source: z.string().trim().max(200).default(''), ai: z.boolean().default(true), batch: z.string().trim().regex(/^[A-Za-z0-9_-]{1,40}$/) });
 
 /** One draft saree per photo group. It has no price yet, so it cannot go live until reviewed. */
 export async function createIntakeDraft(db: Db, ctx: AdminCtx, raw: unknown): Promise<string> {
@@ -56,7 +56,7 @@ export async function createIntakeDraft(db: Db, ctx: AdminCtx, raw: unknown): Pr
   const nameFromFile = p.data.title.length >= 2;
   return db.transaction(async (tx) => {
     const id = await nextId(tx as unknown as Db, 'saree');
-    const intake: Intake = { batch: p.data.batch, source: p.data.source || p.data.title, nameFromFile, ai: 'pending' };
+    const intake: Intake = { batch: p.data.batch, source: p.data.source || p.data.title, nameFromFile, ...(p.data.ai ? { ai: 'pending' as const } : {}) };
     await tx.insert(sarees).values({ id, name: nameFromFile ? p.data.title : `New saree ${id}`, mrpPaise: 0, stock: 0, status: 'draft', intake });
     await audit(tx, ctx, 'saree.intake_create', 'saree', id, null, intake);
     return id;
@@ -272,6 +272,11 @@ const rowEdit = z.object({
   mrpRupees: z.number().int().min(1).max(10_000_000).optional(),
   discountPercent: z.number().int().min(0).max(90).optional(),
   stock: z.number().int().min(0).max(100_000).optional(),
+  colour: z.string().trim().max(60).optional(),
+  fabric: z.string().trim().max(80).optional(),
+  description: z.string().trim().max(2000).optional(),
+  blouseType: z.enum(['unstitched', 'stitched', 'none']).optional(),
+  worlds: z.array(z.enum(WORLDS)).max(5).optional(),
 });
 export type RowEdit = z.infer<typeof rowEdit>;
 
@@ -290,6 +295,11 @@ export async function saveIntakeRows(db: Db, ctx: AdminCtx, edits: unknown[], re
       if (e.name !== undefined && e.name !== cur.name) { patch.name = e.name; patch.intake = { ...cur.intake, nameFromFile: false }; }
       if (e.mrpRupees !== undefined && e.mrpRupees * 100 !== cur.mrpPaise) patch.mrpPaise = e.mrpRupees * 100;
       if (e.discountPercent !== undefined && e.discountPercent !== cur.discountPercent) patch.discountPercent = e.discountPercent;
+      if (e.colour !== undefined && e.colour !== cur.colour) patch.colour = e.colour;
+      if (e.fabric !== undefined && e.fabric !== cur.fabric) patch.fabric = e.fabric;
+      if (e.description !== undefined && e.description !== cur.description) patch.description = e.description;
+      if (e.blouseType !== undefined && e.blouseType !== cur.blouseType) patch.blouseType = e.blouseType;
+      if (e.worlds !== undefined && [...new Set(e.worlds)].sort().join() !== [...cur.worlds].sort().join()) patch.worlds = [...new Set(e.worlds)];
       const stockDelta = e.stock !== undefined ? e.stock - cur.stock : 0;
       if (stockDelta !== 0) {
         patch.stock = e.stock;
@@ -298,12 +308,35 @@ export async function saveIntakeRows(db: Db, ctx: AdminCtx, edits: unknown[], re
       }
       if (!Object.keys(patch).length) return false;
       await tx.update(sarees).set({ ...patch, updatedAt: new Date() }).where(eq(sarees.id, e.id));
-      await audit(tx, ctx, 'saree.intake_edit', 'saree', e.id, { name: cur.name, mrpPaise: cur.mrpPaise, discountPercent: cur.discountPercent, stock: cur.stock }, patch);
+      await audit(tx, ctx, 'saree.intake_edit', 'saree', e.id, Object.fromEntries(Object.keys(patch).filter((k) => k !== 'intake').map((k) => [k, cur[k as keyof Row]])), patch);
       return true;
     });
     if (did) changed++;
   }
   return changed;
+}
+
+export type BulkDetails = { colour?: string; fabric?: string; blouseType?: RowEdit['blouseType']; addWorld?: (typeof WORLDS)[number]; mrpRupees?: number; discountPercent?: number; stock?: number };
+
+/** "Set for ticked": the same colour, fabric, blouse, occasion, price, discount or stock on many drafts at once. Blank fields are left alone. */
+export async function bulkSetDetails(db: Db, ctx: AdminCtx, ids: string[], set: BulkDetails): Promise<number> {
+  assertCan(ctx.role, 'catalog.write');
+  const unique = [...new Set(ids)].filter((i) => /^SA\d{5}$/.test(i)).slice(0, 300);
+  if (!unique.length) throw badRequest('Tick the sarees to change');
+  const has = (v: unknown) => v !== undefined && v !== '';
+  if (!Object.values(set).some(has)) throw badRequest('Fill at least one box to set on the ticked sarees');
+  const rows = set.addWorld ? await db.select({ id: sarees.id, worlds: sarees.worlds }).from(sarees).where(inArray(sarees.id, unique)) : [];
+  const edits = unique.map((id) => ({
+    id,
+    ...(has(set.colour) ? { colour: set.colour } : {}),
+    ...(has(set.fabric) ? { fabric: set.fabric } : {}),
+    ...(set.blouseType ? { blouseType: set.blouseType } : {}),
+    ...(set.addWorld ? { worlds: [...new Set([...(rows.find((r) => r.id === id)?.worlds ?? []), set.addWorld])] } : {}),
+    ...(set.mrpRupees !== undefined ? { mrpRupees: set.mrpRupees } : {}),
+    ...(set.discountPercent !== undefined ? { discountPercent: set.discountPercent } : {}),
+    ...(set.stock !== undefined ? { stock: set.stock } : {}),
+  }));
+  return saveIntakeRows(db, ctx, edits);
 }
 
 /** What still stops a draft from going live, in the admin's words. Empty means it can be published. */
@@ -352,14 +385,36 @@ export async function archiveDrafts(db: Db, ctx: AdminCtx, ids: string[]): Promi
 
 // ───────── CSV: price and stock for many sarees at once ─────────
 
-const HEADERS: Record<string, 'code' | 'file' | 'name' | 'mrp' | 'discount' | 'stock'> = {
+type Col = 'code' | 'file' | 'name' | 'mrp' | 'discount' | 'stock' | 'colour' | 'fabric' | 'occasion' | 'blouse' | 'description';
+const HEADERS: Record<string, Col> = {
   code: 'code', id: 'code', sku: 'code', 'product code': 'code',
   file: 'file', photo: 'file', filename: 'file', folder: 'file', source: 'file',
   name: 'name', title: 'name',
   mrp: 'mrp', price: 'mrp', 'mrp (₹)': 'mrp', 'mrp (rs)': 'mrp', rupees: 'mrp',
   discount: 'discount', 'discount %': 'discount', off: 'discount',
   stock: 'stock', qty: 'stock', quantity: 'stock', 'opening stock': 'stock',
+  colour: 'colour', color: 'colour',
+  fabric: 'fabric', type: 'fabric', 'saree type': 'fabric', material: 'fabric',
+  occasion: 'occasion', occasions: 'occasion', 'shown in': 'occasion', worlds: 'occasion',
+  blouse: 'blouse', 'blouse type': 'blouse',
+  description: 'description', details: 'description',
 };
+const DETAIL_COLS: Col[] = ['mrp', 'stock', 'discount', 'colour', 'fabric', 'occasion', 'blouse', 'description'];
+
+/** "Bridal, festive" → ['bridal', 'festive']; words that are not one of the shop's occasions are reported. */
+function worldsOf(v: string): { worlds: (typeof WORLDS)[number][]; bad: string[] } {
+  const parts = v.split(/[,;/|]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
+  const worlds = parts.filter((x): x is (typeof WORLDS)[number] => (WORLDS as readonly string[]).includes(x));
+  return { worlds, bad: parts.filter((x) => !(WORLDS as readonly string[]).includes(x)) };
+}
+function blouseOf(v: string): RowEdit['blouseType'] | null {
+  const s = v.trim().toLowerCase();
+  if (!s) return undefined;
+  if (/^(none|no|no blouse|without)$/.test(s)) return 'none';
+  if (/stitched/.test(s) && !/un/.test(s)) return 'stitched';
+  if (/unstitched|piece|yes|with/.test(s)) return 'unstitched';
+  return null;
+}
 
 const norm = (s: string) => s.toLowerCase().replace(/\.[a-z]{3,4}$/, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const money = (v: string) => { const n = Number(v.replace(/[₹,\s]|rs\.?/gi, '')); return v.trim() === '' ? undefined : Number.isFinite(n) ? Math.round(n) : NaN; };
@@ -374,7 +429,7 @@ export async function importPriceStockCsv(db: Db, ctx: AdminCtx, text: string): 
   const rows = parseCsv(text);
   if (rows.length < 2) throw badRequest('The sheet needs a header row and at least one saree');
   const cols = rows[0]!.map((h) => HEADERS[h.toLowerCase().trim()]);
-  if (!cols.includes('mrp') && !cols.includes('stock') && !cols.includes('discount')) throw badRequest('Add a column named MRP, Stock or Discount');
+  if (!DETAIL_COLS.some((c) => cols.includes(c))) throw badRequest('Add a column named MRP, Stock, Discount, Colour, Fabric, Occasion, Blouse or Description');
   if (!cols.includes('code') && !cols.includes('file') && !cols.includes('name')) throw badRequest('Add a column named Code, File or Name so each row can be matched to a saree');
 
   const all = await db.select({ id: sarees.id, name: sarees.name, intake: sarees.intake, status: sarees.status }).from(sarees);
@@ -393,7 +448,19 @@ export async function importPriceStockCsv(db: Db, ctx: AdminCtx, text: string): 
     if (!id) { unmatched.push(label); return; }
     const mrp = money(get('mrp')); const disc = money(get('discount').replace('%', '')); const stock = money(get('stock'));
     if ([mrp, disc, stock].some((n) => Number.isNaN(n))) { errors.push(`${label}: not a number`); return; }
-    edits.push({ id, mrpRupees: mrp, discountPercent: disc, stock });
+    const edit: RowEdit = { id, mrpRupees: mrp, discountPercent: disc, stock };
+    const text = (c: Col, max: number) => { const v = get(c).trim(); return v ? v.slice(0, max) : undefined; };
+    edit.colour = text('colour', 60); edit.fabric = text('fabric', 80); edit.description = text('description', 2000);
+    // A name in a sheet matched by code or file renames the draft (filenames are often only a rough name).
+    if ((get('code') || get('file')) && get('name').trim().length >= 2) edit.name = get('name').trim().slice(0, 120);
+    if (get('occasion').trim()) {
+      const w = worldsOf(get('occasion'));
+      if (w.bad.length) errors.push(`${label}: occasion "${w.bad.join(', ')}" is not one of ${WORLDS.join(', ')}`);
+      if (w.worlds.length) edit.worlds = w.worlds;
+    }
+    const bl = blouseOf(get('blouse'));
+    if (bl === null) errors.push(`${label}: blouse should be unstitched, stitched or none`); else if (bl) edit.blouseType = bl;
+    edits.push(edit);
   });
   let updated = 0;
   for (const e of edits) {
@@ -401,4 +468,17 @@ export async function importPriceStockCsv(db: Db, ctx: AdminCtx, text: string): 
     catch (err) { errors.push(`${e.id}: ${err instanceof Error ? err.message : 'could not save'}`); }
   }
   return { updated, unmatched, errors };
+}
+
+// ───────── the drafts as a sheet, to fill in Excel / Google Sheets and import back ─────────
+
+const csvCell = (v: string | number) => { const s = String(v); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+
+/** Every draft in the queue as a CSV with the columns the import reads back. */
+export async function draftsSheetCsv(db: Db, ctx: AdminCtx): Promise<string> {
+  const rows = await listIntakeDrafts(db, ctx);
+  const head = ['Code', 'File', 'Name', 'Colour', 'Fabric', 'Occasion', 'Blouse', 'MRP', 'Discount', 'Stock', 'Description'];
+  const lines = rows.map((r) => [r.id, r.intake.source ?? '', r.name.startsWith('New saree ') ? '' : r.name, r.colour, r.fabric, r.worlds.join(', '), r.blouseType,
+    r.mrpPaise > 0 ? r.mrpPaise / 100 : '', r.discountPercent || '', r.stock || '', r.description].map(csvCell).join(','));
+  return [head.join(','), ...lines].join('\r\n') + '\r\n';
 }

@@ -40,6 +40,19 @@ const titleCase = (s: string) => s.replace(/\b[a-z]/g, (c) => c.toUpperCase());
 export const isCameraName = (base: string) => /^(img|dsc|dscn|pxl|photo|image|whatsapp image|wa|screenshot|mvimg)( |$)/.test(base) || /^[\d ]+$/.test(base);
 
 /**
+ * One photo = one saree: the saree's name from its filename. "maroon_banarasi-silk.jpg" → "Maroon Banarasi Silk",
+ * "Kanchi Pattu (2).JPG" → "Kanchi Pattu". Camera names (IMG_2034, WhatsApp Image …) give no name ('').
+ * A name the admin typed with capitals is kept as typed.
+ */
+export function nameFromFile(fileName: string): string {
+  const stem = (fileName.split('/').pop() ?? '').replace(/\.[^.]+$/, '');
+  const clean = stem.replace(/[_\-.]+/g, ' ').replace(/\(\d+\)|\bcopy\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  if (!clean || isCameraName(words(clean).join(' ')) || /^(img|dsc|dscn|dcim|pxl|mvimg|gopr|sam|p)\d+\b/i.test(clean)) return '';
+  const named = clean === clean.toLowerCase() || clean === clean.toUpperCase() ? titleCase(clean.toLowerCase()) : clean;
+  return named.slice(0, 120);
+}
+
+/**
  * Groups dropped photos into one draft saree each.
  * - When everything sits in one dropped folder (or zip), that folder is the drop itself and is set aside.
  * - Photos inside a folder belong to that folder's saree ("Maroon Banarasi/back.jpg").

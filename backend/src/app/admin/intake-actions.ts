@@ -5,11 +5,11 @@ import { headers } from 'next/headers';
 import { redirect, unstable_rethrow } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/db/client';
-import { LOOK_KEYS, VIEW_KEYS, type LookKey, type ViewKey } from '@/db/schema';
+import { LOOK_KEYS, VIEW_KEYS, WORLDS, type LookKey, type ViewKey } from '@/db/schema';
 import { requireAdmin } from '@/admin/session';
 import { ApiError } from '@/lib/errors';
 import {
-  addIntakePhoto, archiveDrafts, autofillSaree, createIntakeDraft, gatewayVision, importPriceStockCsv, publishDrafts,
+  addIntakePhoto, archiveDrafts, autofillSaree, bulkSetDetails, createIntakeDraft, gatewayVision, importPriceStockCsv, publishDrafts,
   saveIntakeRows, setPhotoView, type RowEdit,
 } from '@/services/bulk-intake';
 import { hfConfig } from '@/services/higgsfield';
@@ -33,7 +33,7 @@ async function aiToken(): Promise<string | undefined> {
   return process.env.AI_GATEWAY_API_KEY || (await headers()).get('x-vercel-oidc-token') || process.env.VERCEL_OIDC_TOKEN || undefined;
 }
 
-export async function intakeCreateDraft(input: { title: string; source: string; batch: string }): Promise<Result<{ id: string }>> {
+export async function intakeCreateDraft(input: { title: string; source: string; batch: string; ai?: boolean }): Promise<Result<{ id: string }>> {
   try { const ctx = await requireAdmin('catalog.write'); return { ok: true, id: await createIntakeDraft(db(), ctx, input) }; } catch (e) { return fail(e); }
 }
 
@@ -68,7 +68,11 @@ async function back(target: string, fn: () => Promise<string>): Promise<never> {
 
 const intOrUndef = (v: FormDataEntryValue | null) => { const s = String(v ?? '').replace(/[₹,\s]/g, ''); return s === '' ? undefined : Number(s); };
 
-/** The review queue's one form: Save, Publish selected, or Remove selected (the button pressed is `op`). */
+const textOrUndef = (v: FormDataEntryValue | null) => (v === null ? undefined : String(v).trim());
+const blouseOf = (v: FormDataEntryValue | null) => { const s = String(v ?? ''); return s === 'unstitched' || s === 'stitched' || s === 'none' ? s : undefined; };
+const worldOf = (v: FormDataEntryValue | null) => { const s = String(v ?? ''); return (WORLDS as readonly string[]).includes(s) ? (s as (typeof WORLDS)[number]) : undefined; };
+
+/** The drafts form: Save, Set for ticked, Publish ticked, or Archive ticked (the button pressed is `op`). */
 export async function intakeQueueAction(f: FormData) {
   const ctx = await requireAdmin('catalog.write');
   const op = String(f.get('op') ?? 'save');
@@ -81,9 +85,18 @@ export async function intakeQueueAction(f: FormData) {
       mrpRupees: intOrUndef(f.get(`mrp.${id}`)),
       discountPercent: intOrUndef(f.get(`disc.${id}`)),
       stock: intOrUndef(f.get(`stock.${id}`)),
+      colour: textOrUndef(f.get(`colour.${id}`)),
+      fabric: textOrUndef(f.get(`fabric.${id}`)),
     }));
     if (op === 'remove') return `${await archiveDrafts(db(), ctx, selected)} moved to Archived`;
     const changed = await saveIntakeRows(db(), ctx, edits);
+    if (op === 'bulk') {
+      const n = await bulkSetDetails(db(), ctx, selected, {
+        colour: textOrUndef(f.get('set.colour')), fabric: textOrUndef(f.get('set.fabric')), blouseType: blouseOf(f.get('set.blouse')),
+        addWorld: worldOf(f.get('set.world')), mrpRupees: intOrUndef(f.get('set.mrp')), discountPercent: intOrUndef(f.get('set.disc')), stock: intOrUndef(f.get('set.stock')),
+      });
+      return `Updated ${n} ticked saree${n === 1 ? '' : 's'}`;
+    }
     if (op !== 'publish') return changed ? `Saved ${changed} saree${changed === 1 ? '' : 's'}` : 'Nothing to save';
     const r = await publishDrafts(db(), ctx, selected);
     const parts = [`Published ${r.published.length}`];

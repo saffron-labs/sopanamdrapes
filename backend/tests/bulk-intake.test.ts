@@ -3,10 +3,10 @@ import fs from 'node:fs/promises';
 import { eq } from 'drizzle-orm';
 import { sarees, stockMovements } from '@/db/schema';
 import type { AdminCtx } from '@/lib/audit';
-import { baseOf, groupPhotos, parseCsv, viewFromName } from '@/lib/intake-grouping';
+import { baseOf, groupPhotos, nameFromFile, parseCsv, viewFromName } from '@/lib/intake-grouping';
 import { saveProduct } from '@/services/admin-catalog';
 import {
-  addIntakePhoto, archiveDrafts, autofillSaree, createIntakeDraft, importPriceStockCsv, publishDrafts, saveIntakeRows,
+  addIntakePhoto, archiveDrafts, autofillSaree, bulkSetDetails, createIntakeDraft, draftsSheetCsv, importPriceStockCsv, publishDrafts, saveIntakeRows,
   setPhotoView, setVisionClient,
 } from '@/services/bulk-intake';
 import { getPublicCatalogue } from '@/services/catalogue';
@@ -25,6 +25,19 @@ afterEach(async () => { setVisionClient(undefined); for (const u of created.spli
 async function photo(d: Awaited<ReturnType<typeof freshDb>>, id: string, view: Parameters<typeof addIntakePhoto>[4]) {
   const url = await addIntakePhoto(d, ctx(), id, jpg, view); created.push(url); return url;
 }
+
+describe('one photo per saree: name from the file', () => {
+  it('turns the file name into a saree name', () => {
+    expect(nameFromFile('maroon_banarasi-silk.jpg')).toBe('Maroon Banarasi Silk');
+    expect(nameFromFile('Kanchi Pattu (2).JPG')).toBe('Kanchi Pattu');
+    expect(nameFromFile('GREEN KASAVU.jpeg')).toBe('Green Kasavu');
+    expect(nameFromFile('Rose-Organza with Zari.png')).toBe('Rose Organza with Zari');
+    expect(nameFromFile('folder/Navy Chiffon.webp')).toBe('Navy Chiffon');
+  });
+  it('gives no name for camera and WhatsApp file names', () => {
+    for (const n of ['IMG_2034.jpg', 'IMG-20261220-WA0003.jpg', 'WhatsApp Image 2026-12-20 at 10.30.12.jpeg', 'DSC0001.JPG', 'PXL_20261201_101010.jpg', '12345.jpg']) expect(nameFromFile(n)).toBe('');
+  });
+});
 
 describe('grouping dropped photos', () => {
   it('reads the view from the filename', () => {
@@ -170,7 +183,7 @@ describe('drafts, views and publishing', () => {
     expect(r.errors).toEqual(['maroon banarasi: not a number']);
     expect(await get(d, a)).toMatchObject({ mrpPaise: 899900, discountPercent: 10, stock: 12 });
     expect(await get(d, b)).toMatchObject({ mrpPaise: 249900, stock: 3 });
-    await expect(importPriceStockCsv(d, ctx(), 'Colour,Size\nred,1')).rejects.toThrow(/MRP, Stock or Discount/);
+    await expect(importPriceStockCsv(d, ctx(), 'Name,Size\nred,1')).rejects.toThrow(/MRP, Stock, Discount/);
   });
 
   it('removing a photo in the full editor also clears its view', async () => {
@@ -182,5 +195,46 @@ describe('drafts, views and publishing', () => {
     expect(r.views).toEqual({ back: bk });
     expect(r.images).toEqual([bk]);
     expect(r.images).not.toContain(m);
+  });
+
+  it('drafts from the one-photo drop wait without an AI badge', async () => {
+    const d = await freshDb();
+    const id = await createIntakeDraft(d, ctx(), { title: 'Maroon Banarasi', source: 'Maroon_Banarasi.jpg', batch: 'b2', ai: false });
+    expect((await get(d, id)).intake).toEqual({ batch: 'b2', source: 'Maroon_Banarasi.jpg', nameFromFile: true });
+  });
+
+  it('sets fabric, colour, occasion, blouse and price on ticked drafts at once', async () => {
+    const d = await freshDb();
+    const a = await createIntakeDraft(d, ctx(), { title: 'Saree A', batch: 'b1' });
+    const b = await createIntakeDraft(d, ctx(), { title: 'Saree B', batch: 'b1' });
+    const c = await createIntakeDraft(d, ctx(), { title: 'Saree C', batch: 'b1' });
+    await saveIntakeRows(d, ctx(), [{ id: a, worlds: ['bridal'], colour: 'Red' }]);
+    await expect(bulkSetDetails(d, ctx(), [a, b], {})).rejects.toThrow(/at least one/);
+    await expect(bulkSetDetails(d, ctx(), [], { fabric: 'x' })).rejects.toThrow(/Tick/);
+    expect(await bulkSetDetails(d, ctx(), [a, b], { fabric: 'Kanjivaram silk', colour: '', addWorld: 'festive', blouseType: 'stitched', mrpRupees: 9999, stock: 2 })).toBe(2);
+    expect(await get(d, a)).toMatchObject({ fabric: 'Kanjivaram silk', colour: 'Red', worlds: ['bridal', 'festive'], blouseType: 'stitched', mrpPaise: 999900, stock: 2 });
+    expect(await get(d, b)).toMatchObject({ fabric: 'Kanjivaram silk', colour: '', worlds: ['festive'], mrpPaise: 999900, stock: 2 });
+    expect(await get(d, c)).toMatchObject({ fabric: '', mrpPaise: 0 });
+    const moves = await d.select().from(stockMovements).where(eq(stockMovements.productId, a));
+    expect(moves).toMatchObject([{ delta: 2, reason: 'initial' }]);
+  });
+
+  it('fills details from a sheet and exports the drafts as a sheet to fill', async () => {
+    const d = await freshDb();
+    const a = await createIntakeDraft(d, ctx(), { title: 'Maroon Banarasi', source: 'Maroon_Banarasi.jpg', batch: 'b1', ai: false });
+    const b = await createIntakeDraft(d, ctx(), { title: '', source: 'IMG_2034.jpg', batch: 'b1', ai: false });
+    const out = await draftsSheetCsv(d, ctx());
+    expect(out.split('\r\n')[0]).toBe('Code,File,Name,Colour,Fabric,Occasion,Blouse,MRP,Discount,Stock,Description');
+    expect(out).toContain(`${b},IMG_2034.jpg,,`);
+    const csv = 'File,Name,Fabric,Colour,Occasion,Blouse,MRP,Stock\n' +
+      'Maroon_Banarasi.jpg,,Banarasi silk,Maroon,"Bridal, festive",Unstitched,8999,3\n' +
+      'img_2034.jpg,Green Kanchi Pattu,Kanjivaram silk,Green,party,no blouse,,\n';
+    const r = await importPriceStockCsv(d, ctx(), csv);
+    expect(r.updated).toBe(2);
+    expect(r.errors).toEqual([`img_2034.jpg: occasion "party" is not one of bridal, festive, celebrations, occasions, everyday`]);
+    expect(await get(d, a)).toMatchObject({ name: 'Maroon Banarasi', fabric: 'Banarasi silk', colour: 'Maroon', worlds: ['bridal', 'festive'], mrpPaise: 899900, stock: 3 });
+    expect(await get(d, b)).toMatchObject({ name: 'Green Kanchi Pattu', fabric: 'Kanjivaram silk', blouseType: 'none', mrpPaise: 0 });
+    // details alone are enough for a sheet
+    expect((await importPriceStockCsv(d, ctx(), `Code,Colour\n${a},Wine`)).updated).toBe(1);
   });
 });

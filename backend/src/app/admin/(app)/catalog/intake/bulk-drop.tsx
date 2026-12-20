@@ -1,19 +1,21 @@
 'use client';
-// Drop many photos, a folder or a zip → one draft saree per group → photos uploaded → AI fills the details.
+// Drop photos or a zip → one draft saree per photo, named from its filename → photos uploaded.
+// Details, prices and the other Styling Room views are filled in the drafts list below.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { unzipSync } from 'fflate';
-import { assignViews, groupPhotos, type ViewKey } from '@/lib/intake-grouping';
-import { intakeAutofill, intakeCreateDraft, intakeUploadPhoto } from '../../../intake-actions';
+import { nameFromFile } from '@/lib/intake-grouping';
+import { intakeCreateDraft, intakeUploadPhoto } from '../../../intake-actions';
 
-const VIEWS: [ViewKey, string][] = [['model', 'Full view'], ['close', 'Close-up'], ['back', 'Back'], ['pallu', 'Pallu'], ['detail', 'The weave']];
 const MAX_EDGE = 2200; // px; keeps each upload well under the hosting's 4.5 MB request limit
 const PARALLEL = 3;
 
-type Picked = { path: string; size: number; file: File; preview: string };
-type Photo = { file: Picked; view: ViewKey | null };
-type Group = { key: string; title: string; photos: Photo[]; pick: boolean };
-type Status = { state: 'waiting' | 'uploading' | 'ai' | 'done' | 'error'; note?: string; id?: string };
+const IMAGE = /\.(jpe?g|png|webp|heic|heif)$/i;
+const MAX_PHOTOS = 300;
+
+/** One dropped photo = one saree. */
+type Item = { key: string; path: string; file: File; preview: string; name: string };
+type Status = { state: 'waiting' | 'uploading' | 'done' | 'error'; note?: string; id?: string };
 
 // ───────── reading what was dropped ─────────
 
@@ -68,13 +70,12 @@ async function shrink(file: File): Promise<Blob> {
 
 // ───────── component ─────────
 
-export function BulkDrop({ aiReady }: { aiReady: boolean }) {
+export function BulkDrop() {
   const router = useRouter();
-  const [groups, setGroups] = useState<Group[]>([]);
+  const [items, setItems] = useState<Item[]>([]);
   const [status, setStatus] = useState<Record<string, Status>>({});
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
-  const [useAi, setUseAi] = useState(aiReady);
   const [msg, setMsg] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const dirRef = useRef<HTMLInputElement>(null);
@@ -86,90 +87,78 @@ export function BulkDrop({ aiReady }: { aiReady: boolean }) {
   const take = useCallback(async (list: { path: string; file: File }[]) => {
     setMsg('');
     try {
-      const all = await expand(list);
-      const picked: Picked[] = all.map(({ path, file }) => { const preview = URL.createObjectURL(file); previews.current.push(preview); return { path, size: file.size, file, preview }; });
-      const made = groupPhotos(picked).map((g) => ({ key: g.key, title: g.title, photos: g.photos, pick: false }));
-      if (!made.length) { setMsg('No JPG, PNG or WebP photos found in that drop'); return; }
-      setGroups((cur) => [...cur, ...made.filter((m) => !cur.some((c) => c.key === m.key))]);
+      const all = (await expand(list)).filter((x) => IMAGE.test(x.file.name) && !/(^|\/)(\.|__MACOSX\/)/.test(x.path));
+      if (!all.length) { setMsg('No JPG, PNG or WebP photos found in that drop'); return; }
+      all.sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
+      setItems((cur) => {
+        const seen = new Set(cur.map((c) => c.key));
+        const made: Item[] = [];
+        for (const { path, file } of all) {
+          const key = `${path.toLowerCase()}|${file.size}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const preview = URL.createObjectURL(file); previews.current.push(preview);
+          made.push({ key, path, file, preview, name: nameFromFile(file.name) });
+        }
+        const next = [...cur, ...made];
+        if (next.length > MAX_PHOTOS) setMsg(`Up to ${MAX_PHOTOS} sarees at a time. The first ${MAX_PHOTOS} are kept`);
+        return next.slice(0, MAX_PHOTOS);
+      });
     } catch (e) { setMsg(e instanceof Error ? e.message : 'Could not read those files'); }
   }, []);
 
   const onDrop = async (ev: React.DragEvent) => {
     ev.preventDefault(); setOver(false);
-    const items = [...ev.dataTransfer.items].map((i) => (i as DataTransferItem & { webkitGetAsEntry?: () => Entry | null }).webkitGetAsEntry?.()).filter(Boolean) as Entry[];
-    if (items.length) { const out: { path: string; file: File }[] = []; for (const e of items) await walk(e, out); await take(out); }
+    if (busy) return;
+    const entries = [...ev.dataTransfer.items].map((i) => (i as DataTransferItem & { webkitGetAsEntry?: () => Entry | null }).webkitGetAsEntry?.()).filter(Boolean) as Entry[];
+    if (entries.length) { const out: { path: string; file: File }[] = []; for (const e of entries) await walk(e, out); await take(out); }
     else await take([...ev.dataTransfer.files].map((f) => ({ path: f.name, file: f })));
   };
   const onPick = (files: FileList | null) => { if (files) void take([...files].map((f) => ({ path: (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name, file: f }))); };
 
-  const setView = (gi: number, pi: number, view: ViewKey | null) => setGroups((gs) => gs.map((g, i) => {
-    if (i !== gi) return g;
-    const photos = g.photos.map((p, j) => (j === pi ? { ...p, view } : p.view === view && view ? { ...p, view: null } : p));
-    return { ...g, photos };
-  }));
-  const dropPhoto = (gi: number, pi: number) => setGroups((gs) => gs.map((g, i) => (i === gi ? { ...g, photos: g.photos.filter((_, j) => j !== pi) } : g)).filter((g) => g.photos.length));
-  const merge = () => setGroups((gs) => {
-    const sel = gs.filter((g) => g.pick);
-    if (sel.length < 2) return gs;
-    const into: Group = { key: sel[0]!.key, title: sel.find((g) => g.title)?.title ?? '', pick: false, photos: assignViews(sel.flatMap((g) => g.photos)).slice(0, 8) };
-    return gs.flatMap((g) => (g === sel[0] ? [into] : g.pick ? [] : [g]));
-  });
-  const split = (gi: number) => setGroups((gs) => gs.flatMap((g, i) => (i === gi ? g.photos.map((p, j) => ({ key: `${g.key}#${j}`, title: j === 0 ? g.title : '', photos: [{ ...p, view: null }], pick: false })) : [g])));
+  const rename = (key: string, name: string) => setItems((xs) => xs.map((x) => (x.key === key ? { ...x, name } : x)));
+  const remove = (key: string) => setItems((xs) => xs.filter((x) => x.key !== key));
+  const unnamed = useMemo(() => items.filter((x) => x.name.trim().length < 2).length, [items]);
 
-  const picked = groups.filter((g) => g.pick).length;
-  const photoCount = useMemo(() => groups.reduce((n, g) => n + g.photos.length, 0), [groups]);
-  const tooMany = groups.filter((g) => g.photos.length > 8);
-
-  async function uploadOne(g: Group, batch: string) {
-    const put = (s: Partial<Status>) => setStatus((cur) => ({ ...cur, [g.key]: { state: "uploading", ...cur[g.key], ...s } }));
+  async function uploadOne(it: Item, batch: string) {
+    const put = (s: Partial<Status>) => setStatus((cur) => ({ ...cur, [it.key]: { state: 'uploading', ...cur[it.key], ...s } }));
     put({ state: 'uploading', note: 'Creating draft' });
-    const made = await intakeCreateDraft({ title: g.title, source: g.title || g.photos[0]!.file.path.split('/').pop()!, batch });
+    const made = await intakeCreateDraft({ title: it.name.trim(), source: it.file.name, batch, ai: false });
     if (!made.ok) return put({ state: 'error', note: made.error });
-    put({ id: made.id, state: 'uploading' });
-    // The full view goes first so it becomes the main photo even if a later upload fails.
-    const ordered = [...g.photos].sort((a, b) => (a.view === 'model' ? -1 : b.view === 'model' ? 1 : 0));
-    let done = 0; const errors: string[] = [];
-    for (const p of ordered) {
-      put({ note: `Photo ${done + 1} of ${ordered.length}` });
-      try {
-        const blob = await shrink(p.file.file);
-        const fd = new FormData();
-        fd.set('id', made.id); fd.set('view', p.view ?? ''); fd.set('photo', new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' }));
-        const r = await intakeUploadPhoto(fd);
-        if (!r.ok) errors.push(r.error);
-      } catch (e) { errors.push(e instanceof Error ? e.message : 'upload failed'); }
-      done++;
-    }
-    if (errors.length === ordered.length) return put({ state: 'error', note: errors[0] });
-    if (useAi) {
-      put({ state: 'ai', note: 'AI is writing the details' });
-      const r = await intakeAutofill(made.id);
-      if (!r.ok) return put({ state: 'error', note: `Photos saved. ${r.error}` });
-    }
-    put({ state: 'done', note: errors.length ? `${errors.length} photo(s) skipped: ${errors[0]}` : useAi ? 'Ready to review' : 'Photos saved' });
+    put({ id: made.id, note: 'Uploading photo' });
+    try {
+      const blob = await shrink(it.file);
+      const fd = new FormData();
+      fd.set('id', made.id); fd.set('view', ''); fd.set('photo', new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' }));
+      const r = await intakeUploadPhoto(fd);
+      if (!r.ok) return put({ state: 'error', note: `Draft made, photo failed: ${r.error}` });
+    } catch (e) { return put({ state: 'error', note: `Draft made, photo failed: ${e instanceof Error ? e.message : 'upload failed'}` }); }
+    put({ state: 'done', note: 'Draft ready' });
   }
 
   async function start() {
-    if (!groups.length || busy) return;
+    if (!items.length || busy) return;
     setBusy(true); setMsg('');
     const batch = `b${Date.now().toString(36)}`;
-    const queue = [...groups];
-    setStatus(Object.fromEntries(queue.map((g) => [g.key, { state: 'waiting' as const }])));
-    const worker = async () => { for (let g = queue.shift(); g; g = queue.shift()) { try { await uploadOne(g, batch); } catch (e) { setStatus((c) => ({ ...c, [g!.key]: { state: 'error', note: e instanceof Error ? e.message : 'failed' } })); } } };
+    const queue = [...items];
+    setStatus(Object.fromEntries(queue.map((x) => [x.key, { state: 'waiting' as const }])));
+    const worker = async () => { for (let x = queue.shift(); x; x = queue.shift()) { try { await uploadOne(x, batch); } catch (e) { setStatus((c) => ({ ...c, [x!.key]: { state: 'error', note: e instanceof Error ? e.message : 'failed' } })); } } };
     await Promise.all(Array.from({ length: PARALLEL }, worker));
     setBusy(false);
     router.refresh();
   }
 
-  const finished = Object.values(status).length > 0 && !busy;
-  const clear = () => { setGroups([]); setStatus({}); previews.current.forEach((u) => URL.revokeObjectURL(u)); previews.current = []; };
+  const sent = Object.values(status).length > 0;
+  const finished = sent && !busy;
+  const doneCount = Object.values(status).filter((s) => s.state === 'done').length;
+  const clear = () => { setItems([]); setStatus({}); previews.current.forEach((u) => URL.revokeObjectURL(u)); previews.current = []; };
 
   return (
     <div className="card">
-      <h2>Bulk upload</h2>
+      <h2><span className="bk-step">1</span> Drop one photo per saree</h2>
       <div className={`bk-drop${over ? ' on' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={onDrop}>
-        <strong>Drop photos, folders or a .zip here</strong>
-        <div className="sub">One folder per saree works best. Loose photos are grouped by filename, and words like <em>back</em>, <em>pallu</em>, <em>close</em> or <em>weave</em> in a filename put that photo in the matching Styling Room view.</div>
+        <strong>Drop photos or a .zip here</strong>
+        <div className="sub">Each photo becomes one draft saree. The file name becomes the saree&apos;s name, so <em>Maroon_Banarasi.jpg</em> is named <b>Maroon Banarasi</b>. You can change any name before or after uploading.</div>
         <div className="actions" style={{ justifyContent: 'center', marginTop: 10 }}>
           <button type="button" className="btn sm" onClick={() => fileRef.current?.click()} disabled={busy}>Choose photos or zip</button>
           <button type="button" className="btn ghost sm" onClick={() => dirRef.current?.click()} disabled={busy}>Choose a folder</button>
@@ -179,45 +168,28 @@ export function BulkDrop({ aiReady }: { aiReady: boolean }) {
       </div>
       {msg ? <div className="flash err" role="alert" style={{ marginTop: 12 }}>{msg}</div> : null}
 
-      {groups.length ? (<>
+      {items.length ? (<>
         <div className="bk-bar">
-          <span><strong>{groups.length}</strong> saree{groups.length === 1 ? '' : 's'} from <strong>{photoCount}</strong> photo{photoCount === 1 ? '' : 's'}</span>
+          <span><strong>{items.length}</strong> saree{items.length === 1 ? '' : 's'}{!sent && unnamed ? ` · ${unnamed} without a name (you can name ${unnamed === 1 ? 'it' : 'them'} later)` : ''}{sent ? ` · ${doneCount} uploaded` : ''}</span>
           {!finished ? (<>
-            <button type="button" className="btn ghost sm" onClick={merge} disabled={busy || picked < 2}>Merge selected{picked >= 2 ? ` (${picked})` : ''}</button>
-            <label className="bk-check"><input type="checkbox" checked={useAi} disabled={!aiReady || busy} onChange={(e) => setUseAi(e.target.checked)} /> Fill details with AI{aiReady ? '' : ' (not set up)'}</label>
             <button type="button" className="btn ghost sm" onClick={clear} disabled={busy}>Clear</button>
-            <button type="button" className="btn" onClick={start} disabled={busy || tooMany.length > 0}>{busy ? 'Uploading…' : `Upload ${groups.length} saree${groups.length === 1 ? '' : 's'}`}</button>
-          </>) : <button type="button" className="btn" onClick={clear}>Done, upload more</button>}
+            <button type="button" className="btn" onClick={start} disabled={busy}>{busy ? `Uploading ${doneCount + 1} of ${items.length}…` : `Make ${items.length} draft${items.length === 1 ? '' : 's'}`}</button>
+          </>) : <button type="button" className="btn" onClick={clear}>Done, drop more</button>}
         </div>
-        {tooMany.length ? <div className="flash err" role="alert">{tooMany.map((g) => g.title || 'A group').join(', ')} has more than 8 photos. Remove some or split the group.</div> : null}
-        <div className="bk-groups">
-          {groups.map((g, gi) => {
-            const st = status[g.key];
+        <div className="bk-cards">
+          {items.map((it) => {
+            const st = status[it.key];
             return (
-              <div key={g.key} className={`bk-group${g.pick ? ' picked' : ''}${st ? ' sent' : ''}`}>
-                <div className="bk-ghead">
-                  {!st ? <input type="checkbox" aria-label="Select to merge" checked={g.pick} onChange={(e) => setGroups((gs) => gs.map((x, i) => (i === gi ? { ...x, pick: e.target.checked } : x)))} /> : null}
-                  <input className="bk-title" value={g.title} placeholder={useAi ? 'Name (AI will suggest one)' : 'Saree name'} disabled={!!st} maxLength={120} aria-label="Saree name"
-                    onChange={(e) => setGroups((gs) => gs.map((x, i) => (i === gi ? { ...x, title: e.target.value } : x)))} />
-                  {st ? <span className={`badge b-${st.state === 'done' ? 'active' : st.state === 'error' ? 'failed' : 'draft'}`}>{st.state === 'done' ? 'Done' : st.state === 'error' ? 'Problem' : st.state === 'waiting' ? 'Waiting' : st.state === 'ai' ? 'AI' : 'Uploading'}</span>
-                    : g.photos.length > 1 ? <button type="button" className="btn ghost sm" onClick={() => split(gi)}>Split</button> : null}
+              <figure key={it.key} className={`bk-card${st ? ' sent' : ''}`}>
+                <div className="bk-card-ph">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={it.preview} alt="" loading="lazy" />
+                  {!st ? <button type="button" className="bk-x" aria-label={`Leave out ${it.file.name}`} onClick={() => remove(it.key)}>×</button>
+                    : <span className={`badge bk-card-st b-${st.state === 'done' ? 'active' : st.state === 'error' ? 'failed' : 'draft'}`}>{st.state === 'done' ? 'Done' : st.state === 'error' ? 'Problem' : st.state === 'waiting' ? 'Waiting' : 'Uploading'}</span>}
                 </div>
-                {st?.note || st?.id ? <div className="sub" style={{ margin: '0 0 8px' }}>{st.id ? <a href={`/admin/catalog/saree/${st.id}`}>{st.id}</a> : null}{st.id && st.note ? ' · ' : ''}{st.note}</div> : null}
-                <div className="bk-photos">
-                  {g.photos.map((p, pi) => (
-                    <figure key={p.file.path} className="bk-photo">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={p.file.preview} alt="" loading="lazy" />
-                      {!st ? (<>
-                        <select aria-label="Styling Room view" value={p.view ?? ''} onChange={(e) => setView(gi, pi, (e.target.value || null) as ViewKey | null)}>
-                          <option value="">{useAi ? 'AI decides' : 'Extra photo'}</option>
-                          {VIEWS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-                        </select>
-                        <button type="button" className="bk-x" aria-label="Leave this photo out" onClick={() => dropPhoto(gi, pi)}>×</button>
-                      </>) : <figcaption>{VIEWS.find(([k]) => k === p.view)?.[1] ?? 'Extra'}</figcaption>}
-                    </figure>))}
-                </div>
-              </div>);
+                <input className="bk-in" value={it.name} placeholder="Saree name" disabled={!!st} maxLength={120} aria-label={`Name for ${it.file.name}`} onChange={(e) => rename(it.key, e.target.value)} />
+                <figcaption className="sub" title={it.path}>{st?.id ? <><a href={`/admin/catalog/saree/${st.id}`}>{st.id}</a> · </> : null}{st?.note ?? it.file.name}</figcaption>
+              </figure>);
           })}
         </div>
       </>) : null}
