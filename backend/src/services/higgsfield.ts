@@ -51,13 +51,13 @@ function safeJson(v: string | undefined): Record<string, unknown> {
 
 /** The request body for the configured model. Each model family names its fields a little differently. */
 /** `settings` replaces the saree-view quality and resolution (the look photos pass their own); HIGGSFIELD_EXTRA_PARAMS is then left out too. */
-export function buildBody(model: string, prompt: string, imageUrls: string[], settings: { quality?: string; resolution?: string } = {}): Record<string, unknown> {
+export function buildBody(model: string, prompt: string, imageUrls: string[], settings: { quality?: string; resolution?: string; aspectRatio?: string } = {}): Record<string, unknown> {
   const c = hfConfig();
-  const quality = settings.quality ?? c.quality; const resolution = settings.resolution ?? c.resolution;
+  const quality = settings.quality ?? c.quality; const resolution = settings.resolution ?? c.resolution; const aspect_ratio = settings.aspectRatio ?? '3:4';
   let body: Record<string, unknown>;
-  if (model.startsWith('marketing-studio/image')) body = { prompt, image_urls: imageUrls, quality, resolution, aspect_ratio: '3:4', enhance_prompt: false };
-  else if (model.includes('qwen-image')) body = { prompt, image_urls: imageUrls.slice(0, 3), resolution, aspect_ratio: '3:4', enable_thinking: false, prompt_extend: false };
-  else body = { prompt, image_urls: imageUrls, resolution, aspect_ratio: '3:4' };
+  if (model.startsWith('marketing-studio/image')) body = { prompt, image_urls: imageUrls, quality, resolution, aspect_ratio, enhance_prompt: false };
+  else if (model.includes('qwen-image')) body = { prompt, image_urls: imageUrls.slice(0, 3), resolution, aspect_ratio, enable_thinking: false, prompt_extend: false };
+  else body = { prompt, image_urls: imageUrls, resolution, aspect_ratio };
   return settings.quality || settings.resolution ? body : { ...body, ...c.extra };
 }
 

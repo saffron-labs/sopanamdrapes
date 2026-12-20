@@ -10,7 +10,7 @@ import { audit, type AdminCtx } from '@/lib/audit';
 import { badRequest, notFound } from '@/lib/errors';
 import { assertCan } from '@/lib/rbac';
 import { fullViewOf, orderImages, pruneViews } from './bulk-intake';
-import { accessoryBoard } from './look-board';
+import { accessoryBoard, aspectFor } from './look-board';
 import { buildBody, hfConfig, hfConfigured, httpClient, type HfClient, type HfStatus } from './higgsfield';
 import { LOCAL_DIR, MEDIA_NAME, storeProductImage } from './storage';
 import { ornamentPhoto } from '@/lib/ornament-photo';
@@ -65,8 +65,8 @@ export type LookPiece = { id: string; name: string; slot: string; photo: string 
 /** How the look's reference photos are sent: the Full view to edit, the accessories (one board or one photo each), and maybe a weave close-up. */
 export type LookLayout = { board: boolean; detail: boolean };
 
-/** Every look is a three-quarter shot: close enough for earrings and a necklace to show detail, wide enough for pleats and pallu. */
-const LOOK_FRAMING = 'Framing: a three-quarter shot from the top of the head to just below the knees, the model facing the camera, so the jewellery is large and sharp while the pleats and the pallu over the left shoulder stay visible.';
+/** Editing keeps the Full view's framing: asking for a closer crop made the model cut off the head. 2k keeps the jewellery sharp. */
+const LOOK_FRAMING = 'Keep the framing of reference photo 1: the whole head, face and hair fully in frame with space above the head, nothing cropped at the top or the feet.';
 
 /**
  * One prompt naming every reference photo in the order it is sent. The model edits the saree's Full view photo and only
@@ -84,7 +84,7 @@ export function lookPrompt(look: LookKey, row: Pick<Row, 'name' | 'colour' | 'fa
     'Each accessory must match its reference exactly: the same shape, colours, stones, metal finish and a realistic size on the body. ' +
     (layout.detail ? `Reference photo ${detailNo} is a close-up of the saree fabric, for weave and border detail only. ` : '') +
     `${LOOK_MOODS[look]} The saree: ${sareeText(row)}. ${LOOK_FRAMING} ` +
-    'Photorealistic fashion catalogue photograph, sharp focus on the face and jewellery, true-to-life colour. Do not add jewellery that is not in the references and do not change the saree. No text, no watermark, no logos.';
+    'Photorealistic fashion catalogue photograph, sharp focus on the face and jewellery so each piece shows its fine detail, true-to-life colour. Do not add jewellery that is not in the references and do not change the saree. No text, no watermark, no logos.';
 }
 
 // ───────── which photos to send, which views to make ─────────
@@ -411,6 +411,7 @@ export async function startLook(db: Db, ctx: AdminCtx, sareeId: string, look: Lo
   const pieces = await lookPieces(db, ornamentIds);
   const { base, detail } = lookSaree(row!);
   const baseRef = await publicUrl(hf, base!);
+  const aspectRatio = await photoBytes(hf, base!).then(aspectFor, () => '3:4');
   const acc = await accessoryRefs(hf, pieces);
   const detailRef = detail ? await publicUrl(hf, detail) : undefined;
   const refs = [baseRef, ...acc.refs, ...(detailRef ? [detailRef] : [])];
@@ -424,7 +425,7 @@ export async function startLook(db: Db, ctx: AdminCtx, sareeId: string, look: Lo
     return ins!;
   });
   try {
-    const { requestId } = await hf.submit(lc.model, buildBody(lc.model, prompt, refs, lc), { webhookUrl: opts.webhookUrl, idempotencyKey: g.id });
+    const { requestId } = await hf.submit(lc.model, buildBody(lc.model, prompt, refs, { ...lc, aspectRatio }), { webhookUrl: opts.webhookUrl, idempotencyKey: g.id });
     await db.update(viewGenerations).set({ requestId, updatedAt: new Date() }).where(eq(viewGenerations.id, g.id));
   } catch (e) {
     const msg = e instanceof Error ? e.message.slice(0, 200) : 'could not start';

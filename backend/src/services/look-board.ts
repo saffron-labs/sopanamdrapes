@@ -35,3 +35,20 @@ export async function accessoryBoard(photos: Uint8Array[]): Promise<Uint8Array> 
   const out = await sharp({ create: { width, height, channels: 3, background: '#ececec' } }).composite(layers).jpeg({ quality: 92 }).toBuffer();
   return new Uint8Array(out);
 }
+
+const PORTRAIT_RATIOS = [['9:16', 9 / 16], ['2:3', 2 / 3], ['3:4', 3 / 4], ['4:5', 4 / 5], ['1:1', 1]] as const;
+
+/**
+ * The output shape closest to the photo being edited. Forcing another shape makes the model crop it (a 2:3 Full view
+ * squeezed into 3:4 lost the top of the head). Falls back to 3:4 when the photo can't be read.
+ */
+export async function aspectFor(bytes: Uint8Array): Promise<string> {
+  try {
+    const m = await sharp(bytes).metadata();
+    const swap = (m.orientation ?? 1) >= 5; // EXIF rotation 90/270
+    const w = swap ? m.height : m.width; const h = swap ? m.width : m.height;
+    if (!w || !h) return '3:4';
+    const r = Math.min(w / h, 1);
+    return PORTRAIT_RATIOS.reduce((best, cur) => (Math.abs(cur[1] - r) < Math.abs(best[1] - r) ? cur : best))[0];
+  } catch { return '3:4'; }
+}
