@@ -1,5 +1,5 @@
 /* Styling Room as a phone app screen (src/phone/PhoneStylingRoom.jsx). Only rendered at <=640px. */
-.ph-room {
+.ph-studio {
   --tile: #f2eeea;
   --maroon: #6e1b2b;
   --ok: #1f7a4d;
@@ -8,16 +8,16 @@
   position: fixed; inset: 0; z-index: 5; overflow: hidden;
   background: var(--bg); color: var(--ink); font-family: var(--body);
 }
-.ph-room.is-up { --stage: 34svh; }
+.ph-studio.is-up { --stage: 34svh; }
 body.ph-room-on .sk-tease { display: none !important; } /* the room has its own Ask Sakhi pill */
-main.ph-room { margin: 0; padding: 0; display: block; max-width: none; min-height: 0; }
-.ph-room section { margin: 0; min-height: 0; }
+main.ph-studio { margin: 0; padding: 0; display: block; max-width: none; min-height: 0; }
+.ph-studio section { margin: 0; min-height: 0; }
 .pr-tray { padding: 0; }
 .pr-sheet { padding: 0 0 env(safe-area-inset-bottom, 0px); }
-.ph-room small b, .ph-room small s { display: inline; }
-html[data-theme='dark'] .ph-room { --tile: #2a1a1d; --maroon: #c59b3f; --ok: #7fd1a4; }
-.ph-room button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.ph-room svg { width: 20px; height: 20px; display: block; }
+.ph-studio small b, .ph-studio small s { display: inline; }
+html[data-theme='dark'] .ph-studio { --tile: #2a1a1d; --maroon: #c59b3f; --ok: #7fd1a4; }
+.ph-studio button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ph-studio svg { width: 20px; height: 20px; display: block; }
 
 /* Photo stage */
 .pr-stage { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--stage) + 28px); background: #2c1f1c; transition: height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -138,7 +138,7 @@ html[data-theme='dark'] .ph-room { --tile: #2a1a1d; --maroon: #c59b3f; --ok: #7f
 .pr-sopt small { font-size: 13px; color: var(--muted); }
 .pr-sheet-sakhi iframe { flex: 1; width: 100%; border: 0; min-height: 0; background: transparent; }
 
-.ph-room :focus-visible { outline: 2px solid var(--maroon); outline-offset: 2px; }
+.ph-studio :focus-visible { outline: 2px solid var(--maroon); outline-offset: 2px; }
 @keyframes prUp { from { transform: translateY(40px); opacity: 0.4; } }
 @keyframes prFade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
