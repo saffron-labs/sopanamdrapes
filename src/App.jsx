@@ -23,6 +23,7 @@ import { PhoneOrnaments } from './phone/PhoneOrnaments';
 import { PhoneProduct } from './phone/PhoneProduct';
 import { PhoneAccessory } from './phone/PhoneAccessory';
 import { StylingRoomPage } from './pages/StylingRoomPage';
+import { PhoneStylingRoom } from './phone/PhoneStylingRoom';
 import { PolicyPage } from './pages/PolicyPage';
 import { SiteNotices } from './components/layout/SiteNotices';
 import { POLICY_PAGES, SITE } from './data/site';
@@ -96,7 +97,7 @@ export default function App() {
         ))}
         <Route path="/accessories.html" element={phone ? <PhoneOrnaments /> : <OrnamentsPage />} />
         <Route path="/ornaments.html" element={<Navigate to="/accessories.html" replace />} />
-        <Route path="/styling-room.html" element={<StylingRoomPage />} />
+        <Route path="/styling-room.html" element={phone ? <PhoneStylingRoom /> : <StylingRoomPage />} />
         <Route path="/saree.html" element={phone ? <PhoneProduct /> : <ProductPage />} />
         <Route path="/accessory.html" element={phone ? <PhoneAccessory /> : <AccessoryPage />} />
         <Route path="/lookbook.html" element={<LookbookPreviewPage />} />
