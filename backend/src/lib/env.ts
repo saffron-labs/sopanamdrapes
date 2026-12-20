@@ -26,7 +26,7 @@ const schema = z.object({
   SHIPROCKET_PASSWORD: z.string().optional(),
   DELHIVERY_API_TOKEN: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
-  MAIL_FROM: z.string().default('Sopanam Drapes <care@sopanamdrapes.com>'),
+  MAIL_FROM: z.string().default('Sopanam Drapes <hi@sopanamdrapes.com>'),
   STORAGE_DRIVER: z.enum(['local', 'supabase']).default('local'),
   SUPABASE_URL: z.string().url().optional().or(z.literal('')),
   SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),

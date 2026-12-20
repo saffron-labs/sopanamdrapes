@@ -72,8 +72,8 @@ export const DEFAULT_SETTINGS: Settings = {
   reservationMinutes: 30,
   maxQtyPerLook: 3,
   checkoutOpen: true,
-  supportEmail: 'care@sopanamdrapes.com',
-  supportPhone: '',
+  supportEmail: 'hi@sopanamdrapes.com',
+  supportPhone: '+91 99623 56655',
   announcement: '',
   aiSareePhotoPaise: 1000, // ₹10 a photo until the rate card is confirmed
   aiOrnamentPhotoPaise: 750, // ₹7.50 a photo
