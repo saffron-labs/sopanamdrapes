@@ -482,3 +482,14 @@ html.embed .sk-fine{margin-top:8px}
 html .sk-top .sk-av{box-shadow:0 0 0 1.5px var(--zari)}
 .sk-av .sk-mark{width:62%;height:62%}
 .hello-ic .sk-mark{width:26px;height:26px}
+
+/* Phone Styling Room sheet: keep the message box in view; suggestions scroll sideways */
+@media (max-width:640px){
+  html.room .sk-chips,html.room .sk-starters{display:flex;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin-inline:-18px;padding-inline:18px}
+  html.room .sk-chips::-webkit-scrollbar,html.room .sk-starters::-webkit-scrollbar{display:none}
+  html.room .sk-chips>*,html.room .sk-starters>*{flex:none}
+  html.room .sk-starters:empty{display:none}
+  html.room .sk-chat.is-empty .sk-log{flex:1 1 auto;min-height:0;overflow-y:auto;justify-content:center;padding:8px 18px 10px}
+  html.room .sk-hello .hello-ic{display:none}
+  html.room .sk-chat.is-empty .sk-dock{padding-bottom:12px}
+}

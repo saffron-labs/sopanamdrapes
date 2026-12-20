@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
-import { BRIDAL_FULL, OPTS, ORN, SAREES, SHOTS, SLOT_LABEL, saree, sareeSrc, ornSrc } from '../data/catalog';
+import { OPTS, ORN, SAREES, SHOTS, SLOT_LABEL, saree, sareeSrc, ornSrc } from '../data/catalog';
 import { setPageContext } from '../context/shopperContext';
 import { useShop } from '../context/ShopContext';
 import { inr } from '../lib/format';
@@ -12,14 +12,8 @@ import { takeCarry } from '../lib/carry';
 import { prefersReducedMotion } from '../lib/scroll';
 import { SareeImg } from '../components/cards/SareeImg';
 import { SAKHI_VERSION, sakhiUrl } from '../components/sakhi/sakhiUrl';
+import { TABS, lookFromUrl, roomLooks, sameSel } from '../lib/roomLook';
 
-const TABS = [
-  ['necklace', 'Necklaces', ['necklace']],
-  ['bangles', 'Bangles', ['bangles']],
-  ['earrings', 'Earrings', ['earrings']],
-  ['ring', 'Rings', ['ring']],
-  ['more', 'More', ['anklet', 'bracelet', 'waistband']],
-];
 
 const TAB_ICONS = {
   necklace: (
@@ -101,25 +95,8 @@ const Check = () => (
   </span>
 );
 
-const sameSel = (a, b) => {
-  const norm = (o) => JSON.stringify(Object.entries(o || {}).filter(([, v]) => v).sort());
-  return norm(a) === norm(b);
-};
 
-/** Starting look from the URL: ?style=SA00002&sel=OR00003,OR00005 */
-function lookFromUrl(params) {
-  const style = params.get('style');
-  const s = saree(style) || SAREES[0];
-  let sel = { ...s.combo };
-  const selParam = params.get('sel');
-  if (style && saree(style) && selParam !== null) {
-    sel = {};
-    selParam.split(',').forEach((id) => {
-      if (ORN[id]) sel[ORN[id].slot] = id;
-    });
-  }
-  return { cur: s.id, sel };
-}
+
 
 const isPhone = () => innerWidth <= 980;
 
@@ -345,17 +322,7 @@ export function StylingRoomPage() {
 
   const add = () => addLook(cur, sel);
   const theme = document.documentElement.dataset.theme;
-  // Built-in looks; anything the owner set in the admin for this saree replaces that look's accessories and/or photo.
-  const looks = [
-    ['default', 'Classic pairing', 'Chosen for this saree', s.combo],
-    ['light', 'Light touch', 'Earrings only', { earrings: s.combo.earrings || 'OR00009' }],
-    ['bridal', 'Full bridal', 'Necklace to waistband', BRIDAL_FULL],
-  ].map(([k, name, desc, builtIn]) => {
-    const set = styleLooks[s.id]?.[k];
-    const picked = {};
-    (set?.ornaments || []).forEach((id) => ORN[id] && (picked[ORN[id].slot] = id));
-    return [k, name, desc, Object.keys(picked).length ? picked : builtIn, set?.photo];
-  });
+  const looks = roomLooks(s, styleLooks);
   const n = t.ids.length + 1;
 
   return (
