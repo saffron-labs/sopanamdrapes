@@ -15,6 +15,7 @@ import { freshDb as emptyDb } from './helpers';
 import { resetEnvCache } from '@/lib/env';
 import { ornamentPhoto } from '@/lib/ornament-photo';
 import sharp from 'sharp';
+import { aspectFor } from '@/services/look-board';
 
 /** A clean database whose AI photo wallet has ₹1,000, so photos can start. */
 const freshDb = async () => { const d = await emptyDb(); await d.insert(walletEntries).values({ kind: 'recharge', amountPaise: 100_000, note: 'test', createdBy: 'test' }); return d; };
@@ -173,7 +174,7 @@ describe('Higgsfield view generation', () => {
     expect(meta).toMatchObject({ format: 'jpeg', width: 2 * 640 + 3 * 24, height: 640 + 2 * 24 });
     expect(body.prompt).toContain('Edit reference photo 1');
     expect(body.prompt).toContain('read left to right, top to bottom: 1 the necklace (Temple Necklace); 2 the earrings (Jhumka)');
-    expect(body.prompt).toContain('three-quarter shot');
+    expect(body.prompt).toContain('whole head, face and hair fully in frame');
     expect(body.prompt).toContain('Full bridal');
     expect((await quoteLook(d, ctx(), id, 'bridal', ['OR00001'])).problem).toMatch(/already being made/);
     const [charge] = await d.select().from(walletEntries).where(eq(walletEntries.kind, 'charge'));
@@ -203,6 +204,15 @@ describe('Higgsfield view generation', () => {
     expect(body.image_urls).toEqual(['https://hf.example/up/1.jpg', 'https://cdn.test/n.jpg', 'https://cdn.test/e.jpg', 'https://hf.example/up/2.jpg']);
     expect(body.prompt).toContain('Reference photo 2 is the necklace (Temple Necklace). Reference photo 3 is the earrings (Jhumka).');
     expect(body.prompt).toContain('Reference photo 4 is a close-up of the saree fabric');
+  });
+
+  it('matches the look photo shape to the Full view, so the head is not cropped', async () => {
+    const photo = (width: number, height: number) => sharp({ create: { width, height, channels: 3, background: '#fff' } }).jpeg().toBuffer().then((b) => new Uint8Array(b));
+    expect(await aspectFor(await photo(687, 1024))).toBe('2:3');
+    expect(await aspectFor(await photo(900, 1200))).toBe('3:4');
+    expect(await aspectFor(await photo(720, 1280))).toBe('9:16');
+    expect(await aspectFor(await photo(1200, 800))).toBe('1:1');
+    expect(await aspectFor(jpg)).toBe('3:4'); // unreadable
   });
 
   it('keeps the saree views on their own model and settings', async () => {
