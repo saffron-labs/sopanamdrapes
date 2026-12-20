@@ -10,6 +10,7 @@ import { audit, type AdminCtx } from '@/lib/audit';
 import { badRequest, notFound } from '@/lib/errors';
 import { assertCan } from '@/lib/rbac';
 import { fullViewOf, orderImages, pruneViews } from './bulk-intake';
+import { accessoryBoard } from './look-board';
 import { buildBody, hfConfig, hfConfigured, httpClient, type HfClient, type HfStatus } from './higgsfield';
 import { LOCAL_DIR, MEDIA_NAME, storeProductImage } from './storage';
 import { ornamentPhoto } from '@/lib/ornament-photo';
@@ -61,14 +62,29 @@ const MAX_LOOK_ORNAMENTS = 6;
 
 export type LookPiece = { id: string; name: string; slot: string; photo: string };
 
-/** One prompt naming every reference photo in the order it is sent: saree photo(s) first, then one per accessory. */
-export function lookPrompt(look: LookKey, row: Pick<Row, 'name' | 'colour' | 'fabric'>, sareeRefs: number, pieces: Pick<LookPiece, 'name' | 'slot'>[]) {
-  const refs = sareeRefs === 1 ? 'Reference photo 1 is the saree' : `Reference photos 1-${sareeRefs} are the saree`;
-  const list = pieces.map((p, i) => `photo ${sareeRefs + i + 1} is the ${p.slot} (${p.name})`).join('; ');
-  return `Full-length fashion catalogue photograph of the model wearing this exact saree, styled with these exact accessories. ${refs}; ${list}. ` +
-    `Show every accessory clearly, worn in its natural place (${pieces.map((p) => p.slot).join(', ')}), each identical to its reference: the same shape, colours, stones, metal finish and size. ` +
-    `${LOOK_MOODS[look]} The saree: ${sareeText(row)}. Keep the saree identical: the same colours, border, zari pattern, motifs, pallu design and blouse. ` +
-    'The model stands naturally facing the camera, the pallu over the left shoulder, soft natural light, a calm elegant setting, sharp focus, true-to-life colour. Do not add jewellery that is not in the references. No text, no watermark, no logos.';
+/** How the look's reference photos are sent: the Full view to edit, the accessories (one board or one photo each), and maybe a weave close-up. */
+export type LookLayout = { board: boolean; detail: boolean };
+
+/** Every look is a three-quarter shot: close enough for earrings and a necklace to show detail, wide enough for pleats and pallu. */
+const LOOK_FRAMING = 'Framing: a three-quarter shot from the top of the head to just below the knees, the model facing the camera, so the jewellery is large and sharp while the pleats and the pallu over the left shoulder stay visible.';
+
+/**
+ * One prompt naming every reference photo in the order it is sent. The model edits the saree's Full view photo and only
+ * adds the jewellery, so the saree, model and setting stay as they are.
+ */
+export function lookPrompt(look: LookKey, row: Pick<Row, 'name' | 'colour' | 'fabric'>, pieces: Pick<LookPiece, 'name' | 'slot'>[], layout: LookLayout) {
+  const named = (p: Pick<LookPiece, 'name' | 'slot'>) => `the ${p.slot} (${p.name})`;
+  const board = layout.board && pieces.length > 1;
+  const accessories = board
+    ? `Reference photo 2 is a board of the accessories on white tiles, read left to right, top to bottom: ${pieces.map((p, i) => `${i + 1} ${named(p)}`).join('; ')}.`
+    : pieces.map((p, i) => `Reference photo ${i + 2} is ${named(p)}.`).join(' ');
+  const detailNo = (board ? 2 : pieces.length + 1) + 1;
+  return 'Edit reference photo 1: it shows the model wearing this exact saree. Keep the same model (face, skin tone, hairstyle), the same saree with identical colours, border, zari pattern, motifs, pallu design and blouse, the same draping, pose, setting and light. ' +
+    `Add only these accessories, each worn in its natural place (${pieces.map((p) => p.slot).join(', ')}). ${accessories} ` +
+    'Each accessory must match its reference exactly: the same shape, colours, stones, metal finish and a realistic size on the body. ' +
+    (layout.detail ? `Reference photo ${detailNo} is a close-up of the saree fabric, for weave and border detail only. ` : '') +
+    `${LOOK_MOODS[look]} The saree: ${sareeText(row)}. ${LOOK_FRAMING} ` +
+    'Photorealistic fashion catalogue photograph, sharp focus on the face and jewellery, true-to-life colour. Do not add jewellery that is not in the references and do not change the saree. No text, no watermark, no logos.';
 }
 
 // ───────── which photos to send, which views to make ─────────
@@ -325,6 +341,15 @@ async function lookPieces(db: Db, ids: string[]): Promise<LookPiece[]> {
 
 export type LookQuote = Omit<Quote, 'sarees'> & { look: LookKey; pieces: Omit<LookPiece, 'photo'>[]; references: number; problem?: string };
 
+/** The saree photos a look is made from: its Full view (edited) and, if there is one, a second real photo for the weave. */
+function lookSaree(row: Pick<Row, 'views' | 'images'>): { base?: string; detail?: string } {
+  const [base, detail] = sourcesFor(row);
+  return { base, detail };
+}
+
+/** Reference photos for a look, in the order the prompt names them. Accessories go on one board when there are two or more. */
+const lookRefCount = (pieces: unknown[], detail: boolean) => 1 + (pieces.length > 1 ? 1 : pieces.length) + (detail ? 1 : 0);
+
 /** What "Make this look with AI" would send and cost: one photo of the saree worn with the picked accessories. Nothing is run. */
 export async function quoteLook(db: Db, ctx: AdminCtx, sareeId: string, look: LookKey, ornamentIds: string[]): Promise<LookQuote> {
   assertCan(ctx.role, 'catalog.write');
@@ -332,22 +357,46 @@ export async function quoteLook(db: Db, ctx: AdminCtx, sareeId: string, look: Lo
   const [row] = await db.select().from(sarees).where(eq(sarees.id, sareeId));
   if (!row) throw notFound('Saree not found');
   const pieces = await lookPieces(db, ornamentIds);
-  const sareeRefs = sourcesFor(row);
+  const { base, detail } = lookSaree(row);
   const [busy] = await db.select({ id: viewGenerations.id }).from(viewGenerations)
     .where(and(eq(viewGenerations.sareeId, sareeId), eq(viewGenerations.view, lookTarget(look)), inArray(viewGenerations.status, ['queued', 'in_progress']))).limit(1);
-  const problem = !sareeRefs.length ? 'Add a real photo of the saree first' : !pieces.length ? 'Pick at least one accessory with a photo first' : busy ? 'A photo for this look is already being made' : undefined;
+  const problem = !base ? 'Add a real photo of the saree first' : !pieces.length ? 'Pick at least one accessory with a photo first' : busy ? 'A photo for this look is already being made' : undefined;
   const count = problem ? 0 : 1;
-  const c = hfConfig();
+  const c = hfConfig(); const lc = c.look;
   const configured = !!override || hfConfigured();
+  const references = lookRefCount(pieces, !!detail);
   let usdEach: number | null = null;
-  if (count && configured) usdEach = await client().estimate(c.model, buildBody(c.model, lookPrompt(look, row, sareeRefs.length, pieces), [...sareeRefs, ...pieces.map((p) => p.photo)].map(() => 'https://example.com/reference.jpg')));
+  if (count && configured) usdEach = await client().estimate(lc.model, buildBody(lc.model, lookPrompt(look, row, pieces, { board: true, detail: !!detail }), Array.from({ length: references }, () => 'https://example.com/reference.jpg'), lc));
   const usdTotal = usdEach == null ? null : Math.round(usdEach * count * 10000) / 10000;
   const spent = await spentTodayUsd(db);
   return {
-    look, pieces: pieces.map(({ photo: _p, ...rest }) => rest), references: sareeRefs.length + pieces.length, problem,
+    look, pieces: pieces.map(({ photo: _p, ...rest }) => rest), references, problem,
     views: count, usdEach, usdTotal, inrTotal: usdTotal == null ? null : Math.round(usdTotal * c.usdToInr), spentTodayUsd: spent, capUsd: c.dailyCapUsd,
-    overCap: usdTotal != null && spent + usdTotal > c.dailyCapUsd + 1e-9, model: c.model, configured, wallet: await walletQuote(db, 'saree', count),
+    overCap: usdTotal != null && spent + usdTotal > c.dailyCapUsd + 1e-9, model: lc.model, configured, wallet: await walletQuote(db, 'saree', count),
   };
+}
+
+/** The bytes of a reference photo, wherever it lives: storage (https), this server's disk (/media/) or the storefront (/img/orn/). */
+async function photoBytes(hf: HfClient, url: string): Promise<Uint8Array> {
+  const m = url.match(/^\/media\/(.+)$/);
+  if (m && MEDIA_NAME.test(m[1]!)) return new Uint8Array(await fs.readFile(path.join(LOCAL_DIR, m[1]!)));
+  return hf.download(await publicUrl(hf, url));
+}
+
+/**
+ * The accessories' part of the references: one board uploaded to Higgsfield when there are two or more, else the photo
+ * itself. If the board can't be made (an unreadable photo), the photos are sent one by one as before.
+ */
+async function accessoryRefs(hf: HfClient, pieces: LookPiece[]): Promise<{ refs: string[]; board: boolean }> {
+  if (pieces.length > 1) {
+    try {
+      const board = await accessoryBoard(await Promise.all(pieces.map((p) => photoBytes(hf, p.photo))));
+      return { refs: [await hf.upload(board, 'image/jpeg')], board: true };
+    } catch (e) {
+      console.error('[looks] accessory board', e instanceof Error ? e.message : e);
+    }
+  }
+  return { refs: await Promise.all(pieces.map((p) => publicUrl(hf, p.photo))), board: false };
 }
 
 /** Starts one look photo after the admin confirmed the price. Charged to the wallet like a saree view, refunded if it fails. */
@@ -357,21 +406,25 @@ export async function startLook(db: Db, ctx: AdminCtx, sareeId: string, look: Lo
   if (opts.maxPaise != null && q.wallet.totalPaise > opts.maxPaise) throw badRequest('The photo price changed. Check it and try again');
   if (!q.wallet.enough) throw badRequest(notEnoughMessage(q.wallet, 1));
   if (q.overCap) throw badRequest("That would pass today's AI photo limit. Try again tomorrow");
-  const hf = client(); const c = hfConfig();
+  const hf = client(); const lc = hfConfig().look;
   const [row] = await db.select().from(sarees).where(eq(sarees.id, sareeId));
   const pieces = await lookPieces(db, ornamentIds);
-  const sources = [...sourcesFor(row!), ...pieces.map((p) => p.photo)];
-  const refs = await Promise.all(sources.map((u) => publicUrl(hf, u)));
-  const prompt = lookPrompt(look, row!, sourcesFor(row!).length, pieces);
+  const { base, detail } = lookSaree(row!);
+  const baseRef = await publicUrl(hf, base!);
+  const acc = await accessoryRefs(hf, pieces);
+  const detailRef = detail ? await publicUrl(hf, detail) : undefined;
+  const refs = [baseRef, ...acc.refs, ...(detailRef ? [detailRef] : [])];
+  const sources = [base!, ...pieces.map((p) => p.photo), ...(detail ? [detail] : [])];
+  const prompt = lookPrompt(look, row!, pieces, { board: acc.board, detail: !!detailRef });
   const target = lookTarget(look);
   let price = 0;
   const g = await db.transaction(async (tx) => {
-    const [ins] = await tx.insert(viewGenerations).values({ sareeId, view: target, model: c.model, prompt, sourceUrls: sources, createdBy: ctx.email, costUsd: q.usdEach == null ? null : String(q.usdEach) }).returning();
+    const [ins] = await tx.insert(viewGenerations).values({ sareeId, view: target, model: lc.model, prompt, sourceUrls: sources, createdBy: ctx.email, costUsd: q.usdEach == null ? null : String(q.usdEach) }).returning();
     price = await chargePhoto(tx, { item: 'saree', generationId: ins!.id, productId: sareeId, label: genLabel(target), costUsd: q.usdEach, by: ctx.email });
     return ins!;
   });
   try {
-    const { requestId } = await hf.submit(c.model, buildBody(c.model, prompt, refs), { webhookUrl: opts.webhookUrl, idempotencyKey: g.id });
+    const { requestId } = await hf.submit(lc.model, buildBody(lc.model, prompt, refs, lc), { webhookUrl: opts.webhookUrl, idempotencyKey: g.id });
     await db.update(viewGenerations).set({ requestId, updatedAt: new Date() }).where(eq(viewGenerations.id, g.id));
   } catch (e) {
     const msg = e instanceof Error ? e.message.slice(0, 200) : 'could not start';
@@ -379,6 +432,6 @@ export async function startLook(db: Db, ctx: AdminCtx, sareeId: string, look: Lo
     await refundFailed(db);
     throw badRequest(msg);
   }
-  await audit(db, ctx, 'saree.look_generate', 'saree', sareeId, null, { look, ornaments: pieces.map((p) => p.id), model: c.model, usdEach: q.usdEach });
+  await audit(db, ctx, 'saree.look_generate', 'saree', sareeId, null, { look, ornaments: pieces.map((p) => p.id), model: lc.model, board: acc.board, usdEach: q.usdEach });
   return { started: 1, paise: price };
 }
