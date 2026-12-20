@@ -7,6 +7,7 @@ import { inr } from '../lib/format';
 import { accessoryLink } from '../lib/ornPhotos';
 import { OrnImg } from '../components/cards/SareeImg';
 import { BagButton, Heart, Ic, PhoneFooter, SearchRow, usePhoneScreen } from './parts';
+import { LogoMark } from '../components/brand/Logo';
 
 const ALL = Object.values(ORN);
 const SORTS = [['Featured', null], ['Price: low to high', (a, b) => a.eff - b.eff], ['Price: high to low', (a, b) => b.eff - a.eff]];
@@ -87,7 +88,7 @@ export function PhoneOrnaments() {
         ))}
       </div>
       <Link className="ph-room" to="/styling-room.html">
-        <span className="ph-room-i">✦</span>
+        <span className="ph-room-i"><LogoMark /></span>
         <span>
           <b>Try it in the Styling Room</b>
           <small>See any piece on a saree before you buy</small>

@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useShop } from '../../context/ShopContext';
 import { pageName } from '../../lib/pageName';
+import { LogoMark } from '../brand/Logo';
 
 const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' };
 
@@ -10,9 +11,6 @@ const Home = () => (
 );
 const Shop = () => (
   <svg viewBox="0 0 24 24" {...stroke} aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></svg>
-);
-const Spark = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" /></svg>
 );
 const Heart = () => (
   <svg viewBox="0 0 24 24" {...stroke} aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.5 8 3.4 5 6.6 5c1.9 0 3.4 1 4.2 2.4h.4C12 6 13.5 5 15.4 5c3.2 0 5.1 3 3.9 6.3C19.5 15.9 12 20.5 12 20.5z" /></svg>
@@ -62,7 +60,7 @@ export function MobileNav() {
         <Shop /><span>Shop</span>
       </NavLink>
       <button type="button" className="m-ni mid" aria-label="Ask Sakhi, your stylist" onClick={() => window.dispatchEvent(new Event('sd-ask-sakhi'))}>
-        <Spark />
+        <LogoMark className="m-ni-mark" />
       </button>
       <button type="button" className="m-ni" onClick={() => openAccount('favourites')}>
         <Heart /><span>Saved</span>
