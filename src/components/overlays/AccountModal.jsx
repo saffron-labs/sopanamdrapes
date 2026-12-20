@@ -1,31 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShop } from '../../context/ShopContext';
-import { readJson } from '../../lib/storage';
 import { fetchAccountDetails, fetchAccountOrders, googleEnabled } from '../../lib/googleAuth';
-import { plural } from '../../lib/format';
 import { CloseIcon } from '../icons';
 import { SignInCard } from '../account/SignInCard';
-import { mergeOrders, PROFILE_KEY, profileProgress } from '../account/accountData';
+import { mergeOrders } from '../account/accountData';
 import { AddressesView, FavouritesView, LooksView, OrderCard, OrdersView, StyleProfileView, readSavedLooks } from '../account/views';
+import { LogoMark } from '../brand/Logo';
 import { waLink } from '../../data/site';
-import {
-  BackGlyph,
-  ChevronDownGlyph,
-  ChevronGlyph,
-  EyeGlyph,
-  FloralCorner,
-  ExitGlyph,
-  HeartGlyph,
-  WhatsAppGlyph,
-  LooksGlyph,
-  ArrowGlyph,
-  ParcelGlyph,
-  PinGlyph,
-  PleatMark,
-  ProfileGlyph,
-  SparkGlyph,
-  TruckGlyph,
-} from '../account/glyphs';
+import { BackGlyph, ChevronGlyph, ExitGlyph, HeartGlyph, LooksGlyph, ParcelGlyph, PinGlyph, ProfileGlyph, WhatsAppGlyph } from '../account/glyphs';
 
 const TITLES = {
   orders: 'My orders',
@@ -63,67 +45,37 @@ function useAccountData(account, open) {
   return [data, load];
 }
 
-function Hero({ account, lead, stats }) {
-  if (account) {
-    const name = account.name || lead?.name || 'there';
-    const contact = account.email || (account.phone ? '+91 ' + String(account.phone).slice(-10).replace(/(\d{5})(\d{5})/, '$1 $2') : '');
-    return (
-      <div className="acct-hero signed">
-        <div className="acct-id">
-          <div className="acct-avatar" aria-hidden="true">
-            {initialsOf(name)}
-          </div>
-          <div>
-            <p className="acct-eyebrow">Welcome back</p>
-            <h2 className="acct-name">{name}</h2>
-            {contact && <p className="acct-contact">{contact}</p>}
-          </div>
-        </div>
-        <dl className="acct-stats">
-          {stats.map(([label, n, Icon]) => (
-            <div key={label}>
-              <Icon className="acct-stat-ic" />
-              <dt>{label}</dt>
-              <dd>{n}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    );
-  }
-  const name = firstName(lead?.name);
+/** One tile in the 2x2 shortcut grid, Flipkart style: icon, label, count. */
+function Tile({ icon: Icon, label, count, onClick }) {
   return (
-    <div className="acct-hero">
-      <PleatMark className="acct-hero-mark" />
-      <p className="acct-eyebrow">The Sopanam Circle</p>
-      <h2 className="acct-welcome">
-        {name ? `Hello, ${name}.` : 'Step inside.'}
-        <em>Your drapes, remembered.</em>
-      </h2>
-      <p className="acct-hero-p">Sign in to keep your looks, favourites and orders together, on every device.</p>
-    </div>
+    <button type="button" className="acct-tile" onClick={onClick}>
+      <Icon className="acct-tile-ic" />
+      <span>{label}</span>
+      {count > 0 && <b className="acct-tile-n">{count}</b>}
+    </button>
   );
 }
 
-const PERKS = [
-  [LooksGlyph, 'Looks you style, saved', 'Every look from the Styling Room and Sakhi, ready to add to your bag.'],
-  [TruckGlyph, 'Track every order', 'From our atelier to your door, with updates on WhatsApp.'],
-  [HeartGlyph, 'Favourites that follow you', 'Your saved sarees on your phone and your laptop.'],
-];
-
-function MenuRow({ icon: Icon, title, note, onClick }) {
+/** One plain row in the list under the tiles: icon, label, chevron. */
+function Row({ icon: Icon, label, onClick, href }) {
+  const inner = (
+    <>
+      <Icon className="acct-li-ic" />
+      <span>{label}</span>
+      <ChevronGlyph className="acct-li-chev" />
+    </>
+  );
   return (
     <li>
-      <button type="button" className="acct-row" onClick={onClick}>
-        <span className="acct-row-ic">
-          <Icon />
-        </span>
-        <span className="acct-row-txt">
-          <b>{title}</b>
-          <small>{note}</small>
-        </span>
-        <ChevronGlyph className="acct-row-chev" />
-      </button>
+      {href ? (
+        <a className="acct-li" href={href} target="_blank" rel="noopener noreferrer">
+          {inner}
+        </a>
+      ) : (
+        <button type="button" className="acct-li" onClick={onClick}>
+          {inner}
+        </button>
+      )}
     </li>
   );
 }
@@ -150,11 +102,14 @@ export function AccountModal() {
     return () => removeEventListener('sd-account-view', onView);
   }, []);
   const looks = useMemo(() => (tick ? readSavedLooks() : []), [tick, view]);
-  const profile = useMemo(() => (tick ? readJson(PROFILE_KEY, {}) : {}), [tick, view]);
 
   const allOrders = useMemo(() => mergeOrders(data.orders, localOrders), [data.orders, localOrders]);
   const latest = allOrders[0];
-  const prog = profileProgress(profile);
+  const who = account?.name || lead?.name || '';
+  const greeting = who ? `Hello, ${account ? who : firstName(who)}` : 'Hello';
+  const contact = account
+    ? account.email || (account.phone ? '+91 ' + String(account.phone).slice(-10).replace(/(\d{5})(\d{5})/, '$1 $2') : '')
+    : '';
 
   const go = (v) => {
     setView(v);
@@ -183,15 +138,7 @@ export function AccountModal() {
               <BackGlyph />
             </button>
           ) : (
-            <span className="acct-bar-k">
-              {account && (
-                <span className="acct-bar-av" aria-hidden="true">
-                  {initialsOf(account.name || lead?.name)}
-                </span>
-              )}
-              My Account
-              <ChevronDownGlyph className="acct-bar-chev" />
-            </span>
+            <span className="acct-bar-k">My Account</span>
           )}
           <h3 id="accountModalTitle" className={sub ? 'acct-bar-title' : 'sr-only'}>
             {sub ? TITLES[view] : 'My Account'}
@@ -203,33 +150,24 @@ export function AccountModal() {
 
         {view === 'home' && (
           <div className="acct-home" key="home">
-            <Hero
-              account={account}
-              lead={lead}
-              stats={[
-                ['Orders', allOrders.length, ParcelGlyph],
-                ['Favourites', wish.size, HeartGlyph],
-                ['Looks', looks.length, EyeGlyph],
-              ]}
-            />
+            <div className="acct-greet">
+              <span className="acct-greet-av" aria-hidden="true">
+                {account ? initialsOf(account.name || lead?.name) : <LogoMark />}
+              </span>
+              <div>
+                <h2>{greeting}</h2>
+                <p>{account ? contact : 'Sign in to see your orders on any device.'}</p>
+              </div>
+            </div>
 
             {!account && googleEnabled && <SignInCard />}
 
-            {!account && (
-              <ul className="acct-perks">
-                {PERKS.map(([Icon, title, body]) => (
-                  <li key={title}>
-                    <span className="acct-perk-ic">
-                      <Icon />
-                    </span>
-                    <div>
-                      <b>{title}</b>
-                      <p>{body}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <div className="acct-tiles">
+              <Tile icon={ParcelGlyph} label="Orders" count={allOrders.length} onClick={() => go('orders')} />
+              <Tile icon={HeartGlyph} label="Favourites" count={wish.size} onClick={() => go('favourites')} />
+              <Tile icon={LooksGlyph} label="Saved looks" count={looks.length} onClick={() => go('looks')} />
+              <Tile icon={ProfileGlyph} label="Style profile" onClick={() => go('profile')} />
+            </div>
 
             {latest && (
               <div className="acct-section">
@@ -243,65 +181,12 @@ export function AccountModal() {
               </div>
             )}
 
-            <div className="acct-section">
-              {!account && <h3 className="acct-section-k">On this device</h3>}
-              <ul className="acct-menu">
-                <MenuRow
-                  icon={ParcelGlyph}
-                  title="My Orders"
-                  note={allOrders.length ? plural(allOrders.length, 'order', 'orders') + ' · track and get help' : 'Track every parcel'}
-                  onClick={() => go('orders')}
-                />
-                <MenuRow icon={HeartGlyph} title="Favourites" note={wish.size ? plural(wish.size, 'saree', 'sarees') + ' saved' : 'Tap the heart on any saree'} onClick={() => go('favourites')} />
-                <MenuRow
-                  icon={LooksGlyph}
-                  title="Saved Looks"
-                  note={looks.length ? plural(looks.length, 'look', 'looks') + ' from the Styling Room' : 'Looks you style with Sakhi'}
-                  onClick={() => go('looks')}
-                />
-                <MenuRow
-                  icon={ProfileGlyph}
-                  title="My Style Profile"
-                  note={prog.done ? `${prog.done} of ${prog.total} answered` : 'Colours, skin tone, height and more'}
-                  onClick={() => go('profile')}
-                />
-                {account && (
-                  <MenuRow
-                    icon={PinGlyph}
-                    title="Addresses"
-                    note={data.addresses.length ? plural(data.addresses.length, 'address', 'addresses') + ' saved' : 'Save one for faster checkout'}
-                    onClick={() => go('addresses')}
-                  />
-                )}
-              </ul>
-            </div>
-
-            <button type="button" className="acct-sakhi" onClick={askSakhi}>
-              <img className="acct-sakhi-img" src="img/SA00005.jpg" alt="" loading="lazy" />
-              <span className="acct-sakhi-ic">
-                <SparkGlyph />
-              </span>
-              <span className="acct-sakhi-txt">
-                <small>Your personal stylist</small>
-                <b>Ask Sakhi what to wear</b>
-                <span>Tell her the occasion, and she&apos;ll build the look.</span>
-              </span>
-              <span className="acct-sakhi-go">
-                <ArrowGlyph />
-              </span>
-            </button>
-
-            <div className="acct-foot">
-              <a href={waLink() || undefined} target="_blank" rel="noopener noreferrer" className="acct-foot-link">
-                <WhatsAppGlyph /> Help on WhatsApp
-              </a>
-              {account && (
-                <button type="button" className="acct-foot-link" onClick={signOut}>
-                  <ExitGlyph /> Sign out
-                </button>
-              )}
-            </div>
-            <FloralCorner className="acct-floral" />
+            <ul className="acct-list">
+              {account && <Row icon={PinGlyph} label="Addresses" onClick={() => go('addresses')} />}
+              <Row icon={LogoMark} label="Ask Sakhi, your stylist" onClick={askSakhi} />
+              <Row icon={WhatsAppGlyph} label="Help on WhatsApp" href={waLink() || undefined} />
+              {account && <Row icon={ExitGlyph} label="Sign out" onClick={signOut} />}
+            </ul>
           </div>
         )}
 

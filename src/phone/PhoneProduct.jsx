@@ -12,6 +12,7 @@ import { WEAVE_NOTE } from '../pages/ProductPage';
 import { RatingLine, DeliveryBox, TrustPills } from '../components/trust/PdpTrust';
 import { ReviewsSection } from '../components/trust/Reviews';
 import { Heart, Ic, usePhoneScreen } from './parts';
+import { LogoMark } from '../components/brand/Logo';
 
 const VIEWS = [[null, 'Full drape'], ...SHOTS];
 
@@ -120,7 +121,7 @@ export function PhoneProduct() {
         <TrustPills />
 
         <Link className="ph-sakhi" to={`/styling-room.html?style=${s.id}`} onClick={() => prepareCarry(rail.current?.querySelector('.ph-main-img'))}>
-          <span className="ph-sakhi-i">✦</span>
+          <span className="ph-sakhi-i"><LogoMark /></span>
           <span>
             <b>Complete the look with Sakhi</b>
             <small>Necklace, bangles and earrings picked for this saree</small>

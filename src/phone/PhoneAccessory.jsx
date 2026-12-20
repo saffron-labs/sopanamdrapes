@@ -12,6 +12,7 @@ import { NotFoundPage } from '../pages/NotFoundPage';
 import { RatingLine, DeliveryBox, TrustPills } from '../components/trust/PdpTrust';
 import { ReviewsSection } from '../components/trust/Reviews';
 import { Heart, Ic, usePhoneScreen } from './parts';
+import { LogoMark } from '../components/brand/Logo';
 
 export function PhoneAccessory() {
   usePhoneScreen();
@@ -119,7 +120,7 @@ function Screen({ o, navigate, addOrnament, toast, slide, setSlide, more, setMor
         </div>
 
         <Link className="ph-sakhi" to={room} onClick={() => prepareCarry(rail.current?.querySelector('.ph-main-img'))}>
-          <span className="ph-sakhi-i">✦</span>
+          <span className="ph-sakhi-i"><LogoMark /></span>
           <span>
             <b>Try it in the Styling Room</b>
             <small>See this piece on a saree. Two or more take 10% off</small>

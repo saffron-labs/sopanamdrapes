@@ -186,3 +186,9 @@
   .pdp-actions { border-top: 0; border-radius: 24px 24px 0 0; }
   .pdp-actions .btn { border-radius: 16px; }
 }
+
+/* Sakhi's centre button and badges show the Sopanam S, not a sparkle. */
+@media (max-width: 640px) {
+  .m-ni.mid svg.m-ni-mark { width: 26px; height: 26px; }
+}
+.ph-room-i svg, .ph-sakhi-i svg { width: 20px; height: 20px; }

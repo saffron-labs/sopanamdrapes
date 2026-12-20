@@ -14,6 +14,7 @@ import './styles/account.css';
 import './styles/phone.css';
 import './styles/phone-screens.css';
 import './styles/phone-account.css';
+import './styles/account-lite.css';
 import './styles/brand.css';
 import './styles/card-a.css';
 import './styles/site-content.css';

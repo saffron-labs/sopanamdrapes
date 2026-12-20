@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FEATURED_ORDER, saree } from '../data/catalog';
-import { LogoLockup } from '../components/brand/Logo';
+import { LogoLockup, LogoMark } from '../components/brand/Logo';
 import { NAV } from '../data/pages';
 import { phoneHero } from '../data/site';
 import { Headline } from '../lib/richText';
@@ -102,7 +102,7 @@ export function PhoneHome() {
       </div>
 
       <Link className="ph-room" to="/styling-room.html">
-        <span className="ph-room-i">✦</span>
+        <span className="ph-room-i"><LogoMark /></span>
         <span>
           <b>Try it in the Styling Room</b>
           <small>Sakhi pairs accessories with any saree</small>

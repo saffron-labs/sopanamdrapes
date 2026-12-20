@@ -201,12 +201,12 @@ function WhatsAppSignIn({ onDone, defaultPhone }) {
   );
 }
 
-/** The sign-in card that sits under the welcome band. */
+/** The sign-in buttons under the greeting: Google, then WhatsApp. */
 export function SignInCard() {
   const { signInWithGoogle, signedIn, lead } = useShop();
   return (
     <div className="acct-signin" role="region" aria-labelledby="acctSignInTitle">
-      <h3 id="acctSignInTitle" className="acct-signin-title">
+      <h3 id="acctSignInTitle" className="sr-only">
         Sign in or create your account
       </h3>
       {googleEnabled && <GoogleButton onCredential={signInWithGoogle} />}
@@ -214,7 +214,6 @@ export function SignInCard() {
         <span>or</span>
       </div>
       <WhatsAppSignIn onDone={signedIn} defaultPhone={lead?.phone} />
-      <p className="acct-fine">One account for orders, favourites and looks. We only message you about your orders.</p>
     </div>
   );
 }

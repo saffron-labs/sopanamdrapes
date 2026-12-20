@@ -1,0 +1,190 @@
+/* ==========================================================================
+   Account home, decluttered (Dec 2026): greeting row, sign-in buttons,
+   2x2 shortcut tiles, latest order, then a plain list. Little text, in the
+   spirit of the Flipkart / Amazon account page.
+   Colours come from the panel's own tokens, so the desktop maroon panel and
+   the white phone panel both work: --acct-ivory is the text colour and
+   --acct-gold-soft the accent (phone-account.css flips them to ink/maroon).
+   ========================================================================== */
+
+#accountModal .acct-box {
+  --acct-tile: rgba(255, 236, 214, 0.06);
+  --acct-tile-line: rgba(227, 194, 122, 0.2);
+  --acct-soft: rgba(251, 240, 224, 0.68);
+}
+
+#accountModal .acct-home {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px var(--acct-pad) 28px;
+  min-height: 0;
+  overflow: visible;
+}
+#accountModal .acct-home > .acct-section {
+  padding: 0;
+}
+
+/* Greeting: avatar + one line */
+.acct-greet {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0 2px;
+}
+.acct-greet-av {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font: 600 17px/1 var(--body);
+  color: #3a0c16;
+  background: linear-gradient(145deg, #f6dfa4, #c59b3f 60%, #9e7928);
+}
+.acct-greet-av svg {
+  width: 26px;
+  height: 26px;
+}
+.acct-greet h2 {
+  margin: 0;
+  font: 600 20px/1.2 var(--body);
+  color: var(--acct-ivory);
+}
+.acct-greet p {
+  margin: 3px 0 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--acct-soft);
+}
+
+/* Sign-in: just the two buttons */
+#accountModal .acct-home .acct-signin {
+  margin: 0;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--acct-tile);
+  border: 1px solid var(--acct-tile-line);
+  box-shadow: none;
+}
+#accountModal .acct-home .acct-or {
+  margin: 10px 0;
+}
+#accountModal .acct-home .acct-signin .acct-note {
+  margin: 0;
+  font-size: 12px;
+}
+
+/* 2x2 shortcut tiles */
+.acct-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.acct-tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 14px;
+  border: 1px solid var(--acct-tile-line);
+  border-radius: 14px;
+  background: var(--acct-tile);
+  color: var(--acct-ivory);
+  font: 500 14.5px/1.2 var(--body);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+.acct-tile:hover {
+  background: rgba(227, 194, 122, 0.12);
+}
+.acct-tile:active {
+  transform: scale(0.97);
+}
+.acct-tile-ic {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: var(--acct-gold-soft);
+}
+.acct-tile-n {
+  margin-left: auto;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  font: 600 12px/1 var(--body);
+  color: #3a0c16;
+  background: var(--acct-gold-soft);
+}
+
+/* Plain list */
+.acct-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--acct-tile-line);
+  border-radius: 16px;
+  background: var(--acct-tile);
+  overflow: hidden;
+}
+.acct-list li + li {
+  border-top: 1px solid var(--acct-tile-line);
+}
+.acct-li {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--acct-ivory);
+  font: 500 14.5px/1.2 var(--body);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.acct-li:hover {
+  background: rgba(227, 194, 122, 0.08);
+}
+.acct-li-ic {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--acct-gold-soft);
+}
+.acct-li-chev {
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  opacity: 0.55;
+}
+
+/* Phones: white panel, soft grey tiles, maroon accents */
+@media (max-width: 640px) {
+  #accountModal .acct-box {
+    --acct-tile: #f4f0ec;
+    --acct-tile-line: transparent;
+    --acct-soft: #6e5e5b;
+  }
+  #accountModal .acct-home {
+    padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+  }
+  #accountModal .acct-list li + li {
+    border-top-color: #e6e1dc;
+  }
+  #accountModal .acct-tile-n {
+    color: #fff;
+  }
+  #accountModal .acct-greet-av {
+    color: #e3c27a;
+    background: #6e1b2b;
+  }
+}
