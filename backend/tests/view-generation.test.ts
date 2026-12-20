@@ -14,6 +14,7 @@ import { LOCAL_DIR } from '@/services/storage';
 import { freshDb as emptyDb } from './helpers';
 import { resetEnvCache } from '@/lib/env';
 import { ornamentPhoto } from '@/lib/ornament-photo';
+import sharp from 'sharp';
 
 /** A clean database whose AI photo wallet has ₹1,000, so photos can start. */
 const freshDb = async () => { const d = await emptyDb(); await d.insert(walletEntries).values({ kind: 'recharge', amountPaise: 100_000, note: 'test', createdBy: 'test' }); return d; };
@@ -23,16 +24,19 @@ const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0
 const ctx = (role: AdminCtx['role'] = 'manager'): AdminCtx => ({ id: '00000000-0000-0000-0000-000000000001', email: 'a@b.test', role, ip: '1.1.1.1', ua: 't' });
 const files: string[] = [];
 
-type Fake = HfClient & { submits: { model: string; body: Record<string, unknown>; webhookUrl?: string }[]; statuses: Map<string, HfStatus>; uploads: number };
-function fake(price: number | null = 0.0126): Fake {
+/** A real 40x30 photo, so the accessory board can be drawn from it. */
+const realPng = async () => new Uint8Array(await sharp({ create: { width: 40, height: 30, channels: 3, background: '#b8860b' } }).png().toBuffer());
+
+type Fake = HfClient & { submits: { model: string; body: Record<string, unknown>; webhookUrl?: string }[]; statuses: Map<string, HfStatus>; uploads: number; uploaded: Uint8Array[] };
+function fake(price: number | null = 0.0126, photo: Uint8Array = png): Fake {
   let n = 0;
   const f: Fake = {
-    submits: [], statuses: new Map(), uploads: 0,
+    submits: [], statuses: new Map(), uploads: 0, uploaded: [],
     estimate: async () => price,
     submit: async (model, body, o) => { f.submits.push({ model, body, webhookUrl: o.webhookUrl }); const id = `req-${++n}`; f.statuses.set(id, { status: 'queued', images: [] }); return { requestId: id }; },
     status: async (id) => f.statuses.get(id)!,
-    upload: async () => { f.uploads++; return `https://hf.example/up/${f.uploads}.jpg`; },
-    download: async () => png,
+    upload: async (bytes) => { f.uploads++; f.uploaded.push(bytes); return `https://hf.example/up/${f.uploads}.jpg`; },
+    download: async () => photo,
   };
   return f;
 }
@@ -143,9 +147,9 @@ describe('Higgsfield view generation', () => {
     expect(after.images).toContain(original);
   });
 
-  it('makes a style suggestion photo from the saree and the look\'s accessories', async () => {
+  it('makes a style suggestion photo by editing the Full view, with the accessories on one board', async () => {
     const d = await freshDb();
-    const hf = fake(); setHfClient(hf);
+    const hf = fake(0.0126, await realPng()); setHfClient(hf);
     const id = await saree(d, ['model']);
     await d.insert(ornaments).values([
       { id: 'OR00001', slot: 'necklace', name: 'Temple Necklace', mrpPaise: 100, images: ['https://cdn.test/n.jpg'] },
@@ -157,11 +161,19 @@ describe('Higgsfield view generation', () => {
     const q = await quoteLook(d, ctx(), id, 'bridal', ['OR00001', 'OR00002', 'OR00003', 'OR00044']);
     // one per type, only pieces with a photo
     expect(q.pieces.map((p) => p.id)).toEqual(['OR00001', 'OR00003']);
-    expect(q).toMatchObject({ references: 3, views: 1, problem: undefined });
+    // the Full view plus one accessory board
+    expect(q).toMatchObject({ references: 2, views: 1, problem: undefined, model: 'marketing-studio/image/sunburst' });
     await startLook(d, ctx(), id, 'bridal', ['OR00001', 'OR00002', 'OR00003', 'OR00044']);
-    const body = hf.submits[0]!.body;
-    expect(body.image_urls).toEqual(['https://hf.example/up/1.jpg', 'https://cdn.test/n.jpg', 'https://cdn.test/e.jpg']);
-    expect(body.prompt).toContain('photo 2 is the necklace (Temple Necklace); photo 3 is the earrings (Jhumka)');
+    const { model, body } = hf.submits[0]!;
+    expect(model).toBe('marketing-studio/image/sunburst');
+    expect(body).toMatchObject({ quality: 'medium', resolution: '2k', aspect_ratio: '3:4' });
+    expect(body.image_urls).toEqual(['https://hf.example/up/1.jpg', 'https://hf.example/up/2.jpg']);
+    // the board is a real JPEG with both accessories side by side
+    const meta = await sharp(hf.uploaded[1]!).metadata();
+    expect(meta).toMatchObject({ format: 'jpeg', width: 2 * 640 + 3 * 24, height: 640 + 2 * 24 });
+    expect(body.prompt).toContain('Edit reference photo 1');
+    expect(body.prompt).toContain('read left to right, top to bottom: 1 the necklace (Temple Necklace); 2 the earrings (Jhumka)');
+    expect(body.prompt).toContain('three-quarter shot');
     expect(body.prompt).toContain('Full bridal');
     expect((await quoteLook(d, ctx(), id, 'bridal', ['OR00001'])).problem).toMatch(/already being made/);
     const [charge] = await d.select().from(walletEntries).where(eq(walletEntries.kind, 'charge'));
@@ -175,6 +187,30 @@ describe('Higgsfield view generation', () => {
     expect(await approveGeneration(d, ctx(), g!.id)).toEqual({ view: 'look_bridal', url: g!.resultUrl });
     // a look photo does not touch the saree's own photos
     expect(await row(d, id)).toMatchObject({ views: before.views, images: before.images });
+  });
+
+  it('sends the accessory photos one by one when the board cannot be drawn, plus the weave close-up', async () => {
+    const d = await freshDb();
+    const hf = fake(); setHfClient(hf); // its photos are not readable images
+    const id = await saree(d, ['model', 'detail']);
+    await d.insert(ornaments).values([
+      { id: 'OR00001', slot: 'necklace', name: 'Temple Necklace', mrpPaise: 100, images: ['https://cdn.test/n.jpg'] },
+      { id: 'OR00003', slot: 'earrings', name: 'Jhumka', mrpPaise: 100, images: ['https://cdn.test/e.jpg'] },
+    ]);
+    expect((await quoteLook(d, ctx(), id, 'default', ['OR00001', 'OR00003'])).references).toBe(3);
+    await startLook(d, ctx(), id, 'default', ['OR00001', 'OR00003']);
+    const body = hf.submits[0]!.body;
+    expect(body.image_urls).toEqual(['https://hf.example/up/1.jpg', 'https://cdn.test/n.jpg', 'https://cdn.test/e.jpg', 'https://hf.example/up/2.jpg']);
+    expect(body.prompt).toContain('Reference photo 2 is the necklace (Temple Necklace). Reference photo 3 is the earrings (Jhumka).');
+    expect(body.prompt).toContain('Reference photo 4 is a close-up of the saree fabric');
+  });
+
+  it('keeps the saree views on their own model and settings', async () => {
+    const d = await freshDb();
+    const hf = fake(); setHfClient(hf);
+    const id = await saree(d, ['model']);
+    await startGeneration(d, ctx(), [id], { only: ['back'] });
+    expect(hf.submits[0]).toMatchObject({ model: 'marketing-studio/image', body: { quality: 'medium', resolution: '1k' } });
   });
 
   it('uses the storefront photo for seeded accessories whose image is a placeholder', async () => {

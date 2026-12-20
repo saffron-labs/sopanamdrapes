@@ -29,6 +29,13 @@ export function hfConfig() {
     model: e.HIGGSFIELD_IMAGE_MODEL || 'marketing-studio/image',
     quality: e.HIGGSFIELD_QUALITY || 'medium',
     resolution: e.HIGGSFIELD_RESOLUTION || '1k',
+    // Styling Room look photos have their own settings: jewellery needs a stronger model and more pixels than the saree views.
+    // /marketing-studio/image is the older 2.0 Alpha model; /sunburst is GPT Image 2.5 (16 references, quality up to max).
+    look: {
+      model: e.HIGGSFIELD_LOOK_MODEL || 'marketing-studio/image/sunburst',
+      quality: e.HIGGSFIELD_LOOK_QUALITY || 'medium',
+      resolution: e.HIGGSFIELD_LOOK_RESOLUTION || '2k',
+    },
     extra: safeJson(e.HIGGSFIELD_EXTRA_PARAMS),
     dailyCapUsd: Number(e.HIGGSFIELD_DAILY_CAP_USD || 5),
     usdToInr: Number(e.USD_INR || 85),
@@ -43,13 +50,15 @@ function safeJson(v: string | undefined): Record<string, unknown> {
 }
 
 /** The request body for the configured model. Each model family names its fields a little differently. */
-export function buildBody(model: string, prompt: string, imageUrls: string[]): Record<string, unknown> {
+/** `settings` replaces the saree-view quality and resolution (the look photos pass their own); HIGGSFIELD_EXTRA_PARAMS is then left out too. */
+export function buildBody(model: string, prompt: string, imageUrls: string[], settings: { quality?: string; resolution?: string } = {}): Record<string, unknown> {
   const c = hfConfig();
+  const quality = settings.quality ?? c.quality; const resolution = settings.resolution ?? c.resolution;
   let body: Record<string, unknown>;
-  if (model.startsWith('marketing-studio/image')) body = { prompt, image_urls: imageUrls, quality: c.quality, resolution: c.resolution, aspect_ratio: '3:4', enhance_prompt: false };
-  else if (model.includes('qwen-image')) body = { prompt, image_urls: imageUrls.slice(0, 3), resolution: c.resolution, aspect_ratio: '3:4', enable_thinking: false, prompt_extend: false };
-  else body = { prompt, image_urls: imageUrls, resolution: c.resolution, aspect_ratio: '3:4' };
-  return { ...body, ...c.extra };
+  if (model.startsWith('marketing-studio/image')) body = { prompt, image_urls: imageUrls, quality, resolution, aspect_ratio: '3:4', enhance_prompt: false };
+  else if (model.includes('qwen-image')) body = { prompt, image_urls: imageUrls.slice(0, 3), resolution, aspect_ratio: '3:4', enable_thinking: false, prompt_extend: false };
+  else body = { prompt, image_urls: imageUrls, resolution, aspect_ratio: '3:4' };
+  return settings.quality || settings.resolution ? body : { ...body, ...c.extra };
 }
 
 class HfError extends Error {}
