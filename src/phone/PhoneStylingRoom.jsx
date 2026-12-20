@@ -258,7 +258,7 @@ export function PhoneStylingRoom() {
   const sarees = world === 'all' ? SAREES : SAREES.filter((x) => x.worlds.includes(world));
 
   return (
-    <main id="mainContent" className={`ph-room${up ? ' is-up' : ''}`}>
+    <main id="mainContent" className={`ph-studio${up ? ' is-up' : ''}`}>
       <h1 className="sr-only">Styling Room</h1>
 
       <div className="pr-stage">
