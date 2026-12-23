@@ -16,13 +16,13 @@ gsap.registerPlugin(ScrollTrigger);
 
 /* ---------- queue maths (unchanged from the original) ---------- */
 
-export function offsetOf(i, pos, n) {
+function offsetOf(i, pos, n) {
   if (n <= 0) return 0;
   const d = (((i - pos + 1) % n) + n) % n;
   return d - 1;
 }
 
-export function wrapIndex(i, n) {
+function wrapIndex(i, n) {
   if (n <= 0) return 0;
   return ((Math.round(i) % n) + n) % n;
 }
@@ -39,7 +39,7 @@ const SLOTS = [
 ];
 const NARROW_X = [1.3, 0.6, 0.3, 0.19, 0.12, 0.07, 0.04, 0.02];
 
-export function pose(d, w, h, n = Infinity) {
+function pose(d, w, h, n = Infinity) {
   const narrow = w < 0.9 * h;
   const k = narrow ? Math.min(1, w / (0.62 * h)) : 1;
   const s = Math.max(-1, Math.min(SLOTS.length - 2, d)) + 1;
@@ -60,7 +60,7 @@ export function pose(d, w, h, n = Infinity) {
   };
 }
 
-export function railStops(counts, cardH, gap) {
+function railStops(counts, cardH, gap) {
   const tops = [];
   const groups = [];
   let y = 0;
@@ -74,7 +74,7 @@ export function railStops(counts, cardH, gap) {
   return { tops, groups, total: y };
 }
 
-export function railScroll(pos, groups, total) {
+function railScroll(pos, groups, total) {
   const n = groups.length;
   if (!n) return 0;
   const lap = Math.floor(pos / n);
@@ -86,7 +86,7 @@ export function railScroll(pos, groups, total) {
   return lap * total + from + (to - from) * t;
 }
 
-export function wrapOffset(y, total, span) {
+function wrapOffset(y, total, span) {
   if (total <= 0) return y;
   return ((((y + span) % total) + total) % total) - span;
 }

@@ -337,7 +337,6 @@ const sig=L=>L.s.id+':'+Object.values(L.sel).sort().join(',');
 
 /* ---------- guided flow ---------- */
 const STEPS=['occasion','skinTone','heightCm','budget'];
-const ALL_STEPS=['occasion','skinTone','undertone','heightCm','build','jewellery','budget'];
 function startQuiz(fromStep){
   quiz={steps:fromStep?[fromStep]:STEPS,i:0,single:!!fromStep};
   nextStep();
@@ -916,7 +915,6 @@ function restart(){
 const HELLO={bridal:'Planning your wedding look? I will style the full bridal set around you.',festive:'Getting ready for Onam or Vishu? Let me style a kasavu look for you.',celebrations:'Deepavali, Christmas or Perunnal? I will find your evening saree.',occasions:'Party or reception? I will find something light, dressy and right for you.',everyday:'Something for work or everyday? I will keep it comfortable and smart.',ornaments:'Choosing accessories? Tell me the saree and occasion and I will style them.'};
 const I_SPARK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>';
 const I_FACE='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9 14.5c.8.9 1.8 1.4 3 1.4s2.2-.5 3-1.4"/><path d="M9.2 10h.01M14.8 10h.01" stroke-width="2.4" stroke-linecap="round"/></svg>';
-const I_GO='<svg class="ha-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg>';
 function hideHello(){const h=log.querySelector('.sk-hello');if(h)h.remove();const st=$('#starters');if(st)st.innerHTML='';const c=$('.sk-chat');if(c)c.classList.remove('is-empty')}
 function hello(back){
   const d=document.createElement('div');d.className='sk-hello';

@@ -8,7 +8,7 @@ import { can } from '@/lib/rbac';
 import { ApiError } from '@/lib/errors';
 import { label, toLocalInput, when } from '@/admin/format';
 import { getProduct, type Kind } from '@/services/admin-catalog';
-import { uploadImageAction, defaultLookAction, deleteProductsAction, productStatusAction, saveProductAction, stockAction } from '../../../../actions';
+import { defaultLookAction, deleteProductsAction, productStatusAction, saveProductAction, stockAction } from '../../../../actions';
 import { DeleteOne } from '../../delete-products';
 import { SlotUpload } from './slot-upload';
 import { PhotoZoom } from './photo-zoom';

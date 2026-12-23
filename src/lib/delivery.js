@@ -6,9 +6,9 @@ import { readString, writeString } from './storage';
  * transit for Kerala (pincodes 67xxxx-69xxxx) or the rest of India. Sundays are skipped. It is an estimate, and the
  * wording on the page says so.
  */
-export const PIN_KEY = 'sd-pin';
+const PIN_KEY = 'sd-pin';
 export const validPin = (pin) => /^[1-9]\d{5}$/.test(pin || '');
-export const isKerala = (pin) => /^6[7-9]/.test(pin || '');
+const isKerala = (pin) => /^6[7-9]/.test(pin || '');
 
 export const savedPin = () => {
   const p = readString(PIN_KEY) || '';

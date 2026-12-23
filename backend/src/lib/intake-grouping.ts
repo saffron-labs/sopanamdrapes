@@ -2,8 +2,8 @@
 
 export type ViewKey = 'model' | 'close' | 'back' | 'pallu' | 'detail';
 export const VIEW_LABELS: Record<ViewKey, string> = { model: 'Full view', close: 'Close-up', back: 'Back', pallu: 'Pallu', detail: 'The weave' };
-export type IntakeFile = { path: string; size: number };
-export type IntakeGroup<F extends IntakeFile = IntakeFile> = { key: string; title: string; photos: { file: F; view: ViewKey | null }[] };
+type IntakeFile = { path: string; size: number };
+type IntakeGroup<F extends IntakeFile = IntakeFile> = { key: string; title: string; photos: { file: F; view: ViewKey | null }[] };
 
 const IMAGE_EXT = /\.(jpe?g|png|webp|heic|heif)$/i;
 
@@ -37,7 +37,7 @@ export function baseOf(fileName: string): string {
 const titleCase = (s: string) => s.replace(/\b[a-z]/g, (c) => c.toUpperCase());
 
 /** True for names a camera makes up (IMG_2034, DSC0001, PXL_2026…, WhatsApp Image …): they say nothing about the saree. */
-export const isCameraName = (base: string) => /^(img|dsc|dscn|pxl|photo|image|whatsapp image|wa|screenshot|mvimg)( |$)/.test(base) || /^[\d ]+$/.test(base);
+const isCameraName = (base: string) => /^(img|dsc|dscn|pxl|photo|image|whatsapp image|wa|screenshot|mvimg)( |$)/.test(base) || /^[\d ]+$/.test(base);
 
 /**
  * One photo = one saree: the saree's name from its filename. "maroon_banarasi-silk.jpg" → "Maroon Banarasi Silk",
@@ -90,7 +90,7 @@ export function groupPhotos<F extends IntakeFile>(files: F[]): IntakeGroup<F>[] 
 }
 
 /** Keeps the first photo named for each view; a second photo for a filled view becomes an extra (view null). */
-export function assignViews<P extends { view: ViewKey | null }>(photos: P[]): P[] {
+function assignViews<P extends { view: ViewKey | null }>(photos: P[]): P[] {
   const taken = new Set<ViewKey>();
   return photos.map((p) => {
     if (p.view && !taken.has(p.view)) { taken.add(p.view); return p; }

@@ -34,7 +34,7 @@ export function whatsappConfig(): { connected: boolean; missing: string[]; phone
   return { connected: missing.length === 0, missing, phoneNumberId: e.WHATSAPP_PHONE_NUMBER_ID };
 }
 
-export type StageRow = { stage: WaStage; enabled: boolean; templateName: string; language: string };
+type StageRow = { stage: WaStage; enabled: boolean; templateName: string; language: string };
 
 export async function listStages(db: Db, ctx: AdminCtx): Promise<StageRow[]> {
   assertCan(ctx.role, 'settings.write');

@@ -105,7 +105,7 @@ function publish() {
   window.dispatchEvent(new CustomEvent('sd-ctx', { detail: ctx }));
 }
 
-export function publishSoon() {
+function publishSoon() {
   clearTimeout(timer);
   timer = setTimeout(publish, 220);
 }

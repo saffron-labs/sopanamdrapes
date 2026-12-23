@@ -27,7 +27,7 @@ import { RateItems } from '../trust/RateItems';
 
 /* ---------- shared ---------- */
 
-export function EmptyState({ icon: Icon = PleatMark, title, body, children }) {
+function EmptyState({ icon: Icon = PleatMark, title, body, children }) {
   return (
     <div className="acct-empty">
       <span className="acct-empty-mark">
@@ -57,7 +57,7 @@ function Tracker({ status }) {
   );
 }
 
-export function OrderCard({ order, onClose, compact = false }) {
+export function OrderCard({ order, compact = false }) {
   const [detail, setDetail] = useState(null);
   const [open, setOpen] = useState(false);
   const tone = statusTone(order.status);
@@ -413,7 +413,7 @@ function AddressForm({ initial, onSaved, onCancel }) {
     setBusy(true);
     setError('');
     try {
-      const { id, ...body } = a;
+      const body = a;
       await saveAddress(
         { label: body.label, name: body.name, phone: body.phone, line1: body.line1, line2: body.line2, city: body.city, state: body.state, pincode: body.pincode, isDefault: !!body.isDefault },
         initial?.id

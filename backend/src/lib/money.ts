@@ -1,5 +1,3 @@
-export const toPaise = (rupees: number): number => Math.round(rupees * 100);
-export const toRupees = (paise: number): number => paise / 100;
 
 export function formatINR(paise: number): string {
   const rupees = paise / 100;

@@ -18,7 +18,7 @@ export function clientIp(h: Headers): string {
 export const userAgent = (h: Headers): string => (h.get('user-agent') ?? '').slice(0, 300);
 
 /** Origins that may perform state-changing requests with cookies. */
-export function allowedOrigins(): Set<string> {
+function allowedOrigins(): Set<string> {
   const e = env();
   return new Set([new URL(e.APP_ORIGIN).origin, ...e.ALLOWED_ORIGINS.map((o) => new URL(o).origin)]);
 }

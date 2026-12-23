@@ -91,13 +91,7 @@ export const SAREES = [
 ];
 
 /** @returns {Saree | undefined} */
-export const saree = (id) => SAREES.find((s) => s.id === id) || RETIRED.find((s) => s.id === id);
-
-/**
- * The built-in sarees, kept so a few pages that point at a fixed saree (the home teaser, the festive pages) and old
- * carts or saved looks still resolve if the owner later hides one in the admin. They never appear in the listings.
- */
-const RETIRED = [];
+export const saree = (id) => SAREES.find((s) => s.id === id);
 
 export const WORLDS = [
   { key: 'bridal', name: 'The Bridal House', line: 'Muhurtham to reception. Kanjivaram and Banarasi silk with a full set of gold.' },

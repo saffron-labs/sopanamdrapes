@@ -1,7 +1,7 @@
 import type { AdminRole } from '@/db/schema';
 import { forbidden } from './errors';
 
-export const PERMISSIONS = [
+const PERMISSIONS = [
   'orders.read', 'orders.update', 'orders.refund', 'orders.export',
   'catalog.read', 'catalog.write', 'catalog.delete', 'stock.adjust',
   'customers.read', 'promos.write', 'reports.read',

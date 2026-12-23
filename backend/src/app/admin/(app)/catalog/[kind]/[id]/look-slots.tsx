@@ -7,8 +7,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { LookAi, type LookGen } from './look-ai';
 
-export type PickerOrnament = { id: string; name: string; slot: string; rupees: number; img?: string };
-export type LookBoxData = { key: string; name: string; line: string; photo?: string; ornaments: string[] };
+type PickerOrnament = { id: string; name: string; slot: string; rupees: number; img?: string };
+type LookBoxData = { key: string; name: string; line: string; photo?: string; ornaments: string[] };
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`;

@@ -13,11 +13,11 @@ import { getSettings } from '@/lib/settings';
  * a product with no approved review shows no rating at all.
  */
 
-export type Kind = 'saree' | 'ornament';
+type Kind = 'saree' | 'ornament';
 const REVIEWABLE: readonly string[] = ['delivered', 'closed'];
 const PAGE = 10;
 
-export const kindOf = (productId: string): Kind | null => (/^SA\d{5}$/.test(productId) ? 'saree' : /^OR\d{5}$/.test(productId) ? 'ornament' : null);
+const kindOf = (productId: string): Kind | null => (/^SA\d{5}$/.test(productId) ? 'saree' : /^OR\d{5}$/.test(productId) ? 'ornament' : null);
 
 /** "Asha Krishnan" → "Asha K." Only a first name and an initial are ever shown. */
 export function displayName(full: string): string {

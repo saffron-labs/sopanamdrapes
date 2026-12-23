@@ -12,7 +12,7 @@ export const COURIER_INFO: Record<Courier, { name: string; blurb: string; keys: 
   other: { name: 'Other courier', blurb: 'India Post, a local courier or hand delivery. Type the courier name when you ship.', keys: [] },
 };
 
-export type PartnerRow = { id: Courier; name: string; blurb: string; enabled: boolean; isDefault: boolean; connected: boolean; missing: string[] };
+type PartnerRow = { id: Courier; name: string; blurb: string; enabled: boolean; isDefault: boolean; connected: boolean; missing: string[] };
 
 export async function listPartners(db: Db, ctx: AdminCtx): Promise<PartnerRow[]> {
   assertCan(ctx.role, 'settings.write');

@@ -6,7 +6,7 @@
 const BUILT_IN = /^OR000(0[1-9]|1\d|2[01])$/;
 
 /** A photo that really exists: an upload in storage (https) or on this server's disk (/media/). */
-export const isRealPhoto = (u: unknown): u is string => typeof u === 'string' && (/^https:\/\//.test(u) || /^\/media\/[^/]+$/.test(u));
+const isRealPhoto = (u: unknown): u is string => typeof u === 'string' && (/^https:\/\//.test(u) || /^\/media\/[^/]+$/.test(u));
 
 /** The accessory's product photo, else the storefront's built-in photo. `small` picks the 640px thumbnail. */
 export function ornamentPhoto(o: { id: string; images: string[]; shots: { product?: string } }, opts: { small?: boolean } = {}): string | undefined {
