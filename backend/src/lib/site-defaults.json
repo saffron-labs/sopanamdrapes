@@ -57,15 +57,15 @@
       "leadSaree": "SA00002"
     },
     "festive": {
-      "image": "img/hero-pink-2048.jpg",
-      "imagePhone": "img/hero-pink-phone.jpg",
+      "image": "img/hero-blue-2048.jpg",
+      "imagePhone": "img/hero-blue-phone.jpg",
       "focus": "50% 50%",
-      "alt": "Festive Kerala Silk Sarees",
-      "eyebrow": "FESTIVE COLLECTION",
-      "headline": "Celebrate Traditions.\nin Timeless Elegance.",
-      "lead": "Grace for every festival, woven in silk.",
-      "title": "All Sarees",
-      "sub": "A curated collection of our finest festive sarees, ready to ship.",
+      "alt": "Woman in a royal blue silk saree at a festive Kerala home",
+      "eyebrow": "FESTIVE & CELEBRATIONS",
+      "headline": "Celebrate traditions.\nIn timeless elegance.",
+      "lead": "Onam, Vishu, Deepavali, Pongal and every celebration in between.",
+      "title": "All festive sarees",
+      "sub": "Pick a festival above, or browse every festive saree.",
       "leadSaree": "SA00007"
     },
     "celebrations": {
@@ -165,7 +165,7 @@
     "pages": {
       "home": { "title": "Sopanam Drapes", "description": "South Indian sarees and matching accessories, ready to wear. Sopanam Drapes, Fort Kochi." },
       "bridal": { "title": "The Bridal House · Sopanam Drapes", "description": "Kanjivaram and Banarasi bridal silks with matching temple gold, ready to wear." },
-      "festive": { "title": "Festive Kerala · Sopanam Drapes", "description": "Festive Kerala silk sarees with matching accessories, ready to ship." },
+      "festive": { "title": "Festive & celebrations · Sopanam Drapes", "description": "Sarees for Onam, Vishu, Deepavali, Pongal and every celebration, with matching accessories." },
       "celebrations": { "title": "Celebrations · Sopanam Drapes", "description": "Sarees and jewellery curated for life's most cherished moments." },
       "parties": { "title": "All Sarees · Sopanam Drapes", "description": "Every saree in the Sopanam Drapes collection, ready to wear." },
       "everyday": { "title": "Everyday & office · Sopanam Drapes", "description": "Breathable cotton and easy silk sarees for long working days." },

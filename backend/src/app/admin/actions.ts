@@ -9,6 +9,7 @@ import { ApiError } from '@/lib/errors';
 import { encryptSecret } from '@/lib/crypto';
 import { ADMIN_COOKIE, PENDING_COOKIE, cookieOpts, requestMeta, requireAdmin } from '@/admin/session';
 import { fromLocalInput } from '@/admin/format';
+import { withFestivals } from '@/lib/festivals';
 import { adminLogout, adminPasswordLogin, adminVerifyTotp, changeOwnPassword } from '@/services/admin-auth';
 import { createAdminUser, resetAdminCredentials, updateAdmin } from '@/services/admin-users';
 import { setShotPhoto } from '@/services/ornament-shots';
@@ -136,8 +137,12 @@ export async function saveProductAction(f: FormData) {
     stock: id ? 0 : num(f, 'stock') || 0, lowStockThreshold: num(f, 'lowStockThreshold') || 0,
     images: lines(f, 'images'), specs: {}, status: str(f, 'status') || 'draft', position: num(f, 'position') || 0,
   };
+  // A saree tagged for a festival belongs on the Festive page, where the festival cards filter to it.
+  const festivals = f.getAll('festivals').map(String);
+  const worlds = f.getAll('worlds').map(String);
+  if (festivals.length && !worlds.includes('festive')) worlds.push('festive');
   const raw = kind === 'saree'
-    ? { ...base, colour: str(f, 'colour'), fabric: str(f, 'fabric'), blouseType: str(f, 'blouseType') || 'unstitched', worlds: f.getAll('worlds').map(String), tags: str(f, 'tags').split(',').map((s) => s.trim()).filter(Boolean) }
+    ? { ...base, colour: str(f, 'colour'), fabric: str(f, 'fabric'), blouseType: str(f, 'blouseType') || 'unstitched', worlds, tags: withFestivals(str(f, 'tags').split(',').map((s) => s.trim()).filter(Boolean), festivals) }
     : { ...base, slot: str(f, 'slot'), material: str(f, 'material') };
   let newId = id ?? '';
   return run(`/admin/catalog/${kind}/${id ?? 'new'}`, async () => {

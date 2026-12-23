@@ -49,7 +49,7 @@ export function MobileNav() {
     setOverlay('account');
     if (view) setTimeout(() => window.dispatchEvent(new CustomEvent('sd-account-view', { detail: view })), 80);
   };
-  const shopActive = ['bridal', 'festive', 'celebrations', 'parties', 'everyday', 'ornaments'].includes(page);
+  const shopActive = ['bridal', 'festive', 'parties', 'everyday', 'ornaments'].includes(page);
 
   return createPortal(
     <div className="m-nav" role="navigation" aria-label="App">

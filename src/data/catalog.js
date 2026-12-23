@@ -74,20 +74,21 @@ export const OPTS = Object.fromEntries(
  * @property {string} blouse
  * @property {number} stock
  * @property {string[]} worlds
+ * @property {string[]} festivals  keys from FESTIVALS (onam, vishu, ...)
  * @property {string} weave
  * @property {Record<string, string>} combo  default ornament per slot
  */
 
 /** @type {Saree[]} */
 export const SAREES = [
-  { id: 'SA00001', name: 'Banarasi Silk Saree', tone: 'Royal Maroon', fabric: 'Banarasi Silk', mrp: 8999, eff: 8099, disc: 10, blouse: 'Unstitched blouse piece', stock: 17, worlds: ['bridal', 'festive'], weave: 'zari', combo: { necklace: 'OR00001', bangles: 'OR00004', earrings: 'OR00009' } },
-  { id: 'SA00002', name: 'Kanjivaram Silk Saree', tone: 'Emerald Green', fabric: 'Kanjivaram Silk', mrp: 12999, eff: 12999, disc: 0, blouse: 'Unstitched blouse piece', stock: 10, worlds: ['bridal', 'festive'], weave: 'temple', combo: { necklace: 'OR00003', bangles: 'OR00005', earrings: 'OR00008' } },
-  { id: 'SA00003', name: 'Chiffon Printed Saree', tone: 'Peach', fabric: 'Chiffon', mrp: 2499, eff: 2124, disc: 15, blouse: 'Stitched blouse', stock: 30, worlds: ['parties'], weave: 'floral', combo: { bangles: 'OR00004', earrings: 'OR00007' } },
-  { id: 'SA00004', name: 'Organza Saree', tone: 'Royal Blue', fabric: 'Organza', mrp: 4499, eff: 4499, disc: 0, blouse: 'Saree only', stock: 18, worlds: ['festive', 'parties'], weave: 'sequin', combo: { necklace: 'OR00002', earrings: 'OR00008' } },
-  { id: 'SA00005', name: 'Cotton Handloom Saree', tone: 'Mustard', fabric: 'Cotton Handloom', mrp: 1899, eff: 1899, disc: 0, blouse: 'Stitched blouse', stock: 40, worlds: ['everyday'], weave: 'thin', combo: {} },
-  { id: 'SA00006', name: 'Georgette Party Saree', tone: 'Wine', fabric: 'Georgette', mrp: 3599, eff: 2879, disc: 20, blouse: 'Stitched blouse', stock: 16, worlds: ['celebrations', 'parties'], weave: 'sequin', combo: { necklace: 'OR00003', bangles: 'OR00006', earrings: 'OR00009' } },
-  { id: 'SA00007', name: 'Kasavu Cotton Saree', tone: 'Ivory & Gold', fabric: 'Kasavu Cotton', mrp: 2999, eff: 2999, disc: 0, blouse: 'Saree only', stock: 25, worlds: ['festive'], weave: 'kasavu', combo: { necklace: 'OR00001', bangles: 'OR00004', earrings: 'OR00007', anklet: 'OR00014' } },
-  { id: 'SA00008', name: 'Tussar Silk Saree', tone: 'Rust', fabric: 'Tussar Silk', mrp: 3999, eff: 3999, disc: 0, blouse: 'Unstitched blouse piece', stock: 14, worlds: ['parties', 'everyday'], weave: 'thin', combo: { bangles: 'OR00004', earrings: 'OR00009' } },
+  { id: 'SA00001', name: 'Banarasi Silk Saree', tone: 'Royal Maroon', fabric: 'Banarasi Silk', mrp: 8999, eff: 8099, disc: 10, blouse: 'Unstitched blouse piece', stock: 17, worlds: ['bridal', 'festive'], festivals: ['onam', 'deepavali'], weave: 'zari', combo: { necklace: 'OR00001', bangles: 'OR00004', earrings: 'OR00009' } },
+  { id: 'SA00002', name: 'Kanjivaram Silk Saree', tone: 'Emerald Green', fabric: 'Kanjivaram Silk', mrp: 12999, eff: 12999, disc: 0, blouse: 'Unstitched blouse piece', stock: 10, worlds: ['bridal', 'festive'], festivals: ['deepavali', 'pongal'], weave: 'temple', combo: { necklace: 'OR00003', bangles: 'OR00005', earrings: 'OR00008' } },
+  { id: 'SA00003', name: 'Chiffon Printed Saree', tone: 'Peach', fabric: 'Chiffon', mrp: 2499, eff: 2124, disc: 15, blouse: 'Stitched blouse', stock: 30, worlds: ['parties'], festivals: [], weave: 'floral', combo: { bangles: 'OR00004', earrings: 'OR00007' } },
+  { id: 'SA00004', name: 'Organza Saree', tone: 'Royal Blue', fabric: 'Organza', mrp: 4499, eff: 4499, disc: 0, blouse: 'Saree only', stock: 18, worlds: ['festive', 'parties'], festivals: ['pongal', 'deepavali'], weave: 'sequin', combo: { necklace: 'OR00002', earrings: 'OR00008' } },
+  { id: 'SA00005', name: 'Cotton Handloom Saree', tone: 'Mustard', fabric: 'Cotton Handloom', mrp: 1899, eff: 1899, disc: 0, blouse: 'Stitched blouse', stock: 40, worlds: ['everyday'], festivals: [], weave: 'thin', combo: {} },
+  { id: 'SA00006', name: 'Georgette Party Saree', tone: 'Wine', fabric: 'Georgette', mrp: 3599, eff: 2879, disc: 20, blouse: 'Stitched blouse', stock: 16, worlds: ['festive', 'parties'], festivals: ['deepavali', 'christmas'], weave: 'sequin', combo: { necklace: 'OR00003', bangles: 'OR00006', earrings: 'OR00009' } },
+  { id: 'SA00007', name: 'Kasavu Cotton Saree', tone: 'Ivory & Gold', fabric: 'Kasavu Cotton', mrp: 2999, eff: 2999, disc: 0, blouse: 'Saree only', stock: 25, worlds: ['festive'], festivals: ['onam', 'vishu'], weave: 'kasavu', combo: { necklace: 'OR00001', bangles: 'OR00004', earrings: 'OR00007', anklet: 'OR00014' } },
+  { id: 'SA00008', name: 'Tussar Silk Saree', tone: 'Rust', fabric: 'Tussar Silk', mrp: 3999, eff: 3999, disc: 0, blouse: 'Unstitched blouse piece', stock: 14, worlds: ['parties', 'everyday'], festivals: ['vishu'], weave: 'thin', combo: { bangles: 'OR00004', earrings: 'OR00009' } },
 ];
 
 /** @returns {Saree | undefined} */
@@ -101,10 +102,34 @@ const RETIRED = [];
 
 export const WORLDS = [
   { key: 'bridal', name: 'The Bridal House', line: 'Muhurtham to reception. Kanjivaram and Banarasi silk with a full set of gold.' },
-  { key: 'festive', name: 'Festive Kerala', line: 'Kasavu and silk for Onam, Vishu, Thiruvathira and temple days.' },
-  { key: 'celebrations', name: 'Celebrations', line: 'Deepavali, Christmas, Perunnal. Evening colour and stone borders.' },
+  { key: 'festive', name: 'Festive & celebrations', line: 'Kasavu and silk for Onam, Vishu, Deepavali, Pongal and every celebration in between.' },
   { key: 'parties', name: 'Occasions & parties', line: 'Receptions and guest wear, ready to drape in a lighter fabric.' },
   { key: 'everyday', name: 'Everyday & office', line: 'Cotton and easy silk for long working days.' },
+];
+
+/**
+ * Festivals a saree can be tagged for. The admin saves them as the saree's tags (Onam, Vishu, ...); the Festive page
+ * filters by them. `card` festivals have a photo card at the top of the Festive page; the rest only get a chip once
+ * a saree is tagged for them.
+ */
+export const FESTIVALS = [
+  { key: 'onam', name: 'Onam', sub: 'Grace in every drape', img: 'img/celeb-onam.jpg', alt: 'Woman in a kasavu saree laying an Onam pookalam', card: true },
+  { key: 'vishu', name: 'Vishu', sub: 'A season of joy', img: 'img/celeb-vishu.jpg', alt: 'Woman in an emerald silk saree holding konna flowers', card: true },
+  { key: 'deepavali', name: 'Deepavali', sub: 'Light up tradition', img: 'img/celeb-diwali.jpg', alt: 'Woman in a maroon silk saree lighting diyas', card: true },
+  { key: 'pongal', name: 'Pongal', sub: 'Harvest in elegance', img: 'img/celeb-pongal.jpg', alt: 'Woman in a royal blue silk saree beside a Pongal pot', card: true },
+  { key: 'christmas', name: 'Christmas' },
+  { key: 'perunnal', name: 'Perunnal' },
+];
+
+/** Admin tags → festival keys: "Onam", "deepavali", "Diwali" all count. */
+const FESTIVAL_ALIASES = { diwali: 'deepavali', eid: 'perunnal', ramzan: 'perunnal', bakrid: 'perunnal' };
+export const festivalsOfTags = (tags = []) => [
+  ...new Set(
+    tags
+      .map((t) => String(t).trim().toLowerCase())
+      .map((t) => FESTIVAL_ALIASES[t] || t)
+      .filter((t) => FESTIVALS.some((f) => f.key === t))
+  ),
 ];
 
 export const BRIDAL_FULL = { necklace: 'OR00003', bangles: 'OR00005', earrings: 'OR00008', ring: 'OR00011', anklet: 'OR00014', bracelet: 'OR00016', waistband: 'OR00020' };
@@ -229,7 +254,9 @@ export function applyLiveCatalogue(api) {
       // Exact stock is hidden by the API: show a count only when it is genuinely low.
       stock: !r.inStock ? 0 : r.left ?? 99,
       // The admin calls the Occasions page 'occasions'; the shop's page key for it is 'parties'.
-      worlds: (r.worlds || []).map((w) => (w === 'occasions' ? 'parties' : w)), weave: r.specs?.weave || 'thin', combo,
+      // Celebrations was merged into Festive (Dec 2026): sarees still tagged for it show on Festive.
+      worlds: [...new Set((r.worlds || []).map((w) => (w === 'occasions' ? 'parties' : w === 'celebrations' ? 'festive' : w)))],
+      festivals: festivalsOfTags(r.tags), weave: r.specs?.weave || 'thin', combo,
     };
   });
 

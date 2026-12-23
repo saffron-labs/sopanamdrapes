@@ -230,17 +230,36 @@ describe('drafts, views and publishing', () => {
     const a = await createIntakeDraft(d, ctx(), { title: 'Maroon Banarasi', source: 'Maroon_Banarasi.jpg', batch: 'b1', ai: false });
     const b = await createIntakeDraft(d, ctx(), { title: '', source: 'IMG_2034.jpg', batch: 'b1', ai: false });
     const out = await draftsSheetCsv(d, ctx());
-    expect(out.split('\r\n')[0]).toBe('Code,File,Name,Colour,Fabric,Occasion,Blouse,MRP,Discount,Stock,Description');
+    expect(out.split('\r\n')[0]).toBe('Code,File,Name,Colour,Fabric,Occasion,Festival,Blouse,MRP,Discount,Stock,Description');
     expect(out).toContain(`${b},IMG_2034.jpg,,`);
     const csv = 'File,Name,Fabric,Colour,Occasion,Blouse,MRP,Stock\n' +
       'Maroon_Banarasi.jpg,,Banarasi silk,Maroon,"Bridal, festive",Unstitched,8999,3\n' +
       'img_2034.jpg,Green Kanchi Pattu,Kanjivaram silk,Green,party,no blouse,,\n';
     const r = await importPriceStockCsv(d, ctx(), csv);
     expect(r.updated).toBe(2);
-    expect(r.errors).toEqual([`img_2034.jpg: occasion "party" is not one of bridal, festive, celebrations, occasions, everyday`]);
+    expect(r.errors).toEqual([`img_2034.jpg: occasion "party" is not one of bridal, festive, occasions, everyday`]);
     expect(await get(d, a)).toMatchObject({ name: 'Maroon Banarasi', fabric: 'Banarasi silk', colour: 'Maroon', worlds: ['bridal', 'festive'], mrpPaise: 899900, stock: 3 });
     expect(await get(d, b)).toMatchObject({ name: 'Green Kanchi Pattu', fabric: 'Kanjivaram silk', blouseType: 'none', mrpPaise: 0 });
     // details alone are enough for a sheet
     expect((await importPriceStockCsv(d, ctx(), `Code,Colour\n${a},Wine`)).updated).toBe(1);
+  });
+
+  it('tags festivals from the list, Set on ticked and a sheet, and moves old Celebrations sarees to Festive', async () => {
+    const d = await freshDb();
+    const a = await createIntakeDraft(d, ctx(), { title: 'Kasavu A', batch: 'b1', ai: false });
+    const b = await createIntakeDraft(d, ctx(), { title: 'Silk B', batch: 'b1', ai: false });
+    await d.update(sarees).set({ worlds: ['celebrations', 'bridal'], tags: ['Peacock', 'onam'] }).where(eq(sarees.id, b));
+    // a festival replaces the old festival tags, keeps the other tags, and puts the saree on Festive
+    await saveIntakeRows(d, ctx(), [{ id: a, festivals: ['Onam', 'Vishu'] }]);
+    expect(await get(d, a)).toMatchObject({ tags: ['Onam', 'Vishu'], worlds: ['festive'] });
+    await saveIntakeRows(d, ctx(), [{ id: b, festivals: ['Deepavali'] }]);
+    expect(await get(d, b)).toMatchObject({ tags: ['Peacock', 'Deepavali'], worlds: ['festive', 'bridal'] });
+    await bulkSetDetails(d, ctx(), [a, b], { festivals: ['Pongal'] });
+    expect((await get(d, a)).tags).toEqual(['Pongal']);
+    expect((await get(d, b)).tags).toEqual(['Peacock', 'Pongal']);
+    const r = await importPriceStockCsv(d, ctx(), `Code,Festival,Occasion\n${a},"onam; Diwali",celebrations\n${b},Holi,\n`);
+    expect(r.errors).toEqual([`${b}: festival "Holi" is not one of Onam, Vishu, Deepavali, Pongal, Christmas, Perunnal`]);
+    expect(await get(d, a)).toMatchObject({ tags: ['Onam', 'Deepavali'], worlds: ['festive'] });
+    expect(await draftsSheetCsv(d, ctx())).toContain(`${a},Kasavu A,Kasavu A,,,festive,"Onam, Deepavali",`);
   });
 });

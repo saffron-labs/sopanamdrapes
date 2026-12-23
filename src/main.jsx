@@ -18,6 +18,7 @@ import './styles/phone-room.css';
 import './styles/account-lite.css';
 import './styles/brand.css';
 import './styles/card-a.css';
+import './styles/festive.css';
 import './styles/site-content.css';
 import './styles/trust.css';
 
