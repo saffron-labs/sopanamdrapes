@@ -34,7 +34,7 @@ const BODY_CLASS = {
 };
 
 /** Page name → its entry in the owner's Google titles (Site content → Google & sharing). */
-const SEO_KEY = { index: 'home', bridal: 'bridal', festive: 'festive', celebrations: 'celebrations', occasions: 'parties', everyday: 'everyday', ornaments: 'ornaments', 'styling-room': 'styling' };
+const SEO_KEY = { index: 'home', bridal: 'bridal', festive: 'festive', occasions: 'parties', everyday: 'everyday', ornaments: 'ornaments', 'styling-room': 'styling' };
 
 function pageMeta(page) {
   const policy = POLICY_PAGES.find(([key]) => key === page);
@@ -80,6 +80,11 @@ function usePageEffects() {
   }, [pathname]);
 }
 
+function CelebrationsRedirect() {
+  const { search, hash } = useLocation();
+  return <Navigate to={`/festive.html${search}${hash}`} replace />;
+}
+
 export default function App() {
   usePageEffects();
   const phone = usePhone();
@@ -97,6 +102,8 @@ export default function App() {
         ))}
         <Route path="/accessories.html" element={phone ? <PhoneOrnaments /> : <OrnamentsPage />} />
         <Route path="/ornaments.html" element={<Navigate to="/accessories.html" replace />} />
+        {/* Celebrations was merged into Festive (Dec 2026); old links and search results land there. */}
+        <Route path="/celebrations.html" element={<CelebrationsRedirect />} />
         <Route path="/styling-room.html" element={phone ? <PhoneStylingRoom /> : <StylingRoomPage />} />
         <Route path="/saree.html" element={phone ? <PhoneProduct /> : <ProductPage />} />
         <Route path="/accessory.html" element={phone ? <PhoneAccessory /> : <AccessoryPage />} />

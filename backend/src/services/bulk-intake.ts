@@ -5,7 +5,8 @@ import path from 'node:path';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Db } from '@/db/client';
-import { sarees, stockMovements, VIEW_KEYS, VIEW_LABELS, WORLDS, type Intake, type ViewKey } from '@/db/schema';
+import { sarees, SHOP_PAGES, shopPagesOf, stockMovements, VIEW_KEYS, VIEW_LABELS, WORLDS, type Intake, type ViewKey } from '@/db/schema';
+import { FESTIVALS, festivalOf, festivalsOf, withFestivals, type Festival } from '@/lib/festivals';
 import { audit, type AdminCtx } from '@/lib/audit';
 import { badRequest, notFound } from '@/lib/errors';
 import { parseCsv } from '@/lib/intake-grouping';
@@ -188,7 +189,7 @@ Answer with JSON only, no other text, in this shape:
   "description": "2-3 warm, elegant sentences (40-70 words) about the look, weave, border and pallu, and when to wear it. No prices, no claims of handloom or hand-made, no made-up history.",
   "highlights": ["3-5 short bullet facts a shopper cares about, e.g. \\"Gold zari border\\", \\"Lightweight drape\\""],
   "blouseType": "unstitched" | "stitched" | "none" (use "unstitched" unless a stitched blouse is clearly shown),
-  "worlds": subset of ${JSON.stringify(WORLDS)} where it fits (bridal = heavy wedding silks; festive = festivals and temple visits; celebrations = parties and receptions; occasions = guest wear and functions; everyday = office and daily wear),
+  "worlds": subset of ${JSON.stringify(SHOP_PAGES)} where it fits (bridal = heavy wedding silks; festive = festivals, celebrations and temple visits; occasions = parties, guest wear and functions; everyday = office and daily wear),
   "tags": ["3-8 search words, e.g. occasions like Onam, Deepavali, Wedding, or motifs like Peacock, Temple border"],
   "views": { "<photo number>": "model" | "close" | "back" | "pallu" | "detail" | "other" } for the photos marked "view unknown" only. model = full-length front, close = waist-up portrait, back = from behind, pallu = the pallu held or spread, detail = fabric/weave/border close-up with no face.
 }`;
@@ -242,7 +243,7 @@ export async function autofillSaree(db: Db, ctx: AdminCtx, id: string, client?: 
     take('description', out.description, !cur.description);
     take('highlights', out.highlights, cur.highlights.length === 0);
     take('blouseType', out.blouseType, cur.status === 'draft' && cur.intake.ai !== 'done');
-    take('worlds', out.worlds?.filter((w): w is (typeof WORLDS)[number] => (WORLDS as readonly string[]).includes(w)), cur.worlds.length === 0);
+    take('worlds', out.worlds && shopPagesOf(out.worlds), cur.worlds.length === 0);
     take('tags', out.tags, cur.tags.length === 0);
 
     // Sort unknown photos into empty slots; never move a photo the admin (or a filename) already placed.
@@ -277,6 +278,8 @@ const rowEdit = z.object({
   description: z.string().trim().max(2000).optional(),
   blouseType: z.enum(['unstitched', 'stitched', 'none']).optional(),
   worlds: z.array(z.enum(WORLDS)).max(5).optional(),
+  /** Replaces the saree's festival tags (Onam, Vishu, ...); its other tags stay. */
+  festivals: z.array(z.enum(FESTIVALS)).max(FESTIVALS.length).optional(),
 });
 export type RowEdit = z.infer<typeof rowEdit>;
 
@@ -299,7 +302,13 @@ export async function saveIntakeRows(db: Db, ctx: AdminCtx, edits: unknown[], re
       if (e.fabric !== undefined && e.fabric !== cur.fabric) patch.fabric = e.fabric;
       if (e.description !== undefined && e.description !== cur.description) patch.description = e.description;
       if (e.blouseType !== undefined && e.blouseType !== cur.blouseType) patch.blouseType = e.blouseType;
-      if (e.worlds !== undefined && [...new Set(e.worlds)].sort().join() !== [...cur.worlds].sort().join()) patch.worlds = [...new Set(e.worlds)];
+      // A festival puts the saree on the Festive page, where the festival cards filter to it.
+      const festive = e.festivals?.length ? ['festive' as const] : [];
+      if (e.worlds !== undefined || festive.length) {
+        const w = shopPagesOf([...(e.worlds ?? cur.worlds), ...festive]);
+        if ([...w].sort().join() !== [...cur.worlds].sort().join()) patch.worlds = w;
+      }
+      if (e.festivals !== undefined) { const t = withFestivals(cur.tags, e.festivals); if (t.join() !== cur.tags.join()) patch.tags = t; }
       const stockDelta = e.stock !== undefined ? e.stock - cur.stock : 0;
       if (stockDelta !== 0) {
         patch.stock = e.stock;
@@ -316,15 +325,16 @@ export async function saveIntakeRows(db: Db, ctx: AdminCtx, edits: unknown[], re
   return changed;
 }
 
-export type BulkDetails = { colour?: string; fabric?: string; blouseType?: RowEdit['blouseType']; addWorld?: (typeof WORLDS)[number]; worlds?: (typeof WORLDS)[number][]; mrpRupees?: number; discountPercent?: number; stock?: number };
+export type BulkDetails = { colour?: string; fabric?: string; blouseType?: RowEdit['blouseType']; addWorld?: (typeof WORLDS)[number]; worlds?: (typeof WORLDS)[number][]; festivals?: Festival[]; mrpRupees?: number; discountPercent?: number; stock?: number };
 
-/** "Set for ticked": the same colour, fabric, blouse, pages (`worlds` replaces, `addWorld` adds one), price, discount or stock on many drafts at once. Blank fields are left alone. */
+/** "Set for ticked": the same colour, fabric, blouse, pages (`worlds` replaces, `addWorld` adds one), festivals (replace), price, discount or stock on many drafts at once. Blank fields are left alone. */
 export async function bulkSetDetails(db: Db, ctx: AdminCtx, ids: string[], set: BulkDetails): Promise<number> {
   assertCan(ctx.role, 'catalog.write');
   const unique = [...new Set(ids)].filter((i) => /^SA\d{5}$/.test(i)).slice(0, 300);
   if (!unique.length) throw badRequest('Tick the sarees to change');
   const has = (v: unknown) => v !== undefined && v !== '';
   if (set.worlds && !set.worlds.length) delete set.worlds;
+  if (set.festivals && !set.festivals.length) delete set.festivals;
   if (!Object.values(set).some(has)) throw badRequest('Fill at least one box to set on the ticked sarees');
   const rows = set.addWorld ? await db.select({ id: sarees.id, worlds: sarees.worlds }).from(sarees).where(inArray(sarees.id, unique)) : [];
   const edits = unique.map((id) => ({
@@ -333,6 +343,7 @@ export async function bulkSetDetails(db: Db, ctx: AdminCtx, ids: string[], set: 
     ...(has(set.fabric) ? { fabric: set.fabric } : {}),
     ...(set.blouseType ? { blouseType: set.blouseType } : {}),
     ...(set.worlds ? { worlds: set.worlds } : {}),
+    ...(set.festivals ? { festivals: set.festivals } : {}),
     ...(!set.worlds && set.addWorld ? { worlds: [...new Set([...(rows.find((r) => r.id === id)?.worlds ?? []), set.addWorld])] } : {}),
     ...(set.mrpRupees !== undefined ? { mrpRupees: set.mrpRupees } : {}),
     ...(set.discountPercent !== undefined ? { discountPercent: set.discountPercent } : {}),
@@ -387,7 +398,7 @@ export async function archiveDrafts(db: Db, ctx: AdminCtx, ids: string[]): Promi
 
 // ───────── CSV: price and stock for many sarees at once ─────────
 
-type Col = 'code' | 'file' | 'name' | 'mrp' | 'discount' | 'stock' | 'colour' | 'fabric' | 'occasion' | 'blouse' | 'description';
+type Col = 'code' | 'file' | 'name' | 'mrp' | 'discount' | 'stock' | 'colour' | 'fabric' | 'occasion' | 'festival' | 'blouse' | 'description';
 const HEADERS: Record<string, Col> = {
   code: 'code', id: 'code', sku: 'code', 'product code': 'code',
   file: 'file', photo: 'file', filename: 'file', folder: 'file', source: 'file',
@@ -397,17 +408,24 @@ const HEADERS: Record<string, Col> = {
   stock: 'stock', qty: 'stock', quantity: 'stock', 'opening stock': 'stock',
   colour: 'colour', color: 'colour',
   fabric: 'fabric', type: 'fabric', 'saree type': 'fabric', material: 'fabric',
-  occasion: 'occasion', occasions: 'occasion', 'shown in': 'occasion', worlds: 'occasion',
+  occasion: 'occasion', occasions: 'occasion', 'shown in': 'occasion', 'shown on': 'occasion', pages: 'occasion', worlds: 'occasion',
+  festival: 'festival', festivals: 'festival',
   blouse: 'blouse', 'blouse type': 'blouse',
   description: 'description', details: 'description',
 };
-const DETAIL_COLS: Col[] = ['mrp', 'stock', 'discount', 'colour', 'fabric', 'occasion', 'blouse', 'description'];
+const DETAIL_COLS: Col[] = ['mrp', 'stock', 'discount', 'colour', 'fabric', 'occasion', 'festival', 'blouse', 'description'];
 
-/** "Bridal, festive" → ['bridal', 'festive']; words that are not one of the shop's occasions are reported. */
+const listOf = (v: string) => v.split(/[,;/|]+/).map((x) => x.trim()).filter(Boolean);
+/** "Bridal, festive" → ['bridal', 'festive'] (old "celebrations" → festive); words that are not one of the shop's pages are reported. */
 function worldsOf(v: string): { worlds: (typeof WORLDS)[number][]; bad: string[] } {
-  const parts = v.split(/[,;/|]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);
-  const worlds = parts.filter((x): x is (typeof WORLDS)[number] => (WORLDS as readonly string[]).includes(x));
-  return { worlds, bad: parts.filter((x) => !(WORLDS as readonly string[]).includes(x)) };
+  const parts = listOf(v).map((x) => x.toLowerCase());
+  const ok = (x: string) => (WORLDS as readonly string[]).includes(x);
+  return { worlds: shopPagesOf(parts.filter(ok)), bad: parts.filter((x) => !ok(x)) };
+}
+/** "Onam, diwali" → ['Onam', 'Deepavali']; words that are not a festival are reported. */
+function festivalsIn(v: string): { festivals: Festival[]; bad: string[] } {
+  const parts = listOf(v);
+  return { festivals: festivalsOf(parts), bad: parts.filter((x) => !festivalOf(x)) };
 }
 function blouseOf(v: string): RowEdit['blouseType'] | null {
   const s = v.trim().toLowerCase();
@@ -431,7 +449,7 @@ export async function importPriceStockCsv(db: Db, ctx: AdminCtx, text: string): 
   const rows = parseCsv(text);
   if (rows.length < 2) throw badRequest('The sheet needs a header row and at least one saree');
   const cols = rows[0]!.map((h) => HEADERS[h.toLowerCase().trim()]);
-  if (!DETAIL_COLS.some((c) => cols.includes(c))) throw badRequest('Add a column named MRP, Stock, Discount, Colour, Fabric, Occasion, Blouse or Description');
+  if (!DETAIL_COLS.some((c) => cols.includes(c))) throw badRequest('Add a column named MRP, Stock, Discount, Colour, Fabric, Occasion, Festival, Blouse or Description');
   if (!cols.includes('code') && !cols.includes('file') && !cols.includes('name')) throw badRequest('Add a column named Code, File or Name so each row can be matched to a saree');
 
   const all = await db.select({ id: sarees.id, name: sarees.name, intake: sarees.intake, status: sarees.status }).from(sarees);
@@ -457,8 +475,13 @@ export async function importPriceStockCsv(db: Db, ctx: AdminCtx, text: string): 
     if ((get('code') || get('file')) && get('name').trim().length >= 2) edit.name = get('name').trim().slice(0, 120);
     if (get('occasion').trim()) {
       const w = worldsOf(get('occasion'));
-      if (w.bad.length) errors.push(`${label}: occasion "${w.bad.join(', ')}" is not one of ${WORLDS.join(', ')}`);
+      if (w.bad.length) errors.push(`${label}: occasion "${w.bad.join(', ')}" is not one of ${SHOP_PAGES.join(', ')}`);
       if (w.worlds.length) edit.worlds = w.worlds;
+    }
+    if (get('festival').trim()) {
+      const fe = festivalsIn(get('festival'));
+      if (fe.bad.length) errors.push(`${label}: festival "${fe.bad.join(', ')}" is not one of ${FESTIVALS.join(', ')}`);
+      if (fe.festivals.length) edit.festivals = fe.festivals;
     }
     const bl = blouseOf(get('blouse'));
     if (bl === null) errors.push(`${label}: blouse should be unstitched, stitched or none`); else if (bl) edit.blouseType = bl;
@@ -479,8 +502,8 @@ const csvCell = (v: string | number) => { const s = String(v); return /[",\n\r]/
 /** Every draft in the queue as a CSV with the columns the import reads back. */
 export async function draftsSheetCsv(db: Db, ctx: AdminCtx): Promise<string> {
   const rows = await listIntakeDrafts(db, ctx);
-  const head = ['Code', 'File', 'Name', 'Colour', 'Fabric', 'Occasion', 'Blouse', 'MRP', 'Discount', 'Stock', 'Description'];
-  const lines = rows.map((r) => [r.id, r.intake.source ?? '', r.name.startsWith('New saree ') ? '' : r.name, r.colour, r.fabric, r.worlds.join(', '), r.blouseType,
+  const head = ['Code', 'File', 'Name', 'Colour', 'Fabric', 'Occasion', 'Festival', 'Blouse', 'MRP', 'Discount', 'Stock', 'Description'];
+  const lines = rows.map((r) => [r.id, r.intake.source ?? '', r.name.startsWith('New saree ') ? '' : r.name, r.colour, r.fabric, shopPagesOf(r.worlds).join(', '), festivalsOf(r.tags).join(', '), r.blouseType,
     r.mrpPaise > 0 ? r.mrpPaise / 100 : '', r.discountPercent || '', r.stock || '', r.description].map(csvCell).join(','));
   return [head.join(','), ...lines].join('\r\n') + '\r\n';
 }

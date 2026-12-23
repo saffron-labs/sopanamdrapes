@@ -25,7 +25,7 @@ function merge(base, live) {
 }
 
 const MENU_PATHS = {
-  bridal: '/bridal.html', festive: '/festive.html', celebrations: '/celebrations.html', parties: '/occasions.html',
+  bridal: '/bridal.html', festive: '/festive.html', parties: '/occasions.html',
   everyday: '/everyday.html', ornaments: '/accessories.html', styling: '/styling-room.html',
 };
 

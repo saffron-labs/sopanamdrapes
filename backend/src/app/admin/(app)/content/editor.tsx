@@ -7,16 +7,25 @@ import { PhotoField } from './photo-field';
 import { TABS, type Tab } from './tabs';
 
 const BUILT_IN = DEFAULTS as unknown as SiteContent;
+/** Celebrations was merged into Festive (Dec 2026). Its saved content is kept but no longer shown or edited. */
+const MERGED = new Set<string>(['celebrations']);
 
 
 const PAGE_NAMES: Record<keyof SiteContent['collections'], string> = {
-  bridal: 'Bridal', festive: 'Festive', celebrations: 'Celebrations', parties: 'Occasions (all sarees)', everyday: 'Everyday', ornaments: 'Accessories',
+  bridal: 'Bridal', festive: 'Festive & celebrations', celebrations: 'Celebrations', parties: 'Occasions (all sarees)', everyday: 'Everyday', ornaments: 'Accessories',
 };
 const MENU_NAMES: Record<SiteContent['menu'][number]['key'], string> = { ...PAGE_NAMES, parties: 'Occasions', styling: 'Styling Room' };
 const SEO_NAMES: Record<keyof SiteContent['seo']['pages'], string> = { home: 'Home page', ...PAGE_NAMES, styling: 'Styling Room' };
 const POLICY_NAMES: Record<keyof SiteContent['policies'], [string, string]> = {
   returns: ['Returns & refunds', '/returns.html'], shipping: ['Shipping', '/shipping.html'], privacy: ['Privacy policy', '/privacy.html'], terms: ['Terms & conditions', '/terms.html'],
 };
+
+/** The next menu row up (-1) or down (1) that the editor shows, skipping merged pages; -1 if none. */
+function nextShown(menu: SiteContent['menu'], i: number, dir: 1 | -1): number {
+  for (let j = i + dir; j >= 0 && j < menu.length; j += dir) if (!MERGED.has(menu[j]!.key)) return j;
+  return -1;
+}
+const swap = <T,>(list: T[], a: number, b: number): T[] => { const n = [...list]; [n[a], n[b]] = [n[b]!, n[a]!]; return n; };
 
 type Path = (string | number)[];
 /** Immutable set at a path: returns a new object with only the branch along the path copied. */
@@ -170,7 +179,7 @@ export function SiteEditor({ initial, live, hasDraft, history, sarees, startTab 
 
       {tab === 'collections' && <>
         <div className="sc-sub" role="tablist" aria-label="Page">
-          {(Object.keys(PAGE_NAMES) as (keyof SiteContent['collections'])[]).map((k) => <button key={k} type="button" role="tab" aria-selected={page === k} className={page === k ? 'on' : ''} onClick={() => setPage(k)}>{PAGE_NAMES[k]}</button>)}
+          {(Object.keys(PAGE_NAMES) as (keyof SiteContent['collections'])[]).filter((k) => !MERGED.has(k)).map((k) => <button key={k} type="button" role="tab" aria-selected={page === k} className={page === k ? 'on' : ''} onClick={() => setPage(k)}>{PAGE_NAMES[k]}</button>)}
         </div>
         <Card title={`${PAGE_NAMES[page]} banner`} sub="The photo and words at the top of this page.">
           <PhotoField key={`${page}-d`} label="Banner photo" slot={`PG${page.toUpperCase().slice(0, 10)}`} value={col.image} fallback={BUILT_IN.collections[page].image} onChange={(v) => set(['collections', page, 'image'], v)}
@@ -201,11 +210,11 @@ export function SiteEditor({ initial, live, hasDraft, history, sarees, startTab 
 
       {tab === 'menu' && <Card title="Menu" sub="Rename, reorder or hide pages in the top menu. A hidden page still opens from links, it just leaves the menu.">
         <table className="sc-menu"><thead><tr><th>Order</th><th>Page</th><th>Menu label</th><th>Show</th></tr></thead><tbody>
-          {c.menu.map((m, i) => (
+          {c.menu.map((m, i) => MERGED.has(m.key) ? null : (
             <tr key={m.key}>
               <td className="actions">
-                <button className="btn ghost sm" type="button" aria-label={`Move ${m.label} up`} disabled={i === 0} onClick={() => { const n = [...c.menu]; [n[i - 1], n[i]] = [n[i]!, n[i - 1]!]; set(['menu'], n); }}>↑</button>
-                <button className="btn ghost sm" type="button" aria-label={`Move ${m.label} down`} disabled={i === c.menu.length - 1} onClick={() => { const n = [...c.menu]; [n[i + 1], n[i]] = [n[i]!, n[i + 1]!]; set(['menu'], n); }}>↓</button>
+                <button className="btn ghost sm" type="button" aria-label={`Move ${m.label} up`} disabled={nextShown(c.menu, i, -1) < 0} onClick={() => set(['menu'], swap(c.menu, i, nextShown(c.menu, i, -1)))}>↑</button>
+                <button className="btn ghost sm" type="button" aria-label={`Move ${m.label} down`} disabled={nextShown(c.menu, i, 1) < 0} onClick={() => set(['menu'], swap(c.menu, i, nextShown(c.menu, i, 1)))}>↓</button>
               </td>
               <td>{MENU_NAMES[m.key]}</td>
               <td><input aria-label={`Menu label for ${MENU_NAMES[m.key]}`} value={m.label} maxLength={30} onChange={(e) => set(['menu', i, 'label'], e.target.value)} /></td>
@@ -260,7 +269,7 @@ export function SiteEditor({ initial, live, hasDraft, history, sarees, startTab 
           <PhotoField label="Share image" slot="SHARE" value={c.seo.shareImage} fallback={BUILT_IN.seo.shareImage} onChange={(v) => set(['seo', 'shareImage'], v)} frames={['share']} minWidth={1200} hint="1200 × 630 works best." />
         </Card>
         <Card title="Google titles and descriptions" sub="What Google shows for each page. Titles around 60 letters and descriptions around 155 show in full.">
-          {(Object.keys(SEO_NAMES) as (keyof SiteContent['seo']['pages'])[]).map((k) => (
+          {(Object.keys(SEO_NAMES) as (keyof SiteContent['seo']['pages'])[]).filter((k) => !MERGED.has(k)).map((k) => (
             <div key={k} className="sc-seo">
               <strong>{SEO_NAMES[k]}</strong>
               <div className="row">
@@ -331,7 +340,8 @@ export function SiteEditor({ initial, live, hasDraft, history, sarees, startTab 
 }
 
 const LINKS: [string, string][] = [
-  ['/bridal.html', 'Bridal'], ['/festive.html', 'Festive'], ['/celebrations.html', 'Celebrations'], ['/occasions.html', 'All sarees'],
+  ['/bridal.html', 'Bridal'], ['/festive.html', 'Festive & celebrations'], ['/festive.html?festival=onam#collection', 'Festive: Onam'],
+  ['/festive.html?festival=vishu#collection', 'Festive: Vishu'], ['/festive.html?festival=deepavali#collection', 'Festive: Deepavali'], ['/festive.html?festival=pongal#collection', 'Festive: Pongal'], ['/occasions.html', 'All sarees'],
   ['/everyday.html', 'Everyday'], ['/accessories.html', 'Accessories'], ['/styling-room.html', 'Styling Room'], ['/#collection', 'Home: saree collection'],
 ];
 function LinkPicker({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {

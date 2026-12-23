@@ -13,7 +13,7 @@ const OCCASIONS = [
   ['Parties', '/occasions.html', 'edit-parties'],
   ['Everyday', '/everyday.html', 'edit-everyday'],
   ['Accessories', '/accessories.html', 'edit-ornaments'],
-  ['Celebrate', '/celebrations.html', 'edit-celebrations'],
+  ['Styling Room', '/styling-room.html', 'edit-celebrations'],
 ];
 
 export function PhoneHome() {

@@ -84,7 +84,7 @@ function useFilterDrawer() {
  * The filterable catalogue block shared by the collection pages and Accessories:
  * filter sidebar, title, sort, grid/list toggle and the grid itself.
  */
-export function CatalogShell({ gridRef, crumb, filterLabel, title, sub, count, sort, onSort, view, onView, onReset, filters, gridClass, children }) {
+export function CatalogShell({ gridRef, crumb, filterLabel, title, sub, count, sort, onSort, view, onView, onReset, filters, gridClass, above, children }) {
   const { open, setOpen, toggleRef, panelRef } = useFilterDrawer();
 
   return (
@@ -158,6 +158,7 @@ export function CatalogShell({ gridRef, crumb, filterLabel, title, sub, count, s
                 </div>
               </div>
             </div>
+            {above}
             <div ref={gridRef} className={`catalog-grid grid${gridClass ? ' ' + gridClass : ''}${view === 'list' ? ' is-list' : ''}`} id="grid">
               {children}
             </div>

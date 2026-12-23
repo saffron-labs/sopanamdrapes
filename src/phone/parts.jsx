@@ -100,7 +100,7 @@ export function PhoneCard({ s }) {
 }
 
 const FOOT = [
-  ['Shop', [['/bridal.html', 'The Bridal House'], ['/festive.html', 'Festive Kerala'], ['/celebrations.html', 'Celebrations'], ['/occasions.html', 'Occasions & Parties'], ['/everyday.html', 'Everyday & Office'], ['/accessories.html', 'Fine Accessories']]],
+  ['Shop', [['/bridal.html', 'The Bridal House'], ['/festive.html', 'Festive & Celebrations'], ['/occasions.html', 'Occasions & Parties'], ['/everyday.html', 'Everyday & Office'], ['/accessories.html', 'Fine Accessories']]],
   ['Explore', [['/styling-room.html', 'Styling Room'], ['/#heritage', 'Our Heritage']]],
 ];
 

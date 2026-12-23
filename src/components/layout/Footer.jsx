@@ -34,7 +34,6 @@ export function Footer({ ownWrap = false }) {
             <ul>
               <li><Link to="/bridal.html">The Bridal House</Link></li>
               <li><Link to="/festive.html">Festive Kerala</Link></li>
-              <li><Link to="/celebrations.html">Celebrations</Link></li>
               <li><Link to="/occasions.html">Occasions &amp; Parties</Link></li>
               <li><Link to="/everyday.html">Everyday &amp; Office</Link></li>
             </ul>

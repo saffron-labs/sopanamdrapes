@@ -15,7 +15,7 @@ import { TABS, lookFromUrl, roomLooks, sameSel } from '../lib/roomLook';
 import { Ic, usePhoneScreen } from './parts';
 
 const VIEWS = [['model', 'Full'], ...SHOTS.filter(([k]) => k !== 'detail')];
-const WORLD_CHIPS = [['all', 'All'], ['bridal', 'Bridal'], ['festive', 'Festive'], ['celebrations', 'Celebrations'], ['parties', 'Party'], ['everyday', 'Everyday']].filter(
+const WORLD_CHIPS = [['all', 'All'], ['bridal', 'Bridal'], ['festive', 'Festive'], ['parties', 'Party'], ['everyday', 'Everyday']].filter(
   ([k]) => k === 'all' || WORLDS.some((w) => w.key === k)
 );
 const TAB_LABEL = { necklace: 'Necklace', bangles: 'Bangles', earrings: 'Earrings', ring: 'Rings', more: 'More' };
