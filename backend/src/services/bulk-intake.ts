@@ -123,16 +123,16 @@ const aiOut = z.object({
   tags: z.array(z.string().trim().min(1).max(40)).max(15).optional().catch(undefined),
   views: z.record(z.string(), z.string()).optional().catch(undefined),
 });
-export type AiSuggestion = z.infer<typeof aiOut>;
+type AiSuggestion = z.infer<typeof aiOut>;
 
-export type VisionImage = { url: string };
+type VisionImage = { url: string };
 /** Sends a prompt with photos to a vision model and returns its raw text answer. Swapped out in tests. */
-export type VisionClient = (prompt: string, images: VisionImage[]) => Promise<string>;
+type VisionClient = (prompt: string, images: VisionImage[]) => Promise<string>;
 
 let visionOverride: VisionClient | undefined;
 export const setVisionClient = (c: VisionClient | undefined) => { visionOverride = c; };
 
-export const INTAKE_MODEL = () => process.env.INTAKE_MODEL || 'anthropic/claude-sonnet-5.5';
+const INTAKE_MODEL = () => process.env.INTAKE_MODEL || 'anthropic/claude-sonnet-5.5';
 
 /** Vercel AI Gateway (OpenAI-compatible), the same route Sakhi uses. The key never leaves the server. */
 export function gatewayVision(token: string): VisionClient {
@@ -316,7 +316,7 @@ export async function saveIntakeRows(db: Db, ctx: AdminCtx, edits: unknown[], re
   return changed;
 }
 
-export type BulkDetails = { colour?: string; fabric?: string; blouseType?: RowEdit['blouseType']; addWorld?: (typeof WORLDS)[number]; worlds?: (typeof WORLDS)[number][]; mrpRupees?: number; discountPercent?: number; stock?: number };
+type BulkDetails = { colour?: string; fabric?: string; blouseType?: RowEdit['blouseType']; addWorld?: (typeof WORLDS)[number]; worlds?: (typeof WORLDS)[number][]; mrpRupees?: number; discountPercent?: number; stock?: number };
 
 /** "Set for ticked": the same colour, fabric, blouse, pages (`worlds` replaces, `addWorld` adds one), price, discount or stock on many drafts at once. Blank fields are left alone. */
 export async function bulkSetDetails(db: Db, ctx: AdminCtx, ids: string[], set: BulkDetails): Promise<number> {

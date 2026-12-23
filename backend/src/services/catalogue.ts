@@ -18,13 +18,13 @@ function priceView(p: { mrpPaise: number; discountPercent: number; discountStart
   return { mrpPaise: p.mrpPaise, pricePaise: price, discountPercent: price < p.mrpPaise ? Math.round(((p.mrpPaise - price) / p.mrpPaise) * 100) : 0 };
 }
 
-export const publicSaree = (r: Row, now = new Date()) => ({
+const publicSaree = (r: Row, now = new Date()) => ({
   id: r.id, name: r.name, colour: r.colour, fabric: r.fabric, description: r.description, highlights: r.highlights,
   blouseType: r.blouseType, worlds: r.worlds, tags: r.tags, images: r.images, views: r.views, specs: r.specs,
   ...priceView(r, now), ...stockView(r.stock, r.lowStockThreshold),
 });
 
-export const publicOrnament = (r: OrnRow, now = new Date()) => ({
+const publicOrnament = (r: OrnRow, now = new Date()) => ({
   id: r.id, slot: r.slot, name: r.name, description: r.description, highlights: r.highlights, material: r.material,
   images: r.images, specs: r.specs, ...priceView(r, now), ...stockView(r.stock, r.lowStockThreshold),
 });

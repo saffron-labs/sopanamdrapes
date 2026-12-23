@@ -25,7 +25,7 @@ const EXTRAS: { id: string; label: string; href: string; perm: Permission }[] = 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const ctx = await requireAdmin();
   const owner = ctx.email.split('@')[0]!.replace(/[._-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-  const full = await corbelData(db(), owner, ctx.email);
+  const full = await corbelData(db(), ctx.email);
   const data = can(ctx.role, 'reports.read') ? full : withoutReports(full);
   // The AI photo wallet card is for people who can make AI photos. A missing wallet table must not break the dashboard.
   if (can(ctx.role, 'catalog.write')) data.wallet = await walletCard(db()).catch(() => undefined);

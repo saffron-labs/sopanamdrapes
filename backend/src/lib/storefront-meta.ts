@@ -1,6 +1,6 @@
 import type { SiteContent } from './site-content';
 
-export const PAGES: Record<string, { seo?: keyof SiteContent['seo']['pages']; policy?: keyof SiteContent['policies'] }> = {
+const PAGES: Record<string, { seo?: keyof SiteContent['seo']['pages']; policy?: keyof SiteContent['policies'] }> = {
   home: { seo: 'home' }, 'index.html': { seo: 'home' },
   'bridal.html': { seo: 'bridal' }, 'festive.html': { seo: 'festive' }, 'celebrations.html': { seo: 'celebrations' },
   'occasions.html': { seo: 'parties' }, 'everyday.html': { seo: 'everyday' }, 'accessories.html': { seo: 'ornaments' },

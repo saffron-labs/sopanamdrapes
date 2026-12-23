@@ -3,13 +3,13 @@ import type { Executor } from '@/db/client';
 import { ApiError } from './errors';
 import { rowsOf } from './sql-rows';
 
-export type RateResult = { ok: boolean; remaining: number; retryAfter: number };
+type RateResult = { ok: boolean; remaining: number; retryAfter: number };
 
 /**
  * Fixed-window counter stored in Postgres, so it works across serverless instances without Redis.
  * One atomic upsert per check.
  */
-export async function rateLimit(ex: Executor, key: string, limit: number, windowSec: number, now = Date.now()): Promise<RateResult> {
+async function rateLimit(ex: Executor, key: string, limit: number, windowSec: number, now = Date.now()): Promise<RateResult> {
   const window = Math.floor(now / 1000 / windowSec) * windowSec;
   const res = await ex.execute(sql`
     INSERT INTO rate_limits (key, window_start, count) VALUES (${key}, ${window}, 1)

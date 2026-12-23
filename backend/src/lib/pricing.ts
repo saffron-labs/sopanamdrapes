@@ -25,7 +25,7 @@ export type PromoRule = {
 
 export type LookInput = { sareeId: string; ornamentIds: string[]; qty: number };
 
-export type PricedLine = {
+type PricedLine = {
   lookIndex: number;
   kind: 'saree' | 'ornament';
   productId: string;
@@ -75,7 +75,7 @@ export function allocate(total: number, weights: number[]): number[] {
   return floors;
 }
 
-export type PromoCheck = { ok: true; discountPaise: number } | { ok: false; reason: string };
+type PromoCheck = { ok: true; discountPaise: number } | { ok: false; reason: string };
 
 export function evaluatePromo(rule: PromoRule, basePaise: number): PromoCheck {
   if (basePaise < rule.minSubtotalPaise) {

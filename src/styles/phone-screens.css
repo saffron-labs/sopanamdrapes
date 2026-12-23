@@ -28,9 +28,6 @@ body.ph-screen .sk-launch { display: none !important; }
 }
 .ph-logo { display: flex; align-items: center; gap: 8px; }
 .ph .ph-logo-svg { width: auto; height: 34px; display: block; color: var(--accent); }
-.ph-menu { display: grid; margin-bottom: 8px; border-radius: 18px; background: var(--tile); padding: 6px 16px; }
-.ph-menu a { padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
-.ph-menu a:last-child { border: 0; }
 
 /* search */
 .ph-search { display: flex; gap: 10px; margin: 6px 0 12px; }

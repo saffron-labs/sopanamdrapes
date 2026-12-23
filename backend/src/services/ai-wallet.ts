@@ -26,7 +26,7 @@ export async function walletBalance(ex: Executor): Promise<number> {
   return Number(r?.s ?? 0);
 }
 
-export const photoPrice = (s: Pick<Settings, 'aiSareePhotoPaise' | 'aiOrnamentPhotoPaise'>, item: WalletItem): number =>
+const photoPrice = (s: Pick<Settings, 'aiSareePhotoPaise' | 'aiOrnamentPhotoPaise'>, item: WalletItem): number =>
   item === 'saree' ? s.aiSareePhotoPaise : s.aiOrnamentPhotoPaise;
 
 export type WalletQuote = { eachPaise: number; totalPaise: number; balancePaise: number; enough: boolean; low: boolean };
@@ -138,7 +138,7 @@ export function monthStartIST(now = new Date()): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - IST);
 }
 
-export type WalletSummary = {
+type WalletSummary = {
   balancePaise: number; lowPaise: number; sareePhotoPaise: number; ornamentPhotoPaise: number;
   month: { photos: number; spentPaise: number; refundedPaise: number; rechargedPaise: number; costUsd: number | null };
   pending: number; manager: boolean;
@@ -173,7 +173,7 @@ async function summaryFor(db: Db, manager: boolean, since: Date, until: Date | n
   };
 }
 
-export type WalletRow = { id: string; kind: string; amountPaise: number; balancePaise: number; item: string | null; productId: string | null; label: string | null; note: string | null; createdBy: string; createdAt: Date; costUsd: number | null };
+type WalletRow = { id: string; kind: string; amountPaise: number; balancePaise: number; item: string | null; productId: string | null; label: string | null; note: string | null; createdBy: string; createdAt: Date; costUsd: number | null };
 
 /** Newest first, with the balance after each entry. Higgsfield cost only for wallet managers. */
 export async function walletHistory(db: Db, ctx: AdminCtx, opts: { page?: number; kind?: string } = {}): Promise<{ rows: WalletRow[]; pages: number }> {
@@ -233,7 +233,7 @@ export function shopView<Q extends CostFields>(q: Q, ctx: Pick<AdminCtx, 'email'
 }
 
 /** "2026-12" → the start and end of that month in India. */
-export function monthRange(month: string): { from: Date; to: Date } {
+function monthRange(month: string): { from: Date; to: Date } {
   const m = /^(\d{4})-(\d{2})$/.exec(month);
   if (!m || Number(m[2]) < 1 || Number(m[2]) > 12) throw badRequest('Month must look like 2026-12');
   const IST = 5.5 * 3600_000;
@@ -284,8 +284,8 @@ export async function opsSetPrices(db: Db, p: { sareePhotoRupees?: unknown; orna
 }
 
 /** Photos in one full set: a saree's four missing views (close-up, back, pallu, weave), an accessory's worn and close-up shots. */
-export const SAREE_SET = 4;
-export const ORNAMENT_SET = 2;
+const SAREE_SET = 4;
+const ORNAMENT_SET = 2;
 
 /** The small wallet card on the dashboard. */
 export async function walletCard(db: Db) {
