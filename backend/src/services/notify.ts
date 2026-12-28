@@ -8,7 +8,7 @@ import { sendOrderStage } from './whatsapp';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
 
-export type Mail = { to: string; subject: string; html: string };
+type Mail = { to: string; subject: string; html: string };
 let outbox: Mail[] | undefined;
 /** Tests capture outgoing mail instead of sending it. */
 export function captureMail(on: boolean): Mail[] {
@@ -16,7 +16,7 @@ export function captureMail(on: boolean): Mail[] {
   return outbox ?? [];
 }
 
-export async function sendEmail(mail: Mail): Promise<void> {
+async function sendEmail(mail: Mail): Promise<void> {
   if (outbox) { outbox.push(mail); return; }
   const key = env().RESEND_API_KEY;
   if (!key) { console.info(`[mail:dev] to=${mail.to} subject=${mail.subject}`); return; }

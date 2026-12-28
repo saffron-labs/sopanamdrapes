@@ -5,9 +5,9 @@ import { rowsOf } from '@/lib/sql-rows';
 
 // ───────────── Collecting ─────────────
 export const TRACK_TYPES = ['pageview', 'heartbeat', 'view_product', 'add_to_cart', 'begin_checkout', 'purchase'] as const;
-export type TrackType = (typeof TRACK_TYPES)[number];
+type TrackType = (typeof TRACK_TYPES)[number];
 
-export type TrackInput = {
+type TrackInput = {
   sid: string; vid: string; type: TrackType; path: string;
   ref?: string; utm?: string; pid?: string; label?: string; valuePaise?: number; isNew?: boolean; device?: 'mobile' | 'tablet' | 'desktop';
 };
@@ -15,7 +15,7 @@ export type TrackInput = {
 const BOT = /bot|crawl|spider|slurp|preview|headless|lighthouse|pingdom|uptime|curl|wget|python-requests|facebookexternalhit|whatsapp/i;
 
 /** Names a visit by where it came from. Only the host of the referrer is kept. */
-export function sourceOf(ref: string | undefined, utm: string | undefined): string {
+function sourceOf(ref: string | undefined, utm: string | undefined): string {
   const u = (utm ?? '').toLowerCase();
   const h = (ref ?? '').toLowerCase();
   const probe = `${u} ${h}`;
@@ -52,7 +52,7 @@ export async function recordTrack(db: Db, i: TrackInput, ua: string): Promise<vo
   });
 }
 
-export type LeadInput = { name: string; phone: string; via: string; vid?: string; converted?: boolean; valuePaise?: number };
+type LeadInput = { name: string; phone: string; via: string; vid?: string; converted?: boolean; valuePaise?: number };
 
 export async function recordLead(db: Db, i: LeadInput): Promise<void> {
   await db.insert(leads).values({
@@ -80,8 +80,6 @@ const FEED: Record<string, (p: string, l: string | null) => string> = {
   begin_checkout: () => 'Started checkout',
   purchase: () => 'Placed an order',
 };
-
-export type LiveSnapshot = Awaited<ReturnType<typeof liveSnapshot>>;
 
 export async function liveSnapshot(db: Db) {
   const [sessions, feed] = await Promise.all([

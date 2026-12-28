@@ -1,8 +1,8 @@
 'use client';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
-export type WizardStep = { id: string; title: string; hint: string; node: ReactNode };
-export type SummaryRow = { label: string; name: string; fmt?: 'rupees' | 'percent' | 'lines' | 'multi' };
+type WizardStep = { id: string; title: string; hint: string; node: ReactNode };
+type SummaryRow = { label: string; name: string; fmt?: 'rupees' | 'percent' | 'lines' | 'multi' };
 
 type Props = {
   action: (f: FormData) => void | Promise<void>;

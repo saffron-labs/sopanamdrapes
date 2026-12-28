@@ -7,7 +7,7 @@ import { ApiError } from '@/lib/errors';
 // A WhatsApp authentication template avoids DLT but needs a verified Meta business. Verify the
 // request shapes below against the provider's current docs when credentials are available.
 
-export type OtpSender = (phoneE164: string, code: string) => Promise<void>;
+type OtpSender = (phoneE164: string, code: string) => Promise<void>;
 
 const consoleSender: OtpSender = async (phone, code) => {
   if (env().NODE_ENV === 'production') throw new Error('Console OTP driver is disabled in production');

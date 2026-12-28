@@ -27,7 +27,7 @@ export function validateNewPassword(password: string, email: string) {
   if (/^(.)\1+$/.test(password) || ['password1234', '123456789012', 'qwertyuiopas'].includes(password.toLowerCase())) throw badRequest('Choose a less guessable password');
 }
 
-export function ipAllowed(ip: string): boolean {
+function ipAllowed(ip: string): boolean {
   const list = env().ADMIN_IP_ALLOWLIST;
   return list.length === 0 || list.includes(ip);
 }

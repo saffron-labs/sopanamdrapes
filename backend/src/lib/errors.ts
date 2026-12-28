@@ -1,4 +1,4 @@
-export type ErrorCode =
+type ErrorCode =
   | 'bad_request' | 'unauthorized' | 'forbidden' | 'not_found' | 'conflict' | 'rate_limited'
   | 'out_of_stock' | 'invalid_promo' | 'payment_failed' | 'unprocessable' | 'internal';
 

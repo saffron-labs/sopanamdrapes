@@ -38,7 +38,7 @@ const schema = z.object({
   WALLET_OPS_KEY: z.string().min(32, 'WALLET_OPS_KEY must be at least 32 characters').optional(),
 });
 
-export type Env = z.infer<typeof schema>;
+type Env = z.infer<typeof schema>;
 
 let cached: Env | undefined;
 

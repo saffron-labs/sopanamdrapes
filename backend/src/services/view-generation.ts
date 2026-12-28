@@ -48,7 +48,7 @@ const IMPROVE = 'Remake the first reference photo as a high-end fashion catalogu
 
 const sareeText = (row: Pick<Row, 'name' | 'colour' | 'fabric'>) => [row.colour, row.fabric, row.name].filter(Boolean).join(', ') || 'see the reference';
 
-export const promptFor = (view: ViewKey, row: Pick<Row, 'name' | 'colour' | 'fabric'>, opts: { improve?: boolean } = {}) =>
+const promptFor = (view: ViewKey, row: Pick<Row, 'name' | 'colour' | 'fabric'>, opts: { improve?: boolean } = {}) =>
   `${opts.improve && view === 'model' ? IMPROVE : VIEW_PROMPTS[view]} The saree: ${sareeText(row)}. ${KEEP}`;
 
 // ───────── style suggestion looks: the saree worn with that look's accessories ─────────
@@ -60,10 +60,10 @@ const LOOK_MOODS: Record<LookKey, string> = {
 };
 const MAX_LOOK_ORNAMENTS = 6;
 
-export type LookPiece = { id: string; name: string; slot: string; photo: string };
+type LookPiece = { id: string; name: string; slot: string; photo: string };
 
 /** How the look's reference photos are sent: the Full view to edit, the accessories (one board or one photo each), and maybe a weave close-up. */
-export type LookLayout = { board: boolean; detail: boolean };
+type LookLayout = { board: boolean; detail: boolean };
 
 /** Editing keeps the Full view's framing: asking for a closer crop made the model cut off the head. 2k keeps the jewellery sharp. */
 const LOOK_FRAMING = 'Keep the framing of reference photo 1: the whole head, face and hair fully in frame with space above the head, nothing cropped at the top or the feet.';
@@ -72,7 +72,7 @@ const LOOK_FRAMING = 'Keep the framing of reference photo 1: the whole head, fac
  * One prompt naming every reference photo in the order it is sent. The model edits the saree's Full view photo and only
  * adds the jewellery, so the saree, model and setting stay as they are.
  */
-export function lookPrompt(look: LookKey, row: Pick<Row, 'name' | 'colour' | 'fabric'>, pieces: Pick<LookPiece, 'name' | 'slot'>[], layout: LookLayout) {
+function lookPrompt(look: LookKey, row: Pick<Row, 'name' | 'colour' | 'fabric'>, pieces: Pick<LookPiece, 'name' | 'slot'>[], layout: LookLayout) {
   const named = (p: Pick<LookPiece, 'name' | 'slot'>) => `the ${p.slot} (${p.name})`;
   const board = layout.board && pieces.length > 1;
   const accessories = board
@@ -224,7 +224,7 @@ export async function startGeneration(db: Db, ctx: AdminCtx, ids: string[], opts
 // ───────── results ─────────
 
 /** Applies a Higgsfield status to a job: on success the photo is copied into our storage and waits for approval. */
-export async function applyStatus(db: Db, g: Gen, st: HfStatus, hf?: HfClient): Promise<Gen['status']> {
+async function applyStatus(db: Db, g: Gen, st: HfStatus, hf?: HfClient): Promise<Gen['status']> {
   if (g.status !== 'queued' && g.status !== 'in_progress') return g.status;
   if (st.status === 'queued' || st.status === 'in_progress') {
     if (st.status !== g.status) await db.update(viewGenerations).set({ status: st.status, updatedAt: new Date() }).where(eq(viewGenerations.id, g.id));
