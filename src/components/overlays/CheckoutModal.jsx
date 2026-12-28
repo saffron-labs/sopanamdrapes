@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ORN, saree, sareeSrc, ornSrc } from '../../data/catalog';
+import { ORN, RULES, saree, sareeSrc, ornSrc } from '../../data/catalog';
 import { useShop } from '../../context/ShopContext';
 import { inr } from '../../lib/format';
 import { CloseIcon } from '../icons';
@@ -68,6 +68,9 @@ function Summary({ bag }) {
 
 function Confirmation({ order, onViewOrders }) {
   const { id, items, total, customer, payVal, paymentMethod } = order;
+  // Same rules as the product page's delivery box (Store settings), so the promise matches.
+  const est = estimate(customer.pincode);
+  const dispatch = (RULES.delivery || { dispatchDays: 2 }).dispatchDays;
   const lines = items
     .map((b) =>
       b.kind === 'orn'
@@ -92,12 +95,12 @@ function Confirmation({ order, onViewOrders }) {
           <span>Your pieces are checked and packed.</span>
         </li>
         <li>
-          <b>Within 24 hours</b>
+          <b>{dispatch <= 1 ? 'Within 24 hours' : `Within ${dispatch} working days`}</b>
           <span>Your parcel leaves our store and we send the tracking link.</span>
         </li>
         <li>
           <b>Delivery</b>
-          <span>At your door in 4–6 business days{payVal === 'cod' ? ', pay in cash on arrival' : ''}.</span>
+          <span>At your door by {shortDate(est.to)} ({est.min}–{est.max} working days){payVal === 'cod' ? ', pay in cash on arrival' : ''}.</span>
         </li>
       </ol>
       <div className="co-total">
