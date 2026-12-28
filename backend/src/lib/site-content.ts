@@ -39,6 +39,56 @@ export const MENU_KEYS = ['bridal', 'festive', 'celebrations', 'parties', 'every
 export const SEO_KEYS = ['home', 'bridal', 'festive', 'celebrations', 'parties', 'everyday', 'ornaments', 'styling'] as const;
 export const POLICY_KEYS = ['returns', 'shipping', 'privacy', 'terms'] as const;
 
+/** The festival's colour: used on the announcement bar, offer tags and pop-up. 'none' keeps the everyday maroon. */
+export const FESTIVE_THEMES = ['none', 'onam', 'vishu', 'deepavali', 'christmas', 'perunnal', 'pongal', 'wedding'] as const;
+/** 'garland': a real marigold and mango-leaf thoranam photo hangs under the menu. */
+export const FESTIVE_DECOR = ['none', 'garland'] as const;
+/** Background of the moving announcement bar: the festival colour, a plain brand colour, or a gradient. */
+export const FESTIVE_BARS = ['festival', 'maroon', 'emerald', 'ink', 'maroon-gold', 'emerald-gold', 'plum-maroon', 'kasavu', 'marigold', 'zari-night'] as const;
+/** Collections a festive sale can be limited to (saree worlds, as the admin names them). */
+export const SALE_WORLDS = ['bridal', 'festive', 'celebrations', 'occasions', 'everyday'] as const;
+
+// Every festive field has a default, so festival banners saved before these existed still parse (arrays are not
+// filled by withDefaults, and a failed parse would drop the whole site back to the built-in copy).
+const LOOK_DEFAULT = { theme: 'none', decor: 'none', bar: 'festival' } as const;
+const festiveLook = z.object({
+  theme: z.enum(FESTIVE_THEMES).default('none'),
+  decor: z.enum(FESTIVE_DECOR).catch('none').default('none'),
+  bar: z.enum(FESTIVE_BARS).catch('festival').default('festival'),
+}).default(LOOK_DEFAULT);
+
+const POPUP_DEFAULT = {
+  on: false, image: '', eyebrow: '', headline: '', text: '', button: 'Shop the offer', link: '/festive.html',
+  code: '', delay: 4, where: 'all', repeat: 'once',
+} as const;
+const festivePopup = z.object({
+  on: z.boolean().default(false),
+  /** Empty uses the built-in festive still life (img/festive-still-life.jpg). */
+  image: photo.default(''),
+  eyebrow: text(60).default(''), headline: text(120).default(''), text: text(300).default(''),
+  button: text(40).default('Shop the offer'), link: siteLink.default('/festive.html'),
+  /** A promo code from Promo codes, shown with a Copy button. Empty shows none. */
+  code: z.string().regex(/^[A-Z0-9]{0,24}$/, 'promo codes use capital letters and numbers').default(''),
+  /** Seconds after the page opens. */
+  delay: z.number().int().min(0).max(60).default(4),
+  where: z.enum(['all', 'home']).default('all'),
+  /** once: once per shopper for this festival; session: once per visit; daily: at most once a day. */
+  repeat: z.enum(['once', 'session', 'daily']).default('once'),
+}).default(POPUP_DEFAULT);
+
+const SALE_DEFAULT = { percent: 0, appliesTo: 'all' as const, label: '', countdown: false };
+const festiveSale = z.object({
+  /** Festive discount, % off the MRP. 0 = no sale. A product's own bigger discount still wins; they never add up. */
+  percent: z.number().int().min(0).max(70).default(0),
+  appliesTo: z.enum(['all', 'sarees', 'accessories']).default('all'),
+  /** Only sarees in these collections. Empty = every saree. Accessories are never limited by collection. */
+  worlds: z.array(z.enum(SALE_WORLDS)).max(SALE_WORLDS.length).default([]),
+  /** Short tag on product cards, e.g. "Onam offer". Empty shows the festival name. */
+  label: text(30).default(''),
+  /** "Offer ends in 2 days" in the announcement bar. */
+  countdown: z.boolean().default(false),
+}).default(() => ({ ...SALE_DEFAULT, worlds: [] }));
+
 export const festivalSchema = z.object({
   id: z.string().regex(/^[a-z0-9]{6,16}$/),
   name: text(60).min(1, 'give the banner a name'),
@@ -47,6 +97,9 @@ export const festivalSchema = z.object({
   eyebrow: text(60), headline: text(120),
   button: text(40), link: siteLink,
   announcement: text(200),
+  look: festiveLook,
+  popup: festivePopup,
+  sale: festiveSale,
 }).refine((f) => f.start <= f.end, { message: 'the end date is before the start date', path: ['end'] });
 
 export const siteContentSchema = z.object({
@@ -82,6 +135,7 @@ export const siteContentSchema = z.object({
 
 export type SiteContent = z.infer<typeof siteContentSchema>;
 export type Festival = z.infer<typeof festivalSchema>;
+export type FestiveSaleRule = Festival['sale'];
 export type HistoryEntry = { at: string; by: string; content: SiteContent };
 
 export const DEFAULT_SITE = siteContentSchema.parse(DEFAULTS);

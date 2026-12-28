@@ -22,7 +22,17 @@ export function SiteNotices() {
       )}
       {text && (
         <div className="sd-announce" role="note">
-          {text}
+          <span className="sr-only">{text}</span>
+          {/* Two identical halves slide left by one half, so the loop never jumps. */}
+          <div className="sd-marquee" aria-hidden="true" style={{ '--sd-marquee-s': `${Math.max(18, text.length * 0.9)}s` }}>
+            {[0, 1].map((half) => (
+              <div className="sd-marquee-half" key={half}>
+                {[0, 1, 2, 3].map((i) => (
+                  <span key={i}>{text}</span>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </>

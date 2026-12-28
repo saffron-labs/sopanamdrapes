@@ -4,6 +4,7 @@ import { ORN, RULES, SLOT_LABEL } from '../data/catalog';
 import { useShop } from '../context/ShopContext';
 import { setPageContext } from '../context/shopperContext';
 import { inr } from '../lib/format';
+import { offText } from '../lib/festive';
 import { track } from '../lib/track';
 import { prepareCarry } from '../lib/carry';
 import { CARE, SLOT_NOTE, pairings, related } from '../lib/accessoryInfo';
@@ -80,7 +81,7 @@ function Related({ o }) {
         {list.map((x) => (
           <Link key={x.id} className="pdp-related-card" to={accessoryLink(x.id)}>
             <span className="pdp-related-art orn-related-art">
-              {x.mrp > x.eff && <span className="card-badge">{Math.round((1 - x.eff / x.mrp) * 100)}% off</span>}
+              {x.mrp > x.eff && <span className={`card-badge${x.fest ? ' fest' : ''}`}>{offText(x)}</span>}
               <OrnImg id={x.id} alt={x.name} loading="lazy" />
               <RatingBadge id={x.id} className="on-photo" />
             </span>
@@ -140,7 +141,7 @@ export function AccessoryPage() {
               {off > 0 && (
                 <>
                   <s>{inr(o.mrp)}</s>
-                  <span className="pdp-off">{off}% off</span>
+                  <span className={`pdp-off${o.fest ? ' fest' : ''}`}>{offText(o)}</span>
                 </>
               )}
             </div>

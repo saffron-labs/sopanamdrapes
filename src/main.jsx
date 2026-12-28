@@ -5,6 +5,7 @@ import App from './App';
 import { loadLiveCatalogue } from './lib/liveCatalogue';
 import { loadLiveSite } from './lib/liveSite';
 import { applySite } from './data/site';
+import { previewSale } from './lib/festive';
 import { ShopProvider } from './context/ShopContext';
 import './styles/home.css';
 import './styles/motion.css';
@@ -20,6 +21,7 @@ import './styles/brand.css';
 import './styles/card-a.css';
 import './styles/site-content.css';
 import './styles/trust.css';
+import './styles/festive.css';
 
 /**
  * Where the site lives: '/sopanamdrapes' on GitHub Pages, '' on Vercel or locally.
@@ -40,6 +42,7 @@ document.head.prepend(base);
 // A problem here must never stop the page from drawing: the built-in copy stays.
 Promise.all([loadLiveCatalogue(), loadLiveSite()]).then(([, site]) => {
   if (site) applySite(site);
+  previewSale();
 }).catch((e) => console.error('[site content]', e)).then(() =>
   createRoot(document.getElementById('root')).render(
   <StrictMode>
