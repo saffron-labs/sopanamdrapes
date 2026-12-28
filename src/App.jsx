@@ -15,7 +15,6 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { OrnamentsPage } from './pages/OrnamentsPage';
 import { ProductPage } from './pages/ProductPage';
 import { AccessoryPage } from './pages/AccessoryPage';
-import { LookbookPreviewPage } from './pages/LookbookPreviewPage';
 import { usePhone } from './phone/usePhone';
 import { PhoneHome } from './phone/PhoneHome';
 import { PhoneListing } from './phone/PhoneListing';
@@ -101,7 +100,6 @@ export default function App() {
         <Route path="/styling-room.html" element={phone ? <PhoneStylingRoom /> : <StylingRoomPage />} />
         <Route path="/saree.html" element={phone ? <PhoneProduct /> : <ProductPage />} />
         <Route path="/accessory.html" element={phone ? <PhoneAccessory /> : <AccessoryPage />} />
-        <Route path="/lookbook.html" element={<LookbookPreviewPage />} />
         {POLICY_PAGES.map(([key, path]) => (
           <Route key={key} path={path} element={<PolicyPage policy={key} />} />
         ))}
