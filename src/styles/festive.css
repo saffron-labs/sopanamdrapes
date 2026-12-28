@@ -19,7 +19,17 @@ html[data-festive="wedding"] { --fest: #7a1f2b; }
   :root:not([data-theme="light"]) { --fest-ink: var(--zari); }
 }
 
-body.is-festive .sd-announce { background: var(--fest); color: var(--fest-on); }
+body.is-festive .sd-announce { background: var(--fest-bar, var(--fest)); color: var(--fest-bar-on, var(--fest-on)); }
+/* Announcement bar colours the owner can pick (keep in step with BARS in admin festivals.tsx) */
+html[data-fest-bar="maroon"] { --fest-bar: #6e1b2b; }
+html[data-fest-bar="emerald"] { --fest-bar: #0f4d3a; }
+html[data-fest-bar="ink"] { --fest-bar: #1f1a17; --fest-bar-on: #e9d6a4; }
+html[data-fest-bar="maroon-gold"] { --fest-bar: linear-gradient(90deg, #4f1220 0%, #7a1f2b 55%, #9a6a2c 100%); }
+html[data-fest-bar="emerald-gold"] { --fest-bar: linear-gradient(90deg, #0a3529 0%, #0f4d3a 55%, #8a6a2a 100%); }
+html[data-fest-bar="plum-maroon"] { --fest-bar: linear-gradient(90deg, #44143c 0%, #6e1b2b 100%); }
+html[data-fest-bar="kasavu"] { --fest-bar: linear-gradient(90deg, #f4ead6 0%, #e4c784 50%, #f4ead6 100%); --fest-bar-on: #3a2412; }
+html[data-fest-bar="marigold"] { --fest-bar: linear-gradient(90deg, #a83c17 0%, #d47a26 50%, #a83c17 100%); }
+html[data-fest-bar="zari-night"] { --fest-bar: linear-gradient(90deg, #1c1714 0%, #3d2b1b 50%, #1c1714 100%); --fest-bar-on: #e9d6a4; }
 
 /* ── Marigold and mango-leaf thoranam (a real photo, cut out) hanging under the header ── */
 .sd-decor {

@@ -16,12 +16,15 @@ function useFestiveTheme() {
   const f = currentFestival();
   const theme = f && f.look.theme !== 'none' ? f.look.theme : '';
   const festive = !!f;
+  const bar = f && f.look.bar && f.look.bar !== 'festival' ? f.look.bar : '';
   useEffect(() => {
     const root = document.documentElement;
     if (theme) root.dataset.festive = theme;
     else delete root.dataset.festive;
+    if (bar) root.dataset.festBar = bar;
+    else delete root.dataset.festBar;
     document.body.classList.toggle('is-festive', festive);
-  }, [theme, festive]);
+  }, [theme, bar, festive]);
 }
 
 /** A marigold and mango-leaf thoranam hanging under the header, like over a doorway. Decorative only. */

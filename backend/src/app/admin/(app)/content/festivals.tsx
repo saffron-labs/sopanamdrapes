@@ -3,7 +3,7 @@
 // whole site, a pop-up, and a festive discount. Everything runs only on the festival's dates (India time) and goes
 // back to normal by itself afterwards. Saved with the rest of the site content: draft → preview → publish.
 import { useId, useState } from 'react';
-import { FESTIVE_THEMES, SALE_WORLDS, type Festival, type SiteContent } from '@/lib/site-content';
+import { FESTIVE_BARS, FESTIVE_THEMES, SALE_WORLDS, type Festival, type SiteContent } from '@/lib/site-content';
 import { PhotoField } from './photo-field';
 import { Card, HEADLINE_HINT, LinkPicker, Text } from './fields';
 
@@ -27,6 +27,20 @@ export const THEMES: Record<(typeof FESTIVE_THEMES)[number], { name: string; col
 };
 const STILL_LIFE = '/img/festive-still-life.jpg';
 
+/** Announcement bar backgrounds (same values as the storefront's festive.css). */
+const BARS: Record<(typeof FESTIVE_BARS)[number], { name: string; bg: string; on: string }> = {
+  festival: { name: 'Festival colour', bg: '', on: '#fbf6ec' },
+  maroon: { name: 'Maroon', bg: '#6e1b2b', on: '#fbf6ec' },
+  emerald: { name: 'Emerald', bg: '#0f4d3a', on: '#fbf6ec' },
+  ink: { name: 'Ink and gold', bg: '#1f1a17', on: '#e9d6a4' },
+  'maroon-gold': { name: 'Maroon to gold', bg: 'linear-gradient(90deg, #4f1220 0%, #7a1f2b 55%, #9a6a2c 100%)', on: '#fbf6ec' },
+  'emerald-gold': { name: 'Emerald to gold', bg: 'linear-gradient(90deg, #0a3529 0%, #0f4d3a 55%, #8a6a2a 100%)', on: '#fbf6ec' },
+  'plum-maroon': { name: 'Plum to maroon', bg: 'linear-gradient(90deg, #44143c 0%, #6e1b2b 100%)', on: '#fbf6ec' },
+  kasavu: { name: 'Kasavu ivory and gold', bg: 'linear-gradient(90deg, #f4ead6 0%, #e4c784 50%, #f4ead6 100%)', on: '#3a2412' },
+  marigold: { name: 'Marigold', bg: 'linear-gradient(90deg, #a83c17 0%, #d47a26 50%, #a83c17 100%)', on: '#fbf6ec' },
+  'zari-night': { name: 'Zari night', bg: 'linear-gradient(90deg, #1c1714 0%, #3d2b1b 50%, #1c1714 100%)', on: '#e9d6a4' },
+};
+
 const WORLD_NAMES: Record<(typeof SALE_WORLDS)[number], string> = {
   bridal: 'Bridal', festive: 'Festive', celebrations: 'Celebrations', occasions: 'Occasions', everyday: 'Everyday',
 };
@@ -48,7 +62,7 @@ function fromTemplate(t: Template | null, c: SiteContent, today: string): Festiv
     id: newId(), name: t?.name ?? '', start: today, end: addDays(today, (t?.days ?? 7) - 1),
     image: c.home.hero.image, imagePhone: c.home.phoneHero.image, focus: '50% 50%',
     eyebrow: t?.eyebrow ?? 'Sopanam Drapes', headline: t?.headline ?? '', button: 'Shop the edit', link: '/festive.html', announcement: t?.announcement ?? '',
-    look: { theme: t?.theme ?? 'none', decor: t?.garland ? 'garland' : 'none' },
+    look: { theme: t?.theme ?? 'none', decor: t?.garland ? 'garland' : 'none', bar: 'festival' },
     popup: { on: !!t, image: '', eyebrow: t?.popup[0] ?? '', headline: t?.popup[1] ?? '', text: t?.popup[2] ?? '', button: 'Shop the offer', link: '/festive.html', code: '', delay: 4, where: 'all', repeat: 'once' },
     sale: { percent: 0, appliesTo: 'all', worlds: [], label: t?.label ?? '', countdown: false },
   };
@@ -160,6 +174,21 @@ function FestivalCard({ f, at, set, today, canPreview, promos, onRemove }: {
               <span>{THEMES[k].name}</span>
             </button>
           ))}
+        </div>
+        <div className="sc-bars">
+          <strong>Moving offer bar at the top</strong>
+          <div role="radiogroup" aria-label="Offer bar colour">
+            {FESTIVE_BARS.map((k) => {
+              const bar = BARS[k];
+              const bg = bar.bg || THEMES[f.look.theme].colour;
+              return (
+                <button key={k} type="button" role="radio" aria-checked={f.look.bar === k} className={`sc-barpick${f.look.bar === k ? ' on' : ''}`} onClick={() => set(at('look', 'bar'), k)}>
+                  <span className="sc-bar-sw" style={{ background: bg, color: bar.on }}>{f.announcement.trim() || 'Festive offer'}</span>
+                  <span>{bar.name}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
         <div className="sc-garland">
           <img src="/img/festive-garland.webp" alt="" />

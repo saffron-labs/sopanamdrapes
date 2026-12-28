@@ -43,15 +43,18 @@ export const POLICY_KEYS = ['returns', 'shipping', 'privacy', 'terms'] as const;
 export const FESTIVE_THEMES = ['none', 'onam', 'vishu', 'deepavali', 'christmas', 'perunnal', 'pongal', 'wedding'] as const;
 /** 'garland': a real marigold and mango-leaf thoranam photo hangs under the menu. */
 export const FESTIVE_DECOR = ['none', 'garland'] as const;
+/** Background of the moving announcement bar: the festival colour, a plain brand colour, or a gradient. */
+export const FESTIVE_BARS = ['festival', 'maroon', 'emerald', 'ink', 'maroon-gold', 'emerald-gold', 'plum-maroon', 'kasavu', 'marigold', 'zari-night'] as const;
 /** Collections a festive sale can be limited to (saree worlds, as the admin names them). */
 export const SALE_WORLDS = ['bridal', 'festive', 'celebrations', 'occasions', 'everyday'] as const;
 
 // Every festive field has a default, so festival banners saved before these existed still parse (arrays are not
 // filled by withDefaults, and a failed parse would drop the whole site back to the built-in copy).
-const LOOK_DEFAULT = { theme: 'none', decor: 'none' } as const;
+const LOOK_DEFAULT = { theme: 'none', decor: 'none', bar: 'festival' } as const;
 const festiveLook = z.object({
   theme: z.enum(FESTIVE_THEMES).default('none'),
   decor: z.enum(FESTIVE_DECOR).catch('none').default('none'),
+  bar: z.enum(FESTIVE_BARS).catch('festival').default('festival'),
 }).default(LOOK_DEFAULT);
 
 const POPUP_DEFAULT = {
