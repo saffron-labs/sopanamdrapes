@@ -47,7 +47,7 @@ export function hotp(secret: string, counter: number, digits = 6): string {
   return String(code % 10 ** digits).padStart(digits, '0');
 }
 
-export const TOTP_PERIOD = 30;
+const TOTP_PERIOD = 30;
 
 export function totpStep(now = Date.now()): number {
   return Math.floor(now / 1000 / TOTP_PERIOD);

@@ -27,7 +27,7 @@ export function sessionCookie(token: string, expires: Date): string {
 }
 export const clearSessionCookie = (): string => `${SESSION_COOKIE()}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${env().NODE_ENV === 'production' ? '; Secure' : ''}`;
 
-export type Ctx<B, P> = { req: Request; db: Db; ip: string; ua: string; body: B; params: P; query: URLSearchParams; session: CustomerSession; token: string | undefined };
+type Ctx<B, P> = { req: Request; db: Db; ip: string; ua: string; body: B; params: P; query: URLSearchParams; session: CustomerSession; token: string | undefined };
 
 type Opts<B> = {
   auth?: 'customer' | 'none';
@@ -69,7 +69,7 @@ export async function readTextCapped(req: Request, max: number): Promise<string>
 }
 
 /** Reads a JSON body with a hard size cap, without trusting Content-Length alone. */
-export async function readJson(req: Request): Promise<unknown> {
+async function readJson(req: Request): Promise<unknown> {
   const declared = Number(req.headers.get('content-length') ?? 0);
   if (declared > MAX_BODY_BYTES) throw new ApiError('bad_request', 'Request is too large');
   const type = req.headers.get('content-type') ?? '';

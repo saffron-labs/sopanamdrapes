@@ -7,7 +7,7 @@ import { assertCan } from '@/lib/rbac';
 import { getOrderDetail, transitionOrder, type TransitionOpts } from './orders';
 import { refundOrder } from './refunds';
 
-export type OrderFilter = { status?: string; payment?: string; q?: string; page?: number; pageSize?: number };
+type OrderFilter = { status?: string; payment?: string; q?: string; page?: number; pageSize?: number };
 
 function where(f: OrderFilter): SQL | undefined {
   const c: SQL[] = [];

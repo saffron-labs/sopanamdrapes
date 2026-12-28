@@ -6,7 +6,7 @@ import type { GoogleProfile } from './auth';
 const GOOGLE_ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
 const certs = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
 
-export type GoogleVerifier = (credential: string) => Promise<GoogleProfile>;
+type GoogleVerifier = (credential: string) => Promise<GoogleProfile>;
 
 /**
  * Checks a Google ID token the browser got from "Sign in with Google": signature against Google's published keys,

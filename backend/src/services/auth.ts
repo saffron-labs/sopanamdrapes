@@ -43,7 +43,7 @@ export async function requestOtp(db: Db, rawPhone: string, ip: string) {
   return { ok: true as const, expiresInSec: OTP_TTL_MS / 1000, resendInSec: RESEND_COOLDOWN_SEC };
 }
 
-export type SessionInfo = { token: string; customer: { id: string; phone: string | null; name: string; email: string | null }; expiresAt: Date; isNew: boolean };
+type SessionInfo = { token: string; customer: { id: string; phone: string | null; name: string; email: string | null }; expiresAt: Date; isNew: boolean };
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 type Meta = { ip: string; ua: string };
@@ -151,10 +151,6 @@ export async function getSession(db: Db, token: string | undefined): Promise<Cus
 
 export async function logout(db: Db, token: string | undefined) {
   if (token) await db.delete(sessions).where(eq(sessions.idHash, hmac(token, 'session')));
-}
-
-export async function logoutEverywhere(db: Db, customerId: string) {
-  await db.delete(sessions).where(eq(sessions.customerId, customerId));
 }
 
 export async function purgeExpiredAuth(db: Db) {

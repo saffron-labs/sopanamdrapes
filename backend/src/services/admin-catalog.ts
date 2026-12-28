@@ -33,7 +33,7 @@ const common = {
   position: z.number().int().min(0).max(100_000).default(0),
 };
 
-export const sareeInput = z.object({
+const sareeInput = z.object({
   ...common,
   colour: z.string().trim().max(60).default(''),
   fabric: z.string().trim().max(80).default(''),
@@ -42,14 +42,11 @@ export const sareeInput = z.object({
   tags: lines(15, 40).default([]),
 }).refine((v) => !v.discountStartsAt || !v.discountEndsAt || v.discountStartsAt < v.discountEndsAt, { message: 'Discount must end after it starts', path: ['discountEndsAt'] });
 
-export const ornamentInput = z.object({
+const ornamentInput = z.object({
   ...common,
   slot: z.enum(SLOTS),
   material: z.string().trim().max(80).default('Fashion jewellery'),
 }).refine((v) => !v.discountStartsAt || !v.discountEndsAt || v.discountStartsAt < v.discountEndsAt, { message: 'Discount must end after it starts', path: ['discountEndsAt'] });
-
-export type SareeInput = z.infer<typeof sareeInput>;
-export type OrnamentInput = z.infer<typeof ornamentInput>;
 
 function searchConds(kind: Kind, f: { q?: string; lowStock?: boolean }) {
   const t = table(kind);
@@ -151,7 +148,7 @@ export async function setProductStatus(db: Db, ctx: AdminCtx, kind: Kind, id: st
   });
 }
 
-export type DeleteResult = { deleted: { id: string; name: string }[]; blocked: { id: string; name: string; why: string }[] };
+type DeleteResult = { deleted: { id: string; name: string }[]; blocked: { id: string; name: string; why: string }[] };
 
 /**
  * Deletes products for good. Meant for test items. A product stays (and should be archived instead) when:

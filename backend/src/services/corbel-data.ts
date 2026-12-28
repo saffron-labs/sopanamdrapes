@@ -17,7 +17,7 @@ const UI: Record<string, UiStatus | undefined> = {
   pending_payment: 'pending', placed: 'pending', confirmed: 'paid', packed: 'packed', shipped: 'shipped', delivered: 'delivered', closed: 'delivered', return_requested: 'delivered',
 };
 
-export async function corbelData(db: Db, ownerName: string, ownerEmail: string): Promise<CorbelData> {
+export async function corbelData(db: Db, ownerEmail: string): Promise<CorbelData> {
   const nowRow = rowsOf<{ y: number; m: number }>(await db.execute(sql`select extract(year from now() at time zone ${IST})::int as y, extract(month from now() at time zone ${IST})::int - 1 as m`))[0]!;
   const year = Number(nowRow.y), month = Number(nowRow.m);
 

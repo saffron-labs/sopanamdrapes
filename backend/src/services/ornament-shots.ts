@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { and, desc, eq, gte, inArray, isNotNull, lt, sql } from 'drizzle-orm';
 import type { Db } from '@/db/client';
-import { ornamentGenerations, ornaments, SHOT_KEYS, viewGenerations, type ShotKey, type Slot } from '@/db/schema';
+import { ornamentGenerations, ornaments, SHOT_KEYS, type ShotKey, type Slot } from '@/db/schema';
 import { audit, type AdminCtx } from '@/lib/audit';
 import { badRequest, notFound } from '@/lib/errors';
 import { assertCan } from '@/lib/rbac';
@@ -16,12 +16,12 @@ import { spentTodayUsd } from './view-generation';
 
 type Row = typeof ornaments.$inferSelect;
 type Gen = typeof ornamentGenerations.$inferSelect;
-export type Shots = Partial<Record<ShotKey, string>>;
+type Shots = Partial<Record<ShotKey, string>>;
 
 const MAX_IMAGES = 8;
 const PENDING = ['queued', 'in_progress'] as const;
 const MAX_RESULT_BYTES = 15 * 1024 * 1024;
-export const GENERATED_SHOTS: ShotKey[] = ['worn', 'close'];
+const GENERATED_SHOTS: ShotKey[] = ['worn', 'close'];
 
 let override: HfClient | undefined;
 export const setHfClient = (c: HfClient | undefined) => { override = c; };
@@ -71,7 +71,7 @@ export function pruneShots(shots: Shots, images: string[]): Shots {
 }
 
 /** The real product photo that generated shots are made from. */
-export const sourceFor = (r: Pick<Row, 'shots' | 'images'>): string | undefined => r.shots.product ?? r.images.find((u) => !Object.values(r.shots).includes(u));
+const sourceFor = (r: Pick<Row, 'shots' | 'images'>): string | undefined => r.shots.product ?? r.images.find((u) => !Object.values(r.shots).includes(u));
 
 /** Puts an uploaded photo in one of the three slots, replacing what was there. */
 export async function setShotPhoto(db: Db, ctx: AdminCtx, id: string, shot: ShotKey, bytes: Uint8Array): Promise<string> {
@@ -192,7 +192,7 @@ export async function startShots(db: Db, ctx: AdminCtx, id: string, opts: { webh
 
 // ───────── results ─────────
 
-export async function applyShotStatus(db: Db, g: Gen, st: HfStatus, hf?: HfClient): Promise<Gen['status']> {
+async function applyShotStatus(db: Db, g: Gen, st: HfStatus, hf?: HfClient): Promise<Gen['status']> {
   if (g.status !== 'queued' && g.status !== 'in_progress') return g.status;
   if (st.status === 'queued' || st.status === 'in_progress') {
     if (st.status !== g.status) await db.update(ornamentGenerations).set({ status: st.status, updatedAt: new Date() }).where(eq(ornamentGenerations.id, g.id));

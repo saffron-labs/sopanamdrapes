@@ -8,7 +8,7 @@ import { badRequest, conflict, notFound } from '@/lib/errors';
 import { generateTotpSecret, otpauthUri } from '@/lib/totp';
 import { revokeAdminSessions, validateNewPassword } from './admin-auth';
 
-export type NewAdminCredentials = { email: string; password: string; totpSecret: string; otpauthUri: string };
+type NewAdminCredentials = { email: string; password: string; totpSecret: string; otpauthUri: string };
 
 /** Shared by the CLI (first owner) and the Team page. Credentials are returned ONCE and never stored in readable form. */
 export async function createAdminUser(db: Db, ctx: AdminCtx | null, input: { email: string; name: string; role: AdminRole; password?: string }): Promise<NewAdminCredentials> {
