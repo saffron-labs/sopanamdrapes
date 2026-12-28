@@ -167,24 +167,27 @@
   opacity: 0.55;
 }
 
-/* Phones: white panel, soft grey tiles, maroon accents */
-@media (max-width: 640px) {
-  #accountModal .acct-box {
+/* Light panel (phones, and desktop in light mode): soft grey tiles, maroon accents */
+#accountModal.acct-light {
+  .acct-box {
     --acct-tile: #f4f0ec;
     --acct-tile-line: transparent;
     --acct-soft: #6e5e5b;
   }
-  #accountModal .acct-home {
-    padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
-  }
-  #accountModal .acct-list li + li {
+  .acct-list li + li {
     border-top-color: #e6e1dc;
   }
-  #accountModal .acct-tile-n {
+  .acct-tile-n {
     color: #fff;
   }
-  #accountModal .acct-greet-av {
+  .acct-greet-av {
     color: #e3c27a;
     background: #6e1b2b;
+  }
+}
+
+@media (max-width: 640px) {
+  #accountModal .acct-home {
+    padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
   }
 }

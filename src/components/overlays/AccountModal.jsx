@@ -17,6 +17,14 @@ const TITLES = {
   addresses: 'Addresses',
 };
 
+/** Light panel on phones (always) and on desktop when the site is in light mode. */
+const isLightPanel = () => {
+  if (typeof window === 'undefined') return false;
+  if (matchMedia('(max-width: 640px)').matches) return true;
+  const t = document.documentElement.dataset.theme;
+  return t ? t === 'light' : !matchMedia('(prefers-color-scheme: dark)').matches;
+};
+
 const firstName = (n) => (n || '').trim().split(/\s+/)[0] || '';
 const initialsOf = (n) =>
   (n || 'S')
@@ -123,7 +131,7 @@ export function AccountModal() {
   const sub = view !== 'home';
   return (
     <div
-      className="modal account-modal acct"
+      className={'modal account-modal acct' + (open && isLightPanel() ? ' acct-light' : '')}
       id="accountModal"
       hidden={!open}
       role="dialog"
