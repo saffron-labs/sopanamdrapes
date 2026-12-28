@@ -5,12 +5,13 @@ import { currentFestival } from '../../lib/festive';
 import { Headline } from '../../lib/richText';
 import { readString, writeString } from '../../lib/storage';
 
-// The festive layer the owner sets on Site content → Festivals & offers: festive colours on <html>, a garland or
-// lights under the menu, a few falling petals, and the festival pop-up. Nothing here runs outside a festival.
+// The festive layer the owner sets on Site content → Festivals & offers: the festival's colour (announcement bar,
+// offer tags, pop-up), a real marigold thoranam under the menu, and the festival pop-up. Nothing runs outside a festival.
 
-const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Built-in pop-up photo, used when the owner has not uploaded one. */
+const FESTIVE_STILL_LIFE = 'img/festive-still-life.jpg';
+const GARLAND = 'img/festive-garland.webp';
 
-/** Festive colours for the whole site (festive.css reads html[data-festive]). */
 function useFestiveTheme() {
   const f = currentFestival();
   const theme = f && f.look.theme !== 'none' ? f.look.theme : '';
@@ -23,57 +24,11 @@ function useFestiveTheme() {
   }, [theme, festive]);
 }
 
-/** Hangs under the header, like a thoranam over a doorway. Purely decorative. */
+/** A marigold and mango-leaf thoranam hanging under the header, like over a doorway. Decorative only. */
 export function FestiveDecor() {
   const f = currentFestival();
-  if (!f || f.look.decor === 'none') return null;
-  return (
-    <div className={`sd-decor sd-decor-${f.look.decor}`} aria-hidden="true">
-      {f.look.decor === 'garland' ? <i /> : null}
-    </div>
-  );
-}
-
-const PETALS = Array.from({ length: 18 }, (_, i) => ({
-  left: `${(i * 97) % 100}%`,
-  size: 9 + ((i * 7) % 9),
-  delay: `${((i * 0.53) % 4).toFixed(2)}s`,
-  dur: `${(5.5 + ((i * 1.3) % 3.5)).toFixed(2)}s`,
-  drift: `${(i % 2 ? 1 : -1) * (20 + ((i * 13) % 60))}px`,
-  tone: i % 3,
-}));
-/** A few petals drift down once per visit, then go. Never for shoppers who ask for less motion. */
-export function FestivePetals() {
-  const f = currentFestival();
-  const want = !!f?.look.petals;
-  const id = f?.id;
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    if (!want || reducedMotion()) return undefined;
-    const key = `sd-petals-${id}`;
-    if (readString(key, 'session')) return undefined;
-    const on = setTimeout(() => {
-      writeString(key, '1', 'session');
-      setShow(true);
-    }, 400);
-    const off = setTimeout(() => setShow(false), 11400);
-    return () => {
-      clearTimeout(on);
-      clearTimeout(off);
-    };
-  }, [want, id]);
-  if (!show) return null;
-  return (
-    <div className="sd-petals" aria-hidden="true">
-      {PETALS.map((p, i) => (
-        <i
-          key={i}
-          className={`t${p.tone}`}
-          style={{ left: p.left, width: p.size, height: p.size * 0.8, animationDelay: p.delay, animationDuration: p.dur, '--drift': p.drift }}
-        />
-      ))}
-    </div>
-  );
+  if (!f || f.look.decor !== 'garland') return null;
+  return <div className="sd-decor sd-decor-garland" style={{ backgroundImage: `url(${GARLAND})` }} aria-hidden="true" />;
 }
 
 /** Has this shopper already seen this festival's pop-up often enough? */
@@ -89,14 +44,16 @@ function markSeen(id, repeat) {
 }
 
 const isHome = (path) => path === '/' || path === '/index.html';
+const niceDate = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
-/** The festival pop-up: photo, headline, an optional promo code with Copy, and one button. */
+/** The festival pop-up: a photo beside the words, an optional promo code, one button. */
 export function FestivePopup() {
   const f = currentFestival();
   const p = f?.popup;
   const { pathname } = useLocation();
   const { overlay, toast } = useShop();
   const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
   const closeRef = useRef(null);
   const lastFocus = useRef(null);
   const allowedHere = !!p?.on && (p.where === 'all' || isHome(pathname)) && pathname !== '/styling-room.html';
@@ -137,37 +94,46 @@ export function FestivePopup() {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(p.code);
-      toast(`Code ${p.code} copied. Use it at checkout.`);
+      setCopied(true);
     } catch {
       toast(`Your code is ${p.code}`);
     }
   };
-  const img = p.image || '';
+  const sale = f.sale.percent > 0 ? `${f.sale.percent}% off until ${niceDate(f.end)}` : '';
   return (
     <div className="sd-fpop" role="presentation" onClick={(e) => e.target === e.currentTarget && close()}>
-      <div className={`sd-fpop-card${img ? ' has-img' : ''}`} role="dialog" aria-modal="true" aria-labelledby="sd-fpop-h">
+      <div className="sd-fpop-card" role="dialog" aria-modal="true" aria-labelledby="sd-fpop-h">
         <button ref={closeRef} className="sd-fpop-x" type="button" aria-label="Close" onClick={close}>
-          ×
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
         </button>
-        {img ? <img className="sd-fpop-img" src={img} alt="" /> : null}
+        <img className="sd-fpop-img" src={p.image || FESTIVE_STILL_LIFE} alt="" />
         <div className="sd-fpop-body">
           {p.eyebrow ? <p className="sd-fpop-eyebrow">{p.eyebrow}</p> : null}
           <h2 id="sd-fpop-h">
             <Headline text={p.headline || f.name} />
           </h2>
           {p.text ? <p className="sd-fpop-text">{p.text}</p> : null}
+          {sale ? <p className="sd-fpop-sale">{sale}</p> : null}
           {p.code ? (
-            <button className="sd-fpop-code" type="button" onClick={copy} aria-label={`Copy the code ${p.code}`}>
-              <span>{p.code}</span>
-              <em>Copy</em>
-            </button>
+            <p className="sd-fpop-code">
+              <span>
+                Use code <b>{p.code}</b> at checkout
+              </span>
+              <button type="button" onClick={copy}>
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            </p>
           ) : null}
-          <Link className="btn sd-fpop-go" to={p.link || '/festive.html'} onClick={close}>
-            {p.button || 'Shop the offer'}
-          </Link>
-          <button className="sd-fpop-later" type="button" onClick={close}>
-            Maybe later
-          </button>
+          <div className="sd-fpop-actions">
+            <Link className="btn sd-fpop-go" to={p.link || '/festive.html'} onClick={close}>
+              {p.button || 'Shop the offer'}
+            </Link>
+            <button className="sd-fpop-later" type="button" onClick={close}>
+              Not now
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -177,10 +143,5 @@ export function FestivePopup() {
 /** Everything festive that sits outside the page itself. */
 export function FestiveLayer() {
   useFestiveTheme();
-  return (
-    <>
-      <FestivePetals />
-      <FestivePopup />
-    </>
-  );
+  return <FestivePopup />;
 }

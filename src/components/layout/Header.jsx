@@ -86,7 +86,7 @@ export function Header() {
           </button>
         </div>
       </div>
-      <FestiveDecor />
+      {(pathname === '/' || pathname === '/index.html') && <FestiveDecor />}
     </header>
   );
 }

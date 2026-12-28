@@ -26,7 +26,6 @@ export function PhoneHome() {
   return (
     <main id="mainContent" className="ph ph-home" data-ctx="home">
       <div className="ph-hd">
-        <FestiveDecor />
         <button type="button" className="ph-ib" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
           {Ic.menu}
         </button>
@@ -35,6 +34,7 @@ export function PhoneHome() {
         </Link>
         <BagButton />
       </div>
+      <FestiveDecor />
       {menu && (
         <>
           <div className="ph-scrim" onClick={() => setMenu(false)} />

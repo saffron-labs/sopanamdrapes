@@ -39,20 +39,19 @@ export const MENU_KEYS = ['bridal', 'festive', 'celebrations', 'parties', 'every
 export const SEO_KEYS = ['home', 'bridal', 'festive', 'celebrations', 'parties', 'everyday', 'ornaments', 'styling'] as const;
 export const POLICY_KEYS = ['returns', 'shipping', 'privacy', 'terms'] as const;
 
-/** Colour sets the storefront can wear during a festival. 'none' keeps the everyday maroon and gold. */
+/** The festival's colour: used on the announcement bar, offer tags and pop-up. 'none' keeps the everyday maroon. */
 export const FESTIVE_THEMES = ['none', 'onam', 'vishu', 'deepavali', 'christmas', 'perunnal', 'pongal', 'wedding'] as const;
-export const FESTIVE_DECOR = ['none', 'garland', 'lights'] as const;
+/** 'garland': a real marigold and mango-leaf thoranam photo hangs under the menu. */
+export const FESTIVE_DECOR = ['none', 'garland'] as const;
 /** Collections a festive sale can be limited to (saree worlds, as the admin names them). */
 export const SALE_WORLDS = ['bridal', 'festive', 'celebrations', 'occasions', 'everyday'] as const;
 
 // Every festive field has a default, so festival banners saved before these existed still parse (arrays are not
 // filled by withDefaults, and a failed parse would drop the whole site back to the built-in copy).
-const LOOK_DEFAULT = { theme: 'none', decor: 'none', petals: false } as const;
+const LOOK_DEFAULT = { theme: 'none', decor: 'none' } as const;
 const festiveLook = z.object({
   theme: z.enum(FESTIVE_THEMES).default('none'),
-  decor: z.enum(FESTIVE_DECOR).default('none'),
-  /** A few petals drift down the screen for the first moments of a visit. Off for shoppers who ask for less motion. */
-  petals: z.boolean().default(false),
+  decor: z.enum(FESTIVE_DECOR).catch('none').default('none'),
 }).default(LOOK_DEFAULT);
 
 const POPUP_DEFAULT = {
@@ -61,6 +60,7 @@ const POPUP_DEFAULT = {
 } as const;
 const festivePopup = z.object({
   on: z.boolean().default(false),
+  /** Empty uses the built-in festive still life (img/festive-still-life.jpg). */
   image: photo.default(''),
   eyebrow: text(60).default(''), headline: text(120).default(''), text: text(300).default(''),
   button: text(40).default('Shop the offer'), link: siteLink.default('/festive.html'),

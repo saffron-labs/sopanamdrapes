@@ -13,32 +13,34 @@ export type PromoOption = { code: string; label: string; usable: boolean };
 const newId = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0');
 const addDays = (iso: string, n: number) => new Date(new Date(`${iso}T00:00:00Z`).getTime() + n * 86400_000).toISOString().slice(0, 10);
 
-/** Names and swatches for each festive colour set (the storefront's festive.css holds the real colours). */
-export const THEMES: Record<(typeof FESTIVE_THEMES)[number], { name: string; colours: string[] }> = {
-  none: { name: 'Everyday colours', colours: ['#6e1b2b', '#c59b3f', '#ffffff'] },
-  onam: { name: 'Onam · kasavu gold and leaf green', colours: ['#1f5b3a', '#c9a227', '#f29f05', '#fbf7ea'] },
-  vishu: { name: 'Vishu · konna yellow', colours: ['#7a5200', '#e8b923', '#2f7d32', '#fffbe8'] },
-  deepavali: { name: 'Deepavali · diya orange and plum', colours: ['#5b1a4a', '#e08a1e', '#f5c04a', '#fff5ec'] },
-  christmas: { name: 'Christmas · berry red and pine', colours: ['#9b1c1f', '#1f5a3a', '#c8a24a', '#fbf6f2'] },
-  perunnal: { name: 'Perunnal / Eid · emerald and silver', colours: ['#0e5a44', '#b9a26a', '#cfd6d3', '#f0f7f3'] },
-  pongal: { name: 'Pongal · turmeric and sugarcane', colours: ['#8a3a0a', '#e0a21a', '#4f7a28', '#fff7e6'] },
-  wedding: { name: 'Wedding season · maroon and rich gold', colours: ['#6e1b2b', '#d4a63a', '#b5485e', '#fdf7ee'] },
+/** Festival colours: the announcement bar, offer tags and pop-up take this colour. The rest of the site stays as it is.
+ *  Keep in step with src/styles/festive.css. */
+export const THEMES: Record<(typeof FESTIVE_THEMES)[number], { name: string; colour: string }> = {
+  none: { name: 'Sopanam maroon', colour: '#6e1b2b' },
+  onam: { name: 'Onam · leaf green', colour: '#1d4a35' },
+  vishu: { name: 'Vishu · konna gold', colour: '#7a5600' },
+  deepavali: { name: 'Deepavali · plum', colour: '#5b1a4a' },
+  christmas: { name: 'Christmas · berry red', colour: '#8e1b20' },
+  perunnal: { name: 'Perunnal · emerald', colour: '#0f4d3a' },
+  pongal: { name: 'Pongal · turmeric', colour: '#8a3a0a' },
+  wedding: { name: 'Wedding season · sindoor', colour: '#7a1f2b' },
 };
+const STILL_LIFE = '/img/festive-still-life.jpg';
 
 const WORLD_NAMES: Record<(typeof SALE_WORLDS)[number], string> = {
   bridal: 'Bridal', festive: 'Festive', celebrations: 'Celebrations', occasions: 'Occasions', everyday: 'Everyday',
 };
 
-type Template = { name: string; theme: Festival['look']['theme']; decor: Festival['look']['decor']; petals: boolean; days: number; eyebrow: string; headline: string; announcement: string; popup: [string, string, string]; label: string };
+type Template = { name: string; theme: Festival['look']['theme']; garland: boolean; days: number; eyebrow: string; headline: string; announcement: string; popup: [string, string, string]; label: string };
 /** Ready-made starting points. Dates change every year, so the owner always sets them. */
 const TEMPLATES: Template[] = [
-  { name: 'Onam', theme: 'onam', decor: 'garland', petals: true, days: 12, eyebrow: 'Onam edit', headline: 'Kasavu for *Thiruvonam*', announcement: 'Onam offer: festive prices on kasavu and silk', popup: ['Onam special', 'Celebrate Onam in *kasavu*', 'Festive prices on our Onam sarees and matching accessories, for a few days only.'], label: 'Onam offer' },
-  { name: 'Vishu', theme: 'vishu', decor: 'garland', petals: true, days: 7, eyebrow: 'Vishu edit', headline: 'Golden silks for *Vishu*', announcement: 'Vishu offer on festive sarees', popup: ['Vishu special', 'A golden start to the *new year*', 'Festive prices on Vishu sarees for this week.'], label: 'Vishu offer' },
-  { name: 'Deepavali', theme: 'deepavali', decor: 'lights', petals: false, days: 10, eyebrow: 'Festival of lights', headline: 'Silks that *glow*', announcement: 'Deepavali sale: festive prices across the store', popup: ['Deepavali sale', 'Light up the season in *silk*', 'Festive prices on sarees and jewellery for Deepavali.'], label: 'Deepavali sale' },
-  { name: 'Christmas', theme: 'christmas', decor: 'lights', petals: false, days: 10, eyebrow: 'Season of joy', headline: 'Drapes for *Christmas*', announcement: 'Christmas offer on party sarees', popup: ['Christmas offer', 'Dress up for *Christmas*', 'Festive prices on party sarees and accessories.'], label: 'Christmas offer' },
-  { name: 'Perunnal', theme: 'perunnal', decor: 'lights', petals: false, days: 7, eyebrow: 'Perunnal edit', headline: 'Grace for *Perunnal*', announcement: 'Perunnal offer on festive sarees', popup: ['Perunnal special', 'Celebrate in *grace*', 'Festive prices on our Perunnal collection.'], label: 'Perunnal offer' },
-  { name: 'Pongal', theme: 'pongal', decor: 'garland', petals: false, days: 5, eyebrow: 'Pongal edit', headline: 'Harvest *silks*', announcement: 'Pongal offer on festive sarees', popup: ['Pongal special', 'Bright silks for *Pongal*', 'Festive prices for the harvest festival.'], label: 'Pongal offer' },
-  { name: 'Wedding season', theme: 'wedding', decor: 'garland', petals: true, days: 30, eyebrow: 'Wedding season', headline: 'For the *bride* and her family', announcement: 'Wedding season offer on bridal silks', popup: ['Wedding season', 'Bridal silks, *styled*', 'Wedding season prices on bridal sarees and temple jewellery.'], label: 'Wedding offer' },
+  { name: 'Onam', theme: 'onam', garland: true, days: 12, eyebrow: 'Onam at Sopanam', headline: 'Kasavu for *Thiruvonam*', announcement: 'Onam offer on kasavu and silk sarees', popup: ['Onam at Sopanam', 'Kasavu, ready for *Thiruvonam*', 'Handpicked kasavu and silk sarees with matching jewellery, packed and shipped from Fort Kochi.'], label: 'Onam offer' },
+  { name: 'Vishu', theme: 'vishu', garland: true, days: 7, eyebrow: 'Vishu at Sopanam', headline: 'Gold for *Vishukkani*', announcement: 'Vishu offer on festive sarees', popup: ['Vishu at Sopanam', 'Gold for the *new year*', 'Silks in konna gold and kasavu, ready to wear for Vishu morning.'], label: 'Vishu offer' },
+  { name: 'Deepavali', theme: 'deepavali', garland: true, days: 10, eyebrow: 'Deepavali at Sopanam', headline: 'Silks for the *festival of lights*', announcement: 'Deepavali offer across the store', popup: ['Deepavali at Sopanam', 'Silks for the *festival of lights*', 'Kanjivaram and Banarasi silks with temple jewellery, styled for Deepavali.'], label: 'Deepavali offer' },
+  { name: 'Christmas', theme: 'christmas', garland: false, days: 10, eyebrow: 'Christmas at Sopanam', headline: 'Drapes for *Christmas*', announcement: 'Christmas offer on party sarees', popup: ['Christmas at Sopanam', 'Dressed for *midnight mass*', 'Party sarees and soft silks for Christmas and the New Year.'], label: 'Christmas offer' },
+  { name: 'Perunnal', theme: 'perunnal', garland: false, days: 7, eyebrow: 'Perunnal at Sopanam', headline: 'Grace for *Perunnal*', announcement: 'Perunnal offer on festive sarees', popup: ['Perunnal at Sopanam', 'Grace for *Perunnal*', 'Festive silks and organza sarees in deep, rich colours.'], label: 'Perunnal offer' },
+  { name: 'Pongal', theme: 'pongal', garland: true, days: 5, eyebrow: 'Pongal at Sopanam', headline: 'Silks for the *harvest*', announcement: 'Pongal offer on festive sarees', popup: ['Pongal at Sopanam', 'Silks for the *harvest*', 'Bright silks and cottons for Pongal, ready to ship.'], label: 'Pongal offer' },
+  { name: 'Wedding season', theme: 'wedding', garland: true, days: 30, eyebrow: 'Wedding season', headline: 'For the *bride* and her family', announcement: 'Wedding season offer on bridal silks', popup: ['Wedding season', 'For the *bride* and her family', 'Bridal Kanjivaram and Banarasi silks with matching temple jewellery.'], label: 'Wedding offer' },
 ];
 
 function fromTemplate(t: Template | null, c: SiteContent, today: string): Festival {
@@ -46,7 +48,7 @@ function fromTemplate(t: Template | null, c: SiteContent, today: string): Festiv
     id: newId(), name: t?.name ?? '', start: today, end: addDays(today, (t?.days ?? 7) - 1),
     image: c.home.hero.image, imagePhone: c.home.phoneHero.image, focus: '50% 50%',
     eyebrow: t?.eyebrow ?? 'Sopanam Drapes', headline: t?.headline ?? '', button: 'Shop the edit', link: '/festive.html', announcement: t?.announcement ?? '',
-    look: { theme: t?.theme ?? 'none', decor: t?.decor ?? 'none', petals: t?.petals ?? false },
+    look: { theme: t?.theme ?? 'none', decor: t?.garland ? 'garland' : 'none' },
     popup: { on: !!t, image: '', eyebrow: t?.popup[0] ?? '', headline: t?.popup[1] ?? '', text: t?.popup[2] ?? '', button: 'Shop the offer', link: '/festive.html', code: '', delay: 4, where: 'all', repeat: 'once' },
     sale: { percent: 0, appliesTo: 'all', worlds: [], label: t?.label ?? '', countdown: false },
   };
@@ -121,7 +123,7 @@ function FestivalCard({ f, at, set, today, canPreview, promos, onRemove }: {
   return (
     <div className="card sc-fest">
       <div className="sc-fest-head">
-        <span className="sc-fest-sw" aria-hidden="true">{THEMES[f.look.theme].colours.map((col) => <i key={col} style={{ background: col }} />)}</span>
+        <span className="sc-fest-dot" aria-hidden="true" style={{ background: THEMES[f.look.theme].colour }} />
         <h2>{f.name || 'New festival'}</h2><span className={`sc-chip ${cls}`}>{label}</span>
         {canPreview
           ? <a className="btn ghost sm" href={`/?preview=1&fest=${f.id}`} target="_blank" rel="noopener" title="Shows this festival on the site even before its dates">Preview this festival ↗</a>
@@ -149,23 +151,20 @@ function FestivalCard({ f, at, set, today, canPreview, promos, onRemove }: {
         <Text label="Announcement bar during these dates" value={f.announcement} onChange={(v) => set(at('announcement'), v)} max={200} hint="optional" />
       </Section>
 
-      <Section title="2. Festive look of the site" on={f.look.theme !== 'none' || f.look.decor !== 'none' || f.look.petals ? 'On' : undefined}>
-        <p className="sub">Colours for buttons, prices, the announcement bar and highlights across every page. Photos and layout stay the same.</p>
-        <div className="sc-themes" role="radiogroup" aria-label="Festive colours">
+      <Section title="2. Festive look" on={f.look.theme !== 'none' || f.look.decor !== 'none' ? 'On' : undefined}>
+        <p className="sub">The site keeps its maroon, gold and ivory. The festival colour goes on the announcement bar, the offer tags on product cards and the pop-up.</p>
+        <div className="sc-themes" role="radiogroup" aria-label="Festival colour">
           {FESTIVE_THEMES.map((k) => (
             <button key={k} type="button" role="radio" aria-checked={f.look.theme === k} className={`sc-theme${f.look.theme === k ? ' on' : ''}`} onClick={() => set(at('look', 'theme'), k)}>
-              <span className="sc-fest-sw">{THEMES[k].colours.map((col) => <i key={col} style={{ background: col }} />)}</span>
+              <span className="sc-fest-dot" style={{ background: THEMES[k].colour }} />
               <span>{THEMES[k].name}</span>
             </button>
           ))}
         </div>
-        <div className="row">
-          <div className="field"><label htmlFor={`${ids}d`}>Decoration under the menu</label>
-            <select id={`${ids}d`} value={f.look.decor} onChange={(e) => set(at('look', 'decor'), e.target.value)}>
-              <option value="none">None</option><option value="garland">Flower garland (thoranam)</option><option value="lights">String of lights</option>
-            </select></div>
+        <div className="sc-garland">
+          <img src="/img/festive-garland.webp" alt="" />
+          <Toggle label="Hang a marigold thoranam under the menu" hint="a real marigold and mango leaf garland over the home page photo" checked={f.look.decor === 'garland'} onChange={(v) => set(at('look', 'decor'), v ? 'garland' : 'none')} />
         </div>
-        <Toggle label="Falling petals when a shopper arrives" hint="a few seconds, never for shoppers who turn off motion" checked={f.look.petals} onChange={(v) => set(at('look', 'petals'), v)} />
       </Section>
 
       <Section title="3. Pop-up" on={p.on ? 'On' : undefined}>
@@ -173,7 +172,7 @@ function FestivalCard({ f, at, set, today, canPreview, promos, onRemove }: {
         {p.on ? <>
           <div className="sc-pop-wrap">
             <div className="sc-pop-form">
-              <PhotoField label="Pop-up photo" slot="FESTPOP" value={p.image} onChange={(v) => set(at('popup', 'image'), v)} frames={['square']} minWidth={900} hint="optional; without one the pop-up is words only" />
+              <PhotoField label="Pop-up photo" slot="FESTPOP" value={p.image} onChange={(v) => set(at('popup', 'image'), v)} frames={['square']} minWidth={900} hint="optional; without one it shows our kasavu still life" />
               <div className="row">
                 <Text label="Small line above" value={p.eyebrow} onChange={(v) => set(at('popup', 'eyebrow'), v)} max={60} />
                 <Text label="Headline" value={p.headline} onChange={(v) => set(at('popup', 'headline'), v)} max={120} hint={HEADLINE_HINT} />
@@ -242,17 +241,17 @@ function FestivalCard({ f, at, set, today, canPreview, promos, onRemove }: {
 /** A small, close-enough picture of the pop-up as shoppers will see it. */
 function PopupPreview({ f }: { f: Festival }) {
   const p = f.popup;
-  const src = p.image ? (p.image.startsWith('img/') ? `/${p.image}` : p.image) : '';
-  const col = THEMES[f.look.theme].colours;
+  const src = p.image ? (p.image.startsWith('img/') ? `/${p.image}` : p.image) : STILL_LIFE;
   return (
     <figure className="sc-pop-prev" aria-label="Pop-up preview">
-      <div className="sc-pop-card" style={{ ['--pa' as string]: col[0], ['--pz' as string]: col[1] }}>
-        {src ? <img src={src} alt="" /> : null}
+      <div className="sc-pop-card" style={{ ['--pa' as string]: THEMES[f.look.theme].colour }}>
+        <img src={src} alt="" />
         <div className="sc-pop-txt">
           {p.eyebrow ? <small>{p.eyebrow}</small> : null}
           <strong>{(p.headline || 'Your headline').replace(/\*/g, '')}</strong>
           {p.text ? <span>{p.text}</span> : null}
-          {p.code ? <span className="sc-pop-code">{p.code} <em>Copy</em></span> : null}
+          {f.sale.percent > 0 ? <em className="sc-pop-sale">{f.sale.percent}% off until {nice(f.end)}</em> : null}
+          {p.code ? <span className="sc-pop-code">Use code <b>{p.code}</b> <u>Copy</u></span> : null}
           <span className="sc-pop-btn">{p.button || 'Shop the offer'}</span>
         </div>
       </div>

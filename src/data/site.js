@@ -59,7 +59,7 @@ export function applySite(content) {
 /** Today in India, as YYYY-MM-DD (festival dates are India dates). */
 export const indiaToday = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
 
-const LOOK = { theme: 'none', decor: 'none', petals: false };
+const LOOK = { theme: 'none', decor: 'none' };
 const POPUP = { on: false, image: '', eyebrow: '', headline: '', text: '', button: 'Shop the offer', link: '/festive.html', code: '', delay: 4, where: 'all', repeat: 'once' };
 const SALE_RULE = { percent: 0, appliesTo: 'all', worlds: [], label: '', countdown: false };
 

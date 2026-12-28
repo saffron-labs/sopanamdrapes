@@ -4,8 +4,8 @@ import { SITE_STATE, activeFestival as currentFestival } from '../data/site';
 export { currentFestival };
 
 // ───────────── Festivals (admin → Site content → Festivals & offers) ─────────────
-// A festival runs on its own dates (India time). It can dress the site in festive colours, hang a garland or
-// lights under the menu, drop a few petals, show a pop-up, and take a festive discount off prices.
+// A festival runs on its own dates (India time). It can colour the announcement bar and offer tags, hang a marigold
+// thoranam under the menu, show a pop-up, and take a festive discount off prices.
 // The discount itself is applied by the server (GET /api/v1/catalog and checkout); the shop only shows it.
 
 /** The festive sale the shop shows. Filled from the catalogue API; in a draft preview, from the draft. */
