@@ -1,0 +1,631 @@
+/* Festive colours and decoration (admin → Site content → Festivals & offers).
+   Generated per theme; html[data-festive] is set only while a festival with festive colours runs.
+   Light and dark mode each get their own set, so text on buttons always stays readable. */
+
+:root {
+  --fz-a: #f29f05;
+  --fz-b: #f7c948;
+  --fz-leaf: #2f7d32;
+  --fz-l1: #ffd166;
+  --fz-l2: #ff8c42;
+}
+
+/* onam */
+html[data-festive="onam"] {
+  --fz-a: #f29f05;
+  --fz-b: #f7c948;
+  --fz-leaf: #2f7d32;
+  --fz-l1: #f7c948;
+  --fz-l2: #f29f05;
+  --fz-solid: #1f5b3a;
+}
+@media (prefers-color-scheme: light) {
+  html[data-festive="onam"]:not([data-theme="dark"]) {
+  --accent: #1f5b3a;
+  --accent-hover: #26704a;
+  --accent-glow: rgba(31, 91, 58, 0.22);
+  --on-accent: #fbf7ea;
+  --zari: #c9a227;
+  --zari-light: #e0bd45;
+  --zari-dark: #9c7c12;
+  --zari-glow: rgba(201, 162, 39, 0.28);
+  }
+}
+html[data-festive="onam"][data-theme="light"] {
+  --accent: #1f5b3a;
+  --accent-hover: #26704a;
+  --accent-glow: rgba(31, 91, 58, 0.22);
+  --on-accent: #fbf7ea;
+  --zari: #c9a227;
+  --zari-light: #e0bd45;
+  --zari-dark: #9c7c12;
+  --zari-glow: rgba(201, 162, 39, 0.28);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-festive="onam"]:not([data-theme="light"]) {
+  --accent: #e0bd45;
+  --accent-hover: #e0bd45;
+  --accent-glow: rgba(224, 189, 69, 0.35);
+  --on-accent: #10170f;
+  --zari: #e0bd45;
+  --zari-light: #e0bd45;
+  --zari-dark: #c9a227;
+  --zari-glow: rgba(224, 189, 69, 0.35);
+  }
+}
+html[data-festive="onam"][data-theme="dark"] {
+  --accent: #e0bd45;
+  --accent-hover: #e0bd45;
+  --accent-glow: rgba(224, 189, 69, 0.35);
+  --on-accent: #10170f;
+  --zari: #e0bd45;
+  --zari-light: #e0bd45;
+  --zari-dark: #c9a227;
+  --zari-glow: rgba(224, 189, 69, 0.35);
+}
+
+/* vishu */
+html[data-festive="vishu"] {
+  --fz-a: #f5c518;
+  --fz-b: #ffe27a;
+  --fz-leaf: #3c7d2f;
+  --fz-l1: #ffe27a;
+  --fz-l2: #f5c518;
+  --fz-solid: #7a5200;
+}
+@media (prefers-color-scheme: light) {
+  html[data-festive="vishu"]:not([data-theme="dark"]) {
+  --accent: #7a5200;
+  --accent-hover: #8f6100;
+  --accent-glow: rgba(122, 82, 0, 0.22);
+  --on-accent: #fffbe8;
+  --zari: #e8b923;
+  --zari-light: #f3cf55;
+  --zari-dark: #b88d0e;
+  --zari-glow: rgba(232, 185, 35, 0.28);
+  }
+}
+html[data-festive="vishu"][data-theme="light"] {
+  --accent: #7a5200;
+  --accent-hover: #8f6100;
+  --accent-glow: rgba(122, 82, 0, 0.22);
+  --on-accent: #fffbe8;
+  --zari: #e8b923;
+  --zari-light: #f3cf55;
+  --zari-dark: #b88d0e;
+  --zari-glow: rgba(232, 185, 35, 0.28);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-festive="vishu"]:not([data-theme="light"]) {
+  --accent: #f3cf55;
+  --accent-hover: #f3cf55;
+  --accent-glow: rgba(243, 207, 85, 0.35);
+  --on-accent: #1a1200;
+  --zari: #f3cf55;
+  --zari-light: #f3cf55;
+  --zari-dark: #e8b923;
+  --zari-glow: rgba(243, 207, 85, 0.35);
+  }
+}
+html[data-festive="vishu"][data-theme="dark"] {
+  --accent: #f3cf55;
+  --accent-hover: #f3cf55;
+  --accent-glow: rgba(243, 207, 85, 0.35);
+  --on-accent: #1a1200;
+  --zari: #f3cf55;
+  --zari-light: #f3cf55;
+  --zari-dark: #e8b923;
+  --zari-glow: rgba(243, 207, 85, 0.35);
+}
+
+/* deepavali */
+html[data-festive="deepavali"] {
+  --fz-a: #f08a1c;
+  --fz-b: #ffd166;
+  --fz-leaf: #7a1f5c;
+  --fz-l1: #ffd166;
+  --fz-l2: #ff8c42;
+  --fz-solid: #5b1a4a;
+}
+@media (prefers-color-scheme: light) {
+  html[data-festive="deepavali"]:not([data-theme="dark"]) {
+  --accent: #5b1a4a;
+  --accent-hover: #6e2159;
+  --accent-glow: rgba(91, 26, 74, 0.22);
+  --on-accent: #fff5ec;
+  --zari: #e08a1e;
+  --zari-light: #f0a94a;
+  --zari-dark: #b06a10;
+  --zari-glow: rgba(224, 138, 30, 0.28);
+  }
+}
+html[data-festive="deepavali"][data-theme="light"] {
+  --accent: #5b1a4a;
+  --accent-hover: #6e2159;
+  --accent-glow: rgba(91, 26, 74, 0.22);
+  --on-accent: #fff5ec;
+  --zari: #e08a1e;
+  --zari-light: #f0a94a;
+  --zari-dark: #b06a10;
+  --zari-glow: rgba(224, 138, 30, 0.28);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-festive="deepavali"]:not([data-theme="light"]) {
+  --accent: #f0a94a;
+  --accent-hover: #f0a94a;
+  --accent-glow: rgba(240, 169, 74, 0.35);
+  --on-accent: #1a0714;
+  --zari: #f0a94a;
+  --zari-light: #f0a94a;
+  --zari-dark: #e08a1e;
+  --zari-glow: rgba(240, 169, 74, 0.35);
+  }
+}
+html[data-festive="deepavali"][data-theme="dark"] {
+  --accent: #f0a94a;
+  --accent-hover: #f0a94a;
+  --accent-glow: rgba(240, 169, 74, 0.35);
+  --on-accent: #1a0714;
+  --zari: #f0a94a;
+  --zari-light: #f0a94a;
+  --zari-dark: #e08a1e;
+  --zari-glow: rgba(240, 169, 74, 0.35);
+}
+
+/* christmas */
+html[data-festive="christmas"] {
+  --fz-a: #c8262b;
+  --fz-b: #f2d27a;
+  --fz-leaf: #1f5a3a;
+  --fz-l1: #e43b3f;
+  --fz-l2: #3fae5a;
+  --fz-solid: #9b1c1f;
+}
+@media (prefers-color-scheme: light) {
+  html[data-festive="christmas"]:not([data-theme="dark"]) {
+  --accent: #9b1c1f;
+  --accent-hover: #b02226;
+  --accent-glow: rgba(155, 28, 31, 0.22);
+  --on-accent: #fbf6f2;
+  --zari: #c8a24a;
+  --zari-light: #dcbd6a;
+  --zari-dark: #9c7c2a;
+  --zari-glow: rgba(200, 162, 74, 0.28);
+  }
+}
+html[data-festive="christmas"][data-theme="light"] {
+  --accent: #9b1c1f;
+  --accent-hover: #b02226;
+  --accent-glow: rgba(155, 28, 31, 0.22);
+  --on-accent: #fbf6f2;
+  --zari: #c8a24a;
+  --zari-light: #dcbd6a;
+  --zari-dark: #9c7c2a;
+  --zari-glow: rgba(200, 162, 74, 0.28);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-festive="christmas"]:not([data-theme="light"]) {
+  --accent: #e8b860;
+  --accent-hover: #dcbd6a;
+  --accent-glow: rgba(232, 184, 96, 0.35);
+  --on-accent: #1a0707;
+  --zari: #dcbd6a;
+  --zari-light: #dcbd6a;
+  --zari-dark: #c8a24a;
+  --zari-glow: rgba(220, 189, 106, 0.35);
+  }
+}
+html[data-festive="christmas"][data-theme="dark"] {
+  --accent: #e8b860;
+  --accent-hover: #dcbd6a;
+  --accent-glow: rgba(232, 184, 96, 0.35);
+  --on-accent: #1a0707;
+  --zari: #dcbd6a;
+  --zari-light: #dcbd6a;
+  --zari-dark: #c8a24a;
+  --zari-glow: rgba(220, 189, 106, 0.35);
+}
+
+/* perunnal */
+html[data-festive="perunnal"] {
+  --fz-a: #d0bd88;
+  --fz-b: #f0f4f2;
+  --fz-leaf: #0e5a44;
+  --fz-l1: #f3e9c6;
+  --fz-l2: #9fe0c4;
+  --fz-solid: #0e5a44;
+}
+@media (prefers-color-scheme: light) {
+  html[data-festive="perunnal"]:not([data-theme="dark"]) {
+  --accent: #0e5a44;
+  --accent-hover: #136e54;
+  --accent-glow: rgba(14, 90, 68, 0.22);
+  --on-accent: #f0f7f3;
+  --zari: #b9a26a;
+  --zari-light: #d0bd88;
+  --zari-dark: #8f7b46;
+  --zari-glow: rgba(185, 162, 106, 0.28);
+  }
+}
+html[data-festive="perunnal"][data-theme="light"] {
+  --accent: #0e5a44;
+  --accent-hover: #136e54;
+  --accent-glow: rgba(14, 90, 68, 0.22);
+  --on-accent: #f0f7f3;
+  --zari: #b9a26a;
+  --zari-light: #d0bd88;
+  --zari-dark: #8f7b46;
+  --zari-glow: rgba(185, 162, 106, 0.28);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-festive="perunnal"]:not([data-theme="light"]) {
+  --accent: #d0bd88;
+  --accent-hover: #d0bd88;
+  --accent-glow: rgba(208, 189, 136, 0.35);
+  --on-accent: #06140f;
+  --zari: #d0bd88;
+  --zari-light: #d0bd88;
+  --zari-dark: #b9a26a;
+  --zari-glow: rgba(208, 189, 136, 0.35);
+  }
+}
+html[data-festive="perunnal"][data-theme="dark"] {
+  --accent: #d0bd88;
+  --accent-hover: #d0bd88;
+  --accent-glow: rgba(208, 189, 136, 0.35);
+  --on-accent: #06140f;
+  --zari: #d0bd88;
+  --zari-light: #d0bd88;
+  --zari-dark: #b9a26a;
+  --zari-glow: rgba(208, 189, 136, 0.35);
+}
+
+/* pongal */
+html[data-festive="pongal"] {
+  --fz-a: #e0a21a;
+  --fz-b: #ffd36b;
+  --fz-leaf: #4f7a28;
+  --fz-l1: #ffd36b;
+  --fz-l2: #f07c1e;
+  --fz-solid: #8a3a0a;
+}
+@media (prefers-color-scheme: light) {
+  html[data-festive="pongal"]:not([data-theme="dark"]) {
+  --accent: #8a3a0a;
+  --accent-hover: #a0460e;
+  --accent-glow: rgba(138, 58, 10, 0.22);
+  --on-accent: #fff7e6;
+  --zari: #e0a21a;
+  --zari-light: #efbd4a;
+  --zari-dark: #b07c0c;
+  --zari-glow: rgba(224, 162, 26, 0.28);
+  }
+}
+html[data-festive="pongal"][data-theme="light"] {
+  --accent: #8a3a0a;
+  --accent-hover: #a0460e;
+  --accent-glow: rgba(138, 58, 10, 0.22);
+  --on-accent: #fff7e6;
+  --zari: #e0a21a;
+  --zari-light: #efbd4a;
+  --zari-dark: #b07c0c;
+  --zari-glow: rgba(224, 162, 26, 0.28);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-festive="pongal"]:not([data-theme="light"]) {
+  --accent: #efbd4a;
+  --accent-hover: #efbd4a;
+  --accent-glow: rgba(239, 189, 74, 0.35);
+  --on-accent: #1a0b02;
+  --zari: #efbd4a;
+  --zari-light: #efbd4a;
+  --zari-dark: #e0a21a;
+  --zari-glow: rgba(239, 189, 74, 0.35);
+  }
+}
+html[data-festive="pongal"][data-theme="dark"] {
+  --accent: #efbd4a;
+  --accent-hover: #efbd4a;
+  --accent-glow: rgba(239, 189, 74, 0.35);
+  --on-accent: #1a0b02;
+  --zari: #efbd4a;
+  --zari-light: #efbd4a;
+  --zari-dark: #e0a21a;
+  --zari-glow: rgba(239, 189, 74, 0.35);
+}
+
+/* wedding */
+html[data-festive="wedding"] {
+  --fz-a: #b5485e;
+  --fz-b: #fff6e0;
+  --fz-leaf: #2f7d32;
+  --fz-l1: #ffe9a8;
+  --fz-l2: #ffd27a;
+  --fz-solid: #6e1b2b;
+}
+@media (prefers-color-scheme: light) {
+  html[data-festive="wedding"]:not([data-theme="dark"]) {
+  --accent: #6e1b2b;
+  --accent-hover: #7b1e2c;
+  --accent-glow: rgba(110, 27, 43, 0.22);
+  --on-accent: #fcf8ee;
+  --zari: #d4a63a;
+  --zari-light: #e6c062;
+  --zari-dark: #a37c22;
+  --zari-glow: rgba(212, 166, 58, 0.28);
+  }
+}
+html[data-festive="wedding"][data-theme="light"] {
+  --accent: #6e1b2b;
+  --accent-hover: #7b1e2c;
+  --accent-glow: rgba(110, 27, 43, 0.22);
+  --on-accent: #fcf8ee;
+  --zari: #d4a63a;
+  --zari-light: #e6c062;
+  --zari-dark: #a37c22;
+  --zari-glow: rgba(212, 166, 58, 0.28);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-festive="wedding"]:not([data-theme="light"]) {
+  --accent: #e6c062;
+  --accent-hover: #e6c062;
+  --accent-glow: rgba(230, 192, 98, 0.35);
+  --on-accent: #150709;
+  --zari: #e6c062;
+  --zari-light: #e6c062;
+  --zari-dark: #d4a63a;
+  --zari-glow: rgba(230, 192, 98, 0.35);
+  }
+}
+html[data-festive="wedding"][data-theme="dark"] {
+  --accent: #e6c062;
+  --accent-hover: #e6c062;
+  --accent-glow: rgba(230, 192, 98, 0.35);
+  --on-accent: #150709;
+  --zari: #e6c062;
+  --zari-light: #e6c062;
+  --zari-dark: #d4a63a;
+  --zari-glow: rgba(230, 192, 98, 0.35);
+}
+
+/* ── Garland or lights hanging under the header ── */
+.sd-decor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+.sd-decor-garland {
+  height: 28px;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.18));
+}
+.sd-decor-garland::before,
+.sd-decor-garland::after,
+.sd-decor-garland > i {
+  content: '';
+  position: absolute;
+  inset: 0;
+  -webkit-mask-repeat: repeat-x;
+  mask-repeat: repeat-x;
+  -webkit-mask-size: 72px 28px;
+  mask-size: 72px 28px;
+}
+/* String and mango leaves, marigold petals, flower centres: one SVG mask each, coloured by the festival. */
+.sd-decor-garland::before { background: var(--fz-leaf); -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2272%22 height=%2228%22 viewBox=%220 0 72 28%22%3E%3Cpath d=%22M0 3Q36 14 72 3%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22/%3E%3Cellipse cx=%227%22 cy=%227%22 rx=%222.2%22 ry=%224.6%22 transform=%22rotate%28-35 7 7%29%22/%3E%3Cellipse cx=%2228%22 cy=%2211%22 rx=%222.2%22 ry=%224.6%22 transform=%22rotate%2825 28 11%29%22/%3E%3Cellipse cx=%2244%22 cy=%2211%22 rx=%222.2%22 ry=%224.6%22 transform=%22rotate%28-25 44 11%29%22/%3E%3Cellipse cx=%2265%22 cy=%227%22 rx=%222.2%22 ry=%224.6%22 transform=%22rotate%2835 65 7%29%22/%3E%3Cellipse cx=%2233.5%22 cy=%2220%22 rx=%222.1%22 ry=%225%22 transform=%22rotate%2818 33.5 20%29%22/%3E%3Cellipse cx=%2238.5%22 cy=%2220%22 rx=%222.1%22 ry=%225%22 transform=%22rotate%28-18 38.5 20%29%22/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2272%22 height=%2228%22 viewBox=%220 0 72 28%22%3E%3Cpath d=%22M0 3Q36 14 72 3%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22/%3E%3Cellipse cx=%227%22 cy=%227%22 rx=%222.2%22 ry=%224.6%22 transform=%22rotate%28-35 7 7%29%22/%3E%3Cellipse cx=%2228%22 cy=%2211%22 rx=%222.2%22 ry=%224.6%22 transform=%22rotate%2825 28 11%29%22/%3E%3Cellipse cx=%2244%22 cy=%2211%22 rx=%222.2%22 ry=%224.6%22 transform=%22rotate%28-25 44 11%29%22/%3E%3Cellipse cx=%2265%22 cy=%227%22 rx=%222.2%22 ry=%224.6%22 transform=%22rotate%2835 65 7%29%22/%3E%3Cellipse cx=%2233.5%22 cy=%2220%22 rx=%222.1%22 ry=%225%22 transform=%22rotate%2818 33.5 20%29%22/%3E%3Cellipse cx=%2238.5%22 cy=%2220%22 rx=%222.1%22 ry=%225%22 transform=%22rotate%28-18 38.5 20%29%22/%3E%3C/svg%3E"); }
+.sd-decor-garland::after { background: var(--fz-a); -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2272%22 height=%2228%22 viewBox=%220 0 72 28%22%3E%3Ccircle cx=%2218%22 cy=%227.2%22 r=%224.6%22/%3E%3Ccircle cx=%2254%22 cy=%227.2%22 r=%224.6%22/%3E%3Ccircle cx=%2236%22 cy=%2210%22 r=%225.6%22/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2272%22 height=%2228%22 viewBox=%220 0 72 28%22%3E%3Ccircle cx=%2218%22 cy=%227.2%22 r=%224.6%22/%3E%3Ccircle cx=%2254%22 cy=%227.2%22 r=%224.6%22/%3E%3Ccircle cx=%2236%22 cy=%2210%22 r=%225.6%22/%3E%3C/svg%3E"); }
+.sd-decor-garland > i { z-index: 1; background: var(--fz-b); -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2272%22 height=%2228%22 viewBox=%220 0 72 28%22%3E%3Ccircle cx=%2218%22 cy=%227.2%22 r=%222%22/%3E%3Ccircle cx=%2254%22 cy=%227.2%22 r=%222%22/%3E%3Ccircle cx=%2236%22 cy=%2210%22 r=%222.4%22/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2272%22 height=%2228%22 viewBox=%220 0 72 28%22%3E%3Ccircle cx=%2218%22 cy=%227.2%22 r=%222%22/%3E%3Ccircle cx=%2254%22 cy=%227.2%22 r=%222%22/%3E%3Ccircle cx=%2236%22 cy=%2210%22 r=%222.4%22/%3E%3C/svg%3E"); }
+.sd-decor-lights {
+  height: 20px;
+  background: linear-gradient(rgba(60, 40, 25, 0.7), rgba(60, 40, 25, 0.7)) 0 3px / 100% 1.5px no-repeat;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.35));
+}
+.sd-decor-lights::before,
+.sd-decor-lights::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(60, 40, 25, 0.85), rgba(60, 40, 25, 0.85)) 0 0 / 100% 0 no-repeat, radial-gradient(circle at 50% 11px, var(--fz-l1) 0 4px, transparent 4.6px) 0 0 / 48px 20px repeat-x;
+  filter: drop-shadow(0 0 3px var(--fz-l2));
+  animation: sd-twinkle 1.8s ease-in-out infinite alternate;
+}
+.sd-decor-lights::after {
+  background: radial-gradient(circle at 50% 11px, var(--fz-l2) 0 4px, transparent 4.6px) 24px 0 / 48px 20px repeat-x;
+  animation-delay: -0.9s;
+}
+@keyframes sd-twinkle {
+  from { opacity: 0.7; }
+  to { opacity: 1; }
+}
+/* The phone menu opens full screen: no garland over it. */
+header.open .sd-decor { display: none; }
+
+/* ── Falling petals (once per visit, a few seconds) ── */
+.sd-petals {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sd-petals i {
+  position: absolute;
+  top: -24px;
+  border-radius: 80% 0 80% 0;
+  background: var(--fz-a);
+  opacity: 0;
+  animation-name: sd-petal;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+.sd-petals i.t1 { background: var(--fz-b); }
+.sd-petals i.t2 { background: color-mix(in srgb, var(--fz-a) 55%, #d6336c); }
+@keyframes sd-petal {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  8% { opacity: 0.9; }
+  85% { opacity: 0.85; }
+  100% { opacity: 0; transform: translate(var(--drift), 105vh) rotate(560deg); }
+}
+
+/* ── Festival pop-up ── */
+.sd-fpop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(20, 10, 12, 0.48);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: sd-fpop-fade 0.25s ease-out;
+}
+.sd-fpop-card {
+  position: relative;
+  width: min(420px, 100%);
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  border-radius: 18px;
+  border-top: 4px solid var(--zari);
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+  animation: sd-fpop-rise 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.sd-fpop-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.sd-fpop-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 24px 26px 18px;
+  text-align: center;
+}
+.sd-fpop-eyebrow {
+  margin: 0;
+  font: 700 11px var(--body);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.sd-fpop-body h2 {
+  margin: 0;
+  font: 600 clamp(22px, 5vw, 27px) / 1.18 var(--display);
+  color: var(--ink);
+}
+.sd-fpop-body h2 em { color: var(--zari-dark); font-style: italic; }
+.sd-fpop-text { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--muted); }
+.sd-fpop-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 9px 16px;
+  border: 1.5px dashed var(--zari);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--zari) 9%, var(--bg));
+  color: var(--ink);
+  font: 700 15px var(--body);
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+.sd-fpop-code em {
+  font-style: normal;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.sd-fpop-go { width: 100%; margin-top: 6px; }
+.sd-fpop-later {
+  border: 0;
+  background: none;
+  padding: 6px;
+  color: var(--muted);
+  font: 500 13px var(--body);
+  cursor: pointer;
+}
+.sd-fpop-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  color: var(--ink);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+.sd-fpop-code:focus-visible,
+.sd-fpop-x:focus-visible,
+.sd-fpop-later:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@keyframes sd-fpop-fade { from { opacity: 0; } }
+@keyframes sd-fpop-rise { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
+
+@media (max-width: 640px) {
+  /* A bottom sheet on phones. */
+  .sd-fpop { place-items: end center; padding: 0; }
+  .sd-fpop-card {
+    width: 100%;
+    max-height: 88dvh;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    animation-name: sd-fpop-sheet;
+  }
+  .sd-fpop-img { aspect-ratio: 16 / 10; }
+  .sd-fpop-body { padding: 20px 20px 14px; }
+  .sd-decor-garland { transform: scale(0.85); transform-origin: top center; }
+}
+@keyframes sd-fpop-sheet { from { transform: translateY(100%); } }
+
+/* ── Phone screens: their solid maroon buttons (white text in light and dark) take the festival colour ── */
+.ph-hd { position: relative; }
+.ph-hd > .sd-decor { left: -16px; right: -16px; }
+html[data-festive] :is(.ph-fb, .ph-seg b, .ph-cta, .ph-chip.on, .ph-pills .a, .ph-solid, .ph .ph-add) { background: var(--fz-solid); }
+html[data-festive] .ph-room-i,
+html[data-festive] .ph-sakhi-i { background: var(--fz-solid); }
+html[data-festive] .ph-hb.on { color: var(--fz-solid); }
+html[data-festive] .ph-hb.on svg { fill: var(--fz-solid); }
+
+/* ── Festive offer tags on prices ── */
+.card-a .card-badge.fest,
+.pdp-related-art .card-badge.fest {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.pdp-off.fest {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+.ph-tag.fest { background: var(--accent); color: var(--on-accent); }
+.ph-fest {
+  display: inline-block;
+  margin-top: 4px;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-decor-lights::before,
+  .sd-decor-lights::after { animation: none; opacity: 1; }
+  .sd-petals { display: none; }
+  .sd-fpop,
+  .sd-fpop-card { animation: none; }
+}

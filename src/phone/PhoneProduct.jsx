@@ -4,6 +4,7 @@ import { RULES, SHOTS, WORLDS, saree as findSaree } from '../data/catalog';
 import { useShop } from '../context/ShopContext';
 import { setPageContext } from '../context/shopperContext';
 import { inr } from '../lib/format';
+import { offText } from '../lib/festive';
 import { track } from '../lib/track';
 import { prepareCarry } from '../lib/carry';
 import { SareeImg } from '../components/cards/SareeImg';
@@ -97,6 +98,7 @@ export function PhoneProduct() {
           <div className="ph-pr">
             {s.disc > 0 && <s>{inr(s.mrp)}</s>}
             <b>{inr(s.eff)}</b>
+            {s.fest && <span className="ph-fest">{offText(s)}</span>}
           </div>
         </div>
         <RatingLine id={s.id} />

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { FEATURED_ORDER, SAREES } from '../data/catalog';
 import { setPageContext } from '../context/shopperContext';
 import { PhoneFooter, BagButton, Ic, PhoneCard, SearchRow, usePhoneScreen } from './parts';
+import { FestiveDecor } from '../components/festive/Festive';
 
 const CHIPS = [['All', null], ['Silk', /silk/i], ['Cotton', /cotton/i], ['Organza', /organza/i], ['Georgette', /georgette/i], ['Kasavu', /kasavu/i]];
 const SORTS = [['Popular', null], ['Price: low to high', (a, b) => a.eff - b.eff], ['Price: high to low', (a, b) => b.eff - a.eff]];
@@ -32,6 +33,7 @@ export function PhoneListing({ page }) {
   return (
     <main id="mainContent" className="ph ph-list" data-ctx="catalogue">
       <div className="ph-hd">
+        <FestiveDecor />
         <button type="button" className="ph-ib sq" aria-label="Back" onClick={() => (history.length > 1 ? navigate(-1) : navigate('/'))}>
           {Ic.back}
         </button>

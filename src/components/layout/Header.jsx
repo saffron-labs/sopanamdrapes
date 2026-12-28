@@ -4,6 +4,7 @@ import { NAV } from '../../data/pages';
 import { useShop } from '../../context/ShopContext';
 import { writeString } from '../../lib/storage';
 import { LogoLockup } from '../brand/Logo';
+import { FestiveDecor } from '../festive/Festive';
 import { AccountIcon, BagIcon, MenuIcon, SearchIcon, ThemeIcon } from '../icons';
 
 function toggleTheme() {
@@ -85,6 +86,7 @@ export function Header() {
           </button>
         </div>
       </div>
+      <FestiveDecor />
     </header>
   );
 }

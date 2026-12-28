@@ -8,6 +8,7 @@ import { accessoryLink } from '../lib/ornPhotos';
 import { OrnImg } from '../components/cards/SareeImg';
 import { BagButton, Heart, Ic, PhoneFooter, SearchRow, usePhoneScreen } from './parts';
 import { LogoMark } from '../components/brand/Logo';
+import { FestiveDecor } from '../components/festive/Festive';
 
 const ALL = Object.values(ORN);
 const SORTS = [['Featured', null], ['Price: low to high', (a, b) => a.eff - b.eff], ['Price: high to low', (a, b) => b.eff - a.eff]];
@@ -56,6 +57,7 @@ export function PhoneOrnaments() {
   return (
     <main id="mainContent" className="ph ph-list" data-ctx="catalogue">
       <div className="ph-hd">
+        <FestiveDecor />
         <button type="button" className="ph-ib sq" aria-label="Back" onClick={() => (history.length > 1 ? navigate(-1) : navigate('/'))}>
           {Ic.back}
         </button>

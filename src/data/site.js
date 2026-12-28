@@ -57,12 +57,42 @@ export function applySite(content) {
 }
 
 /** Today in India, as YYYY-MM-DD (festival dates are India dates). */
-const indiaToday = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+export const indiaToday = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
 
-/** The festival banner showing today, if any. The first one in the owner's list wins. */
+const LOOK = { theme: 'none', decor: 'none', petals: false };
+const POPUP = { on: false, image: '', eyebrow: '', headline: '', text: '', button: 'Shop the offer', link: '/festive.html', code: '', delay: 4, where: 'all', repeat: 'once' };
+const SALE_RULE = { percent: 0, appliesTo: 'all', worlds: [], label: '', countdown: false };
+
+/** A festival with every newer field filled in (banners saved before the festive look, pop-up and sale have none). */
+const withFestiveDefaults = (f) => ({
+  ...f,
+  look: { ...LOOK, ...(isObj(f.look) ? f.look : {}) },
+  popup: { ...POPUP, ...(isObj(f.popup) ? f.popup : {}) },
+  sale: { ...SALE_RULE, ...(isObj(f.sale) ? f.sale : {}) },
+});
+
+const PREVIEW_FEST = 'sd-site-preview-fest';
+/** In a draft preview, ?fest=<id> shows that festival even before its dates (the admin's "Preview this festival"). */
+function previewFestivalId() {
+  if (!SITE_STATE.preview) return null;
+  try {
+    const sp = new URLSearchParams(location.search);
+    const q = sp.get('fest');
+    if (q) sessionStorage.setItem(PREVIEW_FEST, q);
+    else if (sp.get('preview') === '1') sessionStorage.removeItem(PREVIEW_FEST);
+    return sessionStorage.getItem(PREVIEW_FEST);
+  } catch {
+    return null;
+  }
+}
+
+/** The festival running today (or the one being previewed). The first one in the owner's list wins. */
 export const activeFestival = () => {
   const d = indiaToday();
-  return SITE.festivals.find((f) => f.start <= d && d <= f.end);
+  const list = Array.isArray(SITE.festivals) ? SITE.festivals : [];
+  const forced = previewFestivalId();
+  const f = (forced && list.find((x) => x.id === forced)) || list.find((x) => x.start <= d && d <= x.end);
+  return f ? withFestiveDefaults(f) : undefined;
 };
 
 /** The home banner: the owner's, or today's festival banner over it. */
@@ -83,7 +113,22 @@ export function phoneHero() {
   return { ...h, image: f.imagePhone || f.image || h.image, tag: f.eyebrow || h.tag, headline: f.headline || h.headline, button: f.button || h.button, link: f.link };
 }
 
-export const announcement = () => activeFestival()?.announcement || SITE.announcement;
+/** "ends in 3 days", "ends tomorrow", "last day today". */
+export function endsIn(endsOn) {
+  const days = Math.round((Date.parse(`${endsOn}T00:00:00Z`) - Date.parse(`${indiaToday()}T00:00:00Z`)) / 86400_000);
+  if (days <= 0) return 'last day today';
+  if (days === 1) return 'ends tomorrow';
+  return `ends in ${days} days`;
+}
+
+/** The announcement strip: the festival's (with its offer countdown, if asked for), or the everyday one. */
+export function announcement() {
+  const f = activeFestival();
+  const text = f?.announcement || SITE.announcement;
+  if (!f || !f.sale.countdown || f.sale.percent <= 0) return text;
+  const offer = `${f.sale.label || f.name} ${endsIn(f.end)}`;
+  return text ? `${text} · ${offer}` : `${f.sale.percent}% off: ${offer}`;
+}
 
 /** WhatsApp chat link to the store, with an optional first message. */
 export const waLink = (text) => {
