@@ -7,7 +7,7 @@ export const TABS = [
   ['promises', 'Promises'],
   ['policies', 'Policy pages'],
   ['seo', 'Google & sharing'],
-  ['festivals', 'Festival banners'],
+  ['festivals', 'Festivals & offers'],
   ['history', 'Versions & undo'],
 ] as const;
 export type Tab = (typeof TABS)[number][0];

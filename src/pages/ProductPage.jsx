@@ -5,6 +5,7 @@ import { ORN, RULES, SAREES, SHOTS, SLOT_LABEL, WORLDS, saree as findSaree } fro
 import { useShop } from '../context/ShopContext';
 import { setPageContext } from '../context/shopperContext';
 import { inr } from '../lib/format';
+import { offText } from '../lib/festive';
 import { prepareCarry } from '../lib/carry';
 import { OrnImg, SareeImg } from '../components/cards/SareeImg';
 import { WishButton } from '../components/cards/WishButton';
@@ -114,7 +115,7 @@ function Related({ s }) {
         {list.map((x) => (
           <Link key={x.id} className="pdp-related-card" to={`/saree.html?id=${x.id}`}>
             <span className="pdp-related-art">
-              {x.disc > 0 && <span className="card-badge">{Math.round((1 - x.eff / x.mrp) * 100)}% off</span>}
+              {x.disc > 0 && <span className={`card-badge${x.fest ? ' fest' : ''}`}>{offText(x)}</span>}
               <SareeImg id={x.id} alt={`${x.name}, ${x.tone}`} />
               <RatingBadge id={x.id} className="on-photo" />
             </span>
@@ -175,7 +176,7 @@ export function ProductPage() {
               {s.disc > 0 && (
                 <>
                   <s>{inr(s.mrp)}</s>
-                  <span className="pdp-off">{s.disc}% off</span>
+                  <span className={`pdp-off${s.fest ? ' fest' : ''}`}>{offText(s)}</span>
                 </>
               )}
             </div>

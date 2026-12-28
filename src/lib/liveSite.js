@@ -24,11 +24,13 @@ function wantsPreview() {
 export function endPreview() {
   try {
     sessionStorage.removeItem(PREVIEW_KEY);
+    sessionStorage.removeItem('sd-site-preview-fest');
   } catch {
     /* private mode */
   }
   const u = new URL(location.href);
   u.searchParams.delete('preview');
+  u.searchParams.delete('fest');
   location.replace(u.href);
 }
 

@@ -6,6 +6,7 @@ import { NAV } from '../data/pages';
 import { phoneHero } from '../data/site';
 import { Headline } from '../lib/richText';
 import { PhoneFooter, BagButton, Ic, PhoneCard, SearchRow, usePhoneScreen } from './parts';
+import { FestiveDecor } from '../components/festive/Festive';
 
 const OCCASIONS = [
   ['Bridal', '/bridal.html', 'edit-bridal'],
@@ -33,6 +34,7 @@ export function PhoneHome() {
         </Link>
         <BagButton />
       </div>
+      <FestiveDecor />
       {menu && (
         <>
           <div className="ph-scrim" onClick={() => setMenu(false)} />

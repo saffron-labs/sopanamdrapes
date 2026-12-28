@@ -1,4 +1,5 @@
 import { applyLiveCatalogue } from '../data/catalog';
+import { setLiveSale } from './festive';
 
 /**
  * Loads what the owner set in the admin (sarees, accessories, prices, stock, photos) from /api/v1/catalog and
@@ -15,7 +16,11 @@ export async function loadLiveCatalogue() {
   const timer = setTimeout(() => ctl.abort(), WAIT_MS);
   try {
     const res = await fetch('/api/v1/catalog', { credentials: 'omit', signal: ctl.signal });
-    return res.ok ? applyLiveCatalogue(await res.json()) : false;
+    if (!res.ok) return false;
+    const api = await res.json();
+    const applied = applyLiveCatalogue(api);
+    if (applied) setLiveSale(api.sale);
+    return applied;
   } catch {
     return false;
   } finally {

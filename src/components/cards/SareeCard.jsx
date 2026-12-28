@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { prepareCarry } from '../../lib/carry';
 import { useShop } from '../../context/ShopContext';
 import { inr } from '../../lib/format';
+import { offText } from '../../lib/festive';
 import { BagIcon } from '../icons';
 import { SareeImg } from './SareeImg';
 import { WishButton } from './WishButton';
@@ -20,7 +21,7 @@ export function SareeCard({ saree: s }) {
           <SareeImg id={s.id} alt={`${s.name}, ${s.tone}, worn by a model`} />
           <SareeImg id={s.id} shot="detail" alt={`Weave detail of the ${s.name}`} className="alt" />
         </Link>
-        {s.disc > 0 && <span className="card-badge">{Math.round((1 - s.eff / s.mrp) * 100)}% off</span>}
+        {s.disc > 0 && <span className={`card-badge${s.fest ? ' fest' : ''}`}>{offText(s)}</span>}
         <span className="card-dots" aria-hidden="true"><i /><i /></span>
         <RatingBadge id={s.id} className="on-photo" />
         <WishButton id={s.id} name={s.name} />

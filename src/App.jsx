@@ -26,6 +26,7 @@ import { StylingRoomPage } from './pages/StylingRoomPage';
 import { PhoneStylingRoom } from './phone/PhoneStylingRoom';
 import { PolicyPage } from './pages/PolicyPage';
 import { SiteNotices } from './components/layout/SiteNotices';
+import { FestiveLayer } from './components/festive/Festive';
 import { POLICY_PAGES, SITE } from './data/site';
 
 const BODY_CLASS = {
@@ -110,6 +111,7 @@ export default function App() {
       <SakhiLauncher />
       <MobileNav />
       <PageCurtain />
+      <FestiveLayer />
     </div>
   );
 }

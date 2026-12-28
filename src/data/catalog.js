@@ -209,7 +209,7 @@ export function applyLiveCatalogue(api) {
   replaceInPlace(RATINGS, api.ratings && typeof api.ratings === 'object' ? api.ratings : {});
   if (!RETIRED.length) RETIRED.push(...SAREES.map((s) => ({ ...s })));
 
-  const orns = api.ornaments.map((o) => ({ id: o.id, slot: o.slot, name: o.name, mrp: rupees(o.mrpPaise), eff: rupees(o.pricePaise) }));
+  const orns = api.ornaments.map((o) => ({ id: o.id, slot: o.slot, name: o.name, mrp: rupees(o.mrpPaise), eff: rupees(o.pricePaise), fest: !!o.festive }));
   const bySlot = Object.fromEntries(orns.map((o) => [o.id, o.slot]));
   const known = new Set(SLOTS.map(([k]) => k));
 
@@ -219,7 +219,7 @@ export function applyLiveCatalogue(api) {
     const eff = rupees(r.pricePaise);
     return {
       id: r.id, name: r.name, tone: r.colour || '', fabric: r.fabric || '', mrp: rupees(r.mrpPaise), eff,
-      disc: r.discountPercent || 0, blouse: BLOUSE[r.blouseType] || BLOUSE.unstitched,
+      disc: r.discountPercent || 0, fest: !!r.festive, blouse: BLOUSE[r.blouseType] || BLOUSE.unstitched,
       // Exact stock is hidden by the API: show a count only when it is genuinely low.
       stock: !r.inStock ? 0 : r.left ?? 99,
       // The admin calls the Occasions page 'occasions'; the shop's page key for it is 'parties'.
