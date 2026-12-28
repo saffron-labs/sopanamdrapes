@@ -118,7 +118,7 @@ function mapPricingError(e: unknown): never {
 /** Prices a bag for display. Read-only; promo usage is checked but not consumed. */
 export async function quote(db: Db, input: { looks: LookInput[]; paymentMethod: 'online' | 'cod'; promoCode?: string; customerId?: string }): Promise<PricedCart & { stockIssues: string[] }> {
   const settings = await getSettings(db);
-  const catalogue = await loadCatalogueForPricing(db, input.looks.map((l) => l.sareeId), input.looks.flatMap((l) => l.ornamentIds));
+  const catalogue = await loadCatalogueForPricing(db, input.looks.flatMap((l) => (l.sareeId ? [l.sareeId] : [])), input.looks.flatMap((l) => l.ornamentIds));
   const promo = input.promoCode ? await loadPromo(db, input.promoCode, input.customerId ?? '00000000-0000-0000-0000-000000000000') : null;
   let cart: PricedCart;
   try { cart = priceCart({ looks: input.looks, catalogue, settings, promo, paymentMethod: input.paymentMethod }); } catch (e) { mapPricingError(e); }
@@ -179,7 +179,7 @@ export async function createOrder(db: Db, input: CreateOrderInput): Promise<Chec
         // Unpaid orders hold stock; without a cap one account could lock up the whole catalogue.
         if (n >= MAX_PENDING_ONLINE) throw new ApiError('unprocessable', 'You have unpaid orders waiting. Complete or cancel one of them first, or wait 30 minutes');
       }
-      const catalogue = await loadCatalogueForPricing(tx, input.looks.map((l) => l.sareeId), input.looks.flatMap((l) => l.ornamentIds));
+      const catalogue = await loadCatalogueForPricing(tx, input.looks.flatMap((l) => (l.sareeId ? [l.sareeId] : [])), input.looks.flatMap((l) => l.ornamentIds));
       const promo = await loadPromo(tx, input.promoCode, input.customer.id);
       let cart: PricedCart;
       try { cart = priceCart({ looks: input.looks, catalogue, settings, promo, paymentMethod: input.paymentMethod }); } catch (e) { mapPricingError(e); }

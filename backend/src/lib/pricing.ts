@@ -23,7 +23,8 @@ export type PromoRule = {
   maxDiscountPaise: number | null;
 };
 
-export type LookInput = { sareeId: string; ornamentIds: string[]; qty: number };
+/** One bag line. A look without a saree is accessories bought on their own: no saree line and no look discount. */
+export type LookInput = { sareeId?: string | null; ornamentIds: string[]; qty: number };
 
 type PricedLine = {
   lookIndex: number;
@@ -115,22 +116,25 @@ export function priceCart(opts: {
   let mrpTotal = 0, subtotal = 0, bundleTotal = 0;
 
   looks.forEach((look, lookIndex) => {
-    const saree = catalogue.sarees.get(look.sareeId);
-    if (!saree) throw new PricingError('unknown_product', `Saree ${look.sareeId} is not available`);
     if (!Number.isInteger(look.qty) || look.qty < 1 || look.qty > settings.maxQtyPerLook) {
       throw new PricingError('invalid_look', `Quantity must be between 1 and ${settings.maxQtyPerLook}`);
     }
     if (new Set(look.ornamentIds).size !== look.ornamentIds.length) {
       throw new PricingError('invalid_look', 'The same accessory was added twice to one look');
     }
+    if (!look.sareeId && look.ornamentIds.length === 0) throw new PricingError('invalid_look', 'Your bag has an empty item');
 
-    const sareePrice = effectivePrice(saree, now);
-    lines.push({
-      lookIndex, kind: 'saree', productId: saree.id, name: saree.name, slot: null,
-      mrpPaise: saree.mrpPaise, unitPricePaise: sareePrice, qty: look.qty, discountPaise: 0,
-    });
-    mrpTotal += saree.mrpPaise * look.qty;
-    subtotal += sareePrice * look.qty;
+    if (look.sareeId) {
+      const saree = catalogue.sarees.get(look.sareeId);
+      if (!saree) throw new PricingError('unknown_product', `Saree ${look.sareeId} is not available`);
+      const sareePrice = effectivePrice(saree, now);
+      lines.push({
+        lookIndex, kind: 'saree', productId: saree.id, name: saree.name, slot: null,
+        mrpPaise: saree.mrpPaise, unitPricePaise: sareePrice, qty: look.qty, discountPaise: 0,
+      });
+      mrpTotal += saree.mrpPaise * look.qty;
+      subtotal += sareePrice * look.qty;
+    }
 
     const orns = look.ornamentIds.map((id) => {
       const o = catalogue.ornaments.get(id);
@@ -139,7 +143,7 @@ export function priceCart(opts: {
     });
     const prices = orns.map((o) => effectivePrice(o, now));
     const ornSubtotal = prices.reduce((a, b) => a + b, 0);
-    const bundleEligible = settings.bundlePercent > 0 && orns.length >= settings.bundleMinPieces;
+    const bundleEligible = !!look.sareeId && settings.bundlePercent > 0 && orns.length >= settings.bundleMinPieces;
     const bundlePerLook = bundleEligible ? percentOfWholeRupees(ornSubtotal, settings.bundlePercent) : 0;
     const alloc = allocate(bundlePerLook, prices);
 

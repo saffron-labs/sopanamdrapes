@@ -17,8 +17,8 @@ export function lookSaving(s, totals) {
   return totals.save + mrpSave;
 }
 
-/** Bag line for a whole look. */
+/** Bag line for a whole look. `oids` is what checkout sends to the server; `names` and `total` are for display. */
 export function lookItem(s, sel) {
   const t = lookTotals(s, sel);
-  return { sid: s.id, names: t.ids.map((id) => ORN[id].name), total: t.total };
+  return { sid: s.id, oids: t.ids, names: t.ids.map((id) => ORN[id].name), total: t.total };
 }

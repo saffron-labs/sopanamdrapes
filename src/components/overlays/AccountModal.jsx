@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShop } from '../../context/ShopContext';
-import { fetchAccountDetails, fetchAccountOrders, googleEnabled } from '../../lib/googleAuth';
+import { fetchAccountDetails, fetchAccountOrders, accountsEnabled } from '../../lib/googleAuth';
 import { CloseIcon } from '../icons';
 import { SignInCard } from '../account/SignInCard';
 import { mergeOrders } from '../account/accountData';
@@ -160,7 +160,7 @@ export function AccountModal() {
               </div>
             </div>
 
-            {!account && googleEnabled && <SignInCard />}
+            {!account && accountsEnabled && <SignInCard />}
 
             <div className="acct-tiles">
               <Tile icon={ParcelGlyph} label="Orders" count={allOrders.length} onClick={() => go('orders')} />
@@ -197,7 +197,7 @@ export function AccountModal() {
             {view === 'looks' && <LooksView onClose={closeOverlay} />}
             {view === 'profile' && <StyleProfileView />}
             {view === 'addresses' && <AddressesView addresses={data.addresses} reload={reload} />}
-            {!account && googleEnabled && view !== 'profile' && (
+            {!account && accountsEnabled && view !== 'profile' && (
               <p className="acct-fine acct-view-note">
                 Saved on this device.{' '}
                 <button type="button" className="acct-link" onClick={() => go('home')}>

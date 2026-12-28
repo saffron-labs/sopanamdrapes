@@ -601,7 +601,7 @@ document.addEventListener('click',e=>{
   if(d.stage){toStage(looks[d.stage]);toast('On the stage');return}
   if(d.puton){act({set:{[ORN[d.puton][0]]:d.puton}});b.closest('.oc-row').querySelectorAll('[data-puton]').forEach(x=>{const on=x===b||(ORN[x.dataset.puton][0]!==ORN[d.puton][0]&&x.classList.contains('on'));x.classList.toggle('on',on);x.textContent=on?'On your look ✓':'Put it on'});return}
   if(d.addorn){const id=d.addorn;bag.push({kind:'orn',oid:id,names:[ORN[id][1]],total:ORN[id][2]});store.set('sd-bag',bag);renderBag();notifyParent();b.textContent='In your bag ✓';b.disabled=true;toast(ORN[id][1]+' added');return}
-  if(d.addlook){const L=looks[d.addlook],t=totals(L.s,L.sel);bag.push({sid:L.s.id,names:t.ids.map(id=>ORN[id][1]),total:t.total});store.set('sd-bag',bag);renderBag();if(ROOM){try{parent.postMessage({type:'sd-added'},location.origin)}catch(e){}}else{notifyParent();toast('Look added to your bag')}return}
+  if(d.addlook){const L=looks[d.addlook],t=totals(L.s,L.sel);bag.push({sid:L.s.id,oids:t.ids,names:t.ids.map(id=>ORN[id][1]),total:t.total});store.set('sd-bag',bag);renderBag();if(ROOM){try{parent.postMessage({type:'sd-added'},location.origin)}catch(e){}}else{notifyParent();toast('Look added to your bag')}return}
   if(d.save){const L=looks[d.save],k=sig(L),i=saved.findIndex(x=>x.key===k);
     if(i>=0){saved.splice(i,1);b.setAttribute('aria-pressed','false');b.setAttribute('aria-label','Save look')}else{const t=totals(L.s,L.sel);saved.unshift({key:k,sid:L.s.id,title:L.s.name+', '+L.s.tone,total:t.total,n:t.ids.length+1,sel:L.sel});b.setAttribute('aria-pressed','true');b.setAttribute('aria-label','Saved');toast('Saved to your profile')}
     store.set('sd-sakhi-saved',saved);renderProfile();return}

@@ -1,0 +1,37 @@
+/* Checkout extras for the server-backed flow (src/components/overlays/CheckoutModal.jsx). */
+
+/* Sign-in step: reuses the account panel's WhatsApp / Google buttons, without the panel's overlap offset. */
+.checkout-modal .co-signin {
+  margin: 0 0 18px;
+}
+.checkout-modal .co-signin .acct-otp,
+.checkout-modal .co-signin .acct-wa-btn {
+  max-width: 420px;
+}
+
+.checkout-modal .co-alert {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #e7c4bd;
+  border-radius: var(--radius-sm, 8px);
+  background: #fbf0ed;
+  color: #8a2b1c;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.checkout-modal .co-save {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--good, #2f6b4b);
+  text-align: right;
+}
+
+.checkout-modal .payment-opt.off {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.checkout-modal .payment-opt.off:hover {
+  border-color: var(--line);
+}

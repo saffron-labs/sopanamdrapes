@@ -7,6 +7,8 @@
  */
 export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 export const googleEnabled = GOOGLE_CLIENT_ID !== '';
+/** Accounts (WhatsApp code, and Google when it is set up) exist wherever the API does: the unified build or a dev API. */
+export const accountsEnabled = googleEnabled || import.meta.env.VITE_ANALYTICS === 'on' || !!import.meta.env.VITE_API_BASE;
 const API = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '');
 
 let gsiPromise;

@@ -3,7 +3,7 @@ import { ORN, saree } from '../data/catalog';
 import { lookItem } from '../lib/looks';
 import { submitLead, track } from '../lib/track';
 import { readJson, readString, writeJson, writeString } from '../lib/storage';
-import { fetchSession, googleEnabled, signInWithGoogleCredential, signOutSession } from '../lib/googleAuth';
+import { accountsEnabled, fetchSession, signInWithGoogleCredential, signOutSession } from '../lib/googleAuth';
 
 /**
  * Shop state shared by every page: bag, wishlist, the shopper's WhatsApp details ("lead"),
@@ -19,7 +19,7 @@ export function ShopProvider({ children }) {
   const [wish, setWish] = useState(() => new Set(readJson('sd-wish', [])));
   const [lead, setLeadState] = useState(() => readJson('sd-lead', null));
   const [orders, setOrders] = useState(() => readJson('sd-orders', []));
-  /** Signed-in customer from the API ({ name, email, phone }) or null. Only ever set when Google sign-in is switched on. */
+  /** Signed-in customer from the API ({ name, email, phone }) or null. Only ever set where the API exists. */
   const [account, setAccount] = useState(null);
   /** 'bag' | 'search' | 'account' | 'checkout' | null */
   const [overlay, setOverlay] = useState(null);
@@ -34,7 +34,7 @@ export function ShopProvider({ children }) {
 
   // Pick up an existing session (the cookie outlives the tab).
   useEffect(() => {
-    if (!googleEnabled) return;
+    if (!accountsEnabled) return;
     fetchSession().then(setAccount);
   }, []);
 
@@ -179,13 +179,16 @@ export function ShopProvider({ children }) {
     setOverlay('checkout');
   }, [toast]);
 
+  /** The bag became an order. An order the server saved is shown from the server, so only a browser-only order is kept here. */
   const placeOrder = useCallback(
-    (order) => {
-      setOrders((current) => {
-        const next = [order, ...current];
-        writeJson('sd-orders', next);
-        return next;
-      });
+    (order, { onServer = false } = {}) => {
+      if (!onServer) {
+        setOrders((current) => {
+          const next = [order, ...current];
+          writeJson('sd-orders', next);
+          return next;
+        });
+      }
       setLead({ name: order.customer.name, phone: order.customer.phone });
       track('purchase', { valuePaise: Math.round((order.total || 0) * 100) });
       submitLead({ name: order.customer.name, phone: order.customer.phone, via: 'order', converted: true, valuePaise: Math.round((order.total || 0) * 100) });

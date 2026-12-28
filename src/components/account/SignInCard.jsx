@@ -8,7 +8,7 @@ import { WhatsAppGlyph } from './glyphs';
  * Google draws it inside an iframe (so it can say "Continue as Anjali"), which is why it
  * is framed here rather than redrawn.
  */
-function GoogleButton({ onCredential }) {
+export function GoogleButton({ onCredential }) {
   const box = useRef(null);
   const latest = useRef(onCredential);
   const [failed, setFailed] = useState(false);
@@ -53,8 +53,8 @@ function GoogleButton({ onCredential }) {
 const fmtPhone = (p) => '+91 ' + p.replace(/(\d{5})(\d{5})/, '$1 $2');
 
 /** WhatsApp OTP in two steps: number, then the 6-digit code. */
-function WhatsAppSignIn({ onDone, defaultPhone }) {
-  const [open, setOpen] = useState(false);
+export function WhatsAppSignIn({ onDone, defaultPhone, startOpen = false }) {
+  const [open, setOpen] = useState(startOpen);
   const [phone, setPhone] = useState(defaultPhone || '');
   const [code, setCode] = useState('');
   const [step, setStep] = useState('phone');
@@ -210,9 +210,11 @@ export function SignInCard() {
         Sign in or create your account
       </h3>
       {googleEnabled && <GoogleButton onCredential={signInWithGoogle} />}
-      <div className="acct-or" aria-hidden="true">
-        <span>or</span>
-      </div>
+      {googleEnabled && (
+        <div className="acct-or" aria-hidden="true">
+          <span>or</span>
+        </div>
+      )}
       <WhatsAppSignIn onDone={signedIn} defaultPhone={lead?.phone} />
     </div>
   );

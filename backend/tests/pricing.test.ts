@@ -13,7 +13,7 @@ const catalogue: CatalogueView = {
     o('OR00007', 'earrings', 899), o('OR00009', 'earrings', 799), o('OR00014', 'anklet', 1499),
   ].map((x) => [x.id, x])),
 };
-const price = (looks: { sareeId: string; ornamentIds: string[]; qty?: number }[], extra: Partial<Parameters<typeof priceCart>[0]> = {}) =>
+const price = (looks: { sareeId: string | null; ornamentIds: string[]; qty?: number }[], extra: Partial<Parameters<typeof priceCart>[0]> = {}) =>
   priceCart({ looks: looks.map((l) => ({ qty: 1, ...l })), catalogue, settings: DEFAULT_SETTINGS, paymentMethod: 'online', ...extra });
 
 describe('effective price', () => {
@@ -109,5 +109,17 @@ describe('shipping and Cash on Delivery', () => {
     expect(price([{ sareeId: 'SA00007', ornamentIds: [] }], { settings: s }).totalPaise).toBe(R(2999 + 99));
     expect(price([{ sareeId: 'SA00001', ornamentIds: [] }], { settings: s }).shippingPaise).toBe(0);
     expect(price([{ sareeId: 'SA00007', ornamentIds: [] }], { settings: s, paymentMethod: 'cod' }).totalPaise).toBe(R(2999 + 99 + 40));
+  });
+});
+
+describe('accessories bought on their own', () => {
+  it('prices each accessory without a saree and without the look discount', () => {
+    const c = price([{ sareeId: null, ornamentIds: ['OR00001'] }, { sareeId: null, ornamentIds: ['OR00006'] }]);
+    expect(c.lines.map((l) => l.kind)).toEqual(['ornament', 'ornament']);
+    expect(c.bundleDiscountPaise).toBe(0);
+    expect(c.subtotalPaise).toBe(R(2499) + R(1869));
+  });
+  it('refuses an item with neither a saree nor an accessory', () => {
+    expect(() => price([{ sareeId: null, ornamentIds: [] }])).toThrow(PricingError);
   });
 });

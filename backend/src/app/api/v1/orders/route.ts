@@ -3,7 +3,9 @@ import { route, json } from '@/lib/http';
 import { createOrder, listCustomerOrders } from '@/services/orders';
 import { badRequest } from '@/lib/errors';
 
-const look = z.object({ sareeId: z.string().regex(/^SA\d{5}$/), ornamentIds: z.array(z.string().regex(/^OR\d{5}$/)).max(7), qty: z.number().int().min(1).max(10) }).strict();
+// sareeId null = accessories bought on their own.
+const look = z.object({ sareeId: z.string().regex(/^SA\d{5}$/).nullable().default(null), ornamentIds: z.array(z.string().regex(/^OR\d{5}$/)).max(7), qty: z.number().int().min(1).max(10) }).strict()
+  .refine((l) => l.sareeId !== null || l.ornamentIds.length > 0, 'Each item needs a saree or an accessory');
 const body = z.object({
   looks: z.array(look).min(1).max(20), paymentMethod: z.enum(['online', 'cod']), addressId: z.string().uuid(),
   promoCode: z.string().trim().toUpperCase().max(24).optional(), note: z.string().trim().max(300).optional(),
