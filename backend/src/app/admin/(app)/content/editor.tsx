@@ -1,9 +1,12 @@
 'use client';
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
-import type { Festival, SiteContent } from '@/lib/site-content';
+import { useEffect, useMemo, useState } from 'react';
+import type { SiteContent } from '@/lib/site-content';
+import type { PromoOption } from './festivals';
 import DEFAULTS from '@/lib/site-defaults.json';
 import { discardSiteDraftAction, publishSiteAction, restoreSiteAction, saveSiteDraftAction } from '../../site-content-actions';
 import { PhotoField } from './photo-field';
+import { Card, HEADLINE_HINT, LinkPicker, Text } from './fields';
+import { FestivalsTab } from './festivals';
 import { TABS, type Tab } from './tabs';
 
 const BUILT_IN = DEFAULTS as unknown as SiteContent;
@@ -38,36 +41,11 @@ function setIn<T>(obj: T, path: Path, value: unknown): T {
 }
 
 const today = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
-const newId = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0');
 
-function Text({ label, value, onChange, hint, max, area, rows }: { label: string; value: string; onChange: (v: string) => void; hint?: string; max: number; area?: boolean; rows?: number }) {
-  const id = useId();
-  const near = value.length > max * 0.9;
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label} {hint ? <span className="hint">{hint}</span> : null} <span className={`sc-count${near ? ' near' : ''}`}>{value.length}/{max}</span></label>
-      {area
-        ? <textarea id={id} value={value} maxLength={max} rows={rows ?? 4} onChange={(e) => onChange(e.target.value)} />
-        : <input id={id} value={value} maxLength={max} onChange={(e) => onChange(e.target.value)} />}
-    </div>
-  );
-}
 
-const Card = ({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) => (
-  <div className="card"><h2>{title}</h2>{sub ? <p className="sub sc-cardsub">{sub}</p> : null}{children}</div>
-);
-
-const HEADLINE_HINT = '*stars* make words italic; a new line breaks the line';
-
-function festivalStatus(f: Festival, d: string): [string, string] {
-  if (d < f.start) return ['Upcoming', 'up'];
-  if (d > f.end) return ['Ended', 'off'];
-  return ['Showing now', 'on'];
-}
-
-export function SiteEditor({ initial, live, hasDraft, history, sarees, startTab }: {
+export function SiteEditor({ initial, live, hasDraft, history, sarees, promos, startTab }: {
   initial: SiteContent; live: SiteContent; hasDraft: boolean; history: { at: string; by: string }[];
-  sarees: { id: string; name: string }[]; startTab: Tab;
+  sarees: { id: string; name: string }[]; promos: PromoOption[]; startTab: Tab;
 }) {
   const [c, setC] = useState<SiteContent>(initial);
   const [tab, setTab] = useState<Tab>(startTab);
@@ -282,42 +260,7 @@ export function SiteEditor({ initial, live, hasDraft, history, sarees, startTab 
         </Card>
       </>}
 
-      {tab === 'festivals' && <>
-        <Card title="Festival banners" sub="Plan banners for Onam, Vishu, Diwali or wedding season ahead of time. On its dates (India time) a festival banner replaces the home page banner and, if you write one, the announcement bar. When it ends, the normal banner comes back by itself.">
-          <button className="btn sm" type="button" onClick={() => set(['festivals'], [...c.festivals, {
-            id: newId(), name: '', start: d, end: d, image: c.home.hero.image, imagePhone: c.home.phoneHero.image, focus: '50% 50%',
-            eyebrow: 'Sopanam Drapes', headline: '', button: 'Shop the edit', link: '/festive.html', announcement: '',
-          } satisfies Festival])}>Add a festival banner</button>
-          {c.festivals.length >= 2 ? <p className="sub">If two banners overlap, the one higher in this list shows.</p> : null}
-        </Card>
-        {c.festivals.map((f, i) => {
-          const [label, cls] = festivalStatus(f, d);
-          const at = (k: keyof Festival) => ['festivals', i, k];
-          return (
-            <div className="card" key={f.id}>
-              <div className="sc-fest-head"><h2>{f.name || 'New festival banner'}</h2><span className={`sc-chip ${cls}`}>{label}</span>
-                <button className="btn ghost sm" type="button" onClick={() => { if (confirm(`Remove ${f.name || 'this banner'}?`)) set(['festivals'], c.festivals.filter((x) => x.id !== f.id)); }}>Remove</button></div>
-              <div className="row">
-                <Text label="Name" value={f.name} onChange={(v) => set(at('name'), v)} max={60} hint="only you see this" />
-                <div className="field"><label htmlFor={`s${f.id}`}>Starts</label><input id={`s${f.id}`} type="date" value={f.start} onChange={(e) => set(at('start'), e.target.value)} /></div>
-                <div className="field"><label htmlFor={`e${f.id}`}>Ends <span className="hint">last day it shows</span></label><input id={`e${f.id}`} type="date" value={f.end} min={f.start} onChange={(e) => set(at('end'), e.target.value)} /></div>
-              </div>
-              {f.end < f.start ? <div className="flash err">The end date is before the start date.</div> : null}
-              <PhotoField label="Banner photo (computer)" slot="FEST" value={f.image} onChange={(v) => set(at('image'), v)} focus={f.focus} onFocus={(v) => set(at('focus'), v)} frames={['wide']} minWidth={1920} />
-              <PhotoField label="Banner photo (phone)" slot="FESTPH" value={f.imagePhone} onChange={(v) => set(at('imagePhone'), v)} frames={['phone']} minWidth={900} />
-              <div className="row">
-                <Text label="Small line above" value={f.eyebrow} onChange={(v) => set(at('eyebrow'), v)} max={60} />
-                <Text label="Headline" value={f.headline} onChange={(v) => set(at('headline'), v)} max={120} hint={HEADLINE_HINT} />
-              </div>
-              <div className="row">
-                <Text label="Button" value={f.button} onChange={(v) => set(at('button'), v)} max={40} />
-                <LinkPicker label="Button opens" value={f.link} onChange={(v) => set(at('link'), v)} />
-              </div>
-              <Text label="Announcement bar during these dates" value={f.announcement} onChange={(v) => set(at('announcement'), v)} max={200} hint="optional" />
-            </div>
-          );
-        })}
-      </>}
+      {tab === 'festivals' && <FestivalsTab c={c} set={set} today={d} canPreview={!dirty} promos={promos} />}
 
       {tab === 'history' && <Card title="Versions and undo" sub="Each time you publish, the version it replaces is kept here (the last 10). Restoring one puts it straight back on the site, and keeps the current one here too, so a restore can be undone.">
         {history.length === 0 ? <p className="sub">Nothing has been published from this page yet. The site shows the original content.</p> : (
@@ -336,22 +279,6 @@ export function SiteEditor({ initial, live, hasDraft, history, sarees, startTab 
         <p className="sub">Every publish and restore is also in the Activity log, with what changed.</p>
       </Card>}
     </div>
-  );
-}
-
-const LINKS: [string, string][] = [
-  ['/bridal.html', 'Bridal'], ['/festive.html', 'Festive & celebrations'], ['/festive.html?festival=onam#collection', 'Festive: Onam'],
-  ['/festive.html?festival=vishu#collection', 'Festive: Vishu'], ['/festive.html?festival=deepavali#collection', 'Festive: Deepavali'], ['/festive.html?festival=pongal#collection', 'Festive: Pongal'], ['/occasions.html', 'All sarees'],
-  ['/everyday.html', 'Everyday'], ['/accessories.html', 'Accessories'], ['/styling-room.html', 'Styling Room'], ['/#collection', 'Home: saree collection'],
-];
-function LinkPicker({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  const id = useId();
-  return (
-    <div className="field"><label htmlFor={id}>{label}</label>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
-        {LINKS.map(([to, l]) => <option key={to} value={to}>{l}</option>)}
-        {!LINKS.some(([to]) => to === value) ? <option value={value}>{value}</option> : null}
-      </select></div>
   );
 }
 

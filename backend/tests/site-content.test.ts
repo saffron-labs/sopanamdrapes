@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Db } from '@/db/client';
 import { auditLog, settings } from '@/db/schema';
 import type { AdminCtx } from '@/lib/audit';
-import { DEFAULT_SITE, activeFestival, getLiveSite, getSiteState, normalise, siteContentSchema, type SiteContent } from '@/lib/site-content';
+import { DEFAULT_SITE, activeFestival, festivalSchema, getLiveSite, getSiteState, normalise, siteContentSchema, type SiteContent } from '@/lib/site-content';
 import { withPageMeta } from '@/lib/storefront-meta';
 import { adminDiscardSiteDraft, adminPublishSite, adminRestoreSite, adminSaveSiteDraft } from '@/services/site-content';
 import { freshDb } from './helpers';
@@ -71,7 +71,11 @@ describe('site content', () => {
   });
 
   it('shows a festival banner only on its dates', () => {
-    const f = { id: 'onam2027', name: 'Onam', start: '2027-08-20', end: '2027-09-05', image: 'img/x.jpg', imagePhone: '', focus: '50% 50%', eyebrow: '', headline: 'Onam', button: 'Shop', link: '/festive.html', announcement: '' };
+    // Saved before the festive look, pop-up and sale existed: still parses, with everything switched off.
+    const f = festivalSchema.parse({ id: 'onam2027', name: 'Onam', start: '2027-08-20', end: '2027-09-05', image: 'img/x.jpg', imagePhone: '', focus: '50% 50%', eyebrow: '', headline: 'Onam', button: 'Shop', link: '/festive.html', announcement: '' });
+    expect(f.look.theme).toBe('none');
+    expect(f.popup.on).toBe(false);
+    expect(f.sale.percent).toBe(0);
     const c = { ...DEFAULT_SITE, festivals: [f] };
     expect(activeFestival(c, '2027-08-19')).toBeUndefined();
     expect(activeFestival(c, '2027-08-20')?.id).toBe('onam2027');

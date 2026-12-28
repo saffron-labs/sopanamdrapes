@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useShop } from '../context/ShopContext';
 import { inr } from '../lib/format';
+import { offText } from '../lib/festive';
 import { LogoLockup } from '../components/brand/Logo';
 import { SareeImg } from '../components/cards/SareeImg';
 import { socialLinks } from '../components/layout/Footer';
@@ -83,7 +84,7 @@ export function PhoneCard({ s }) {
       <div className="ph-tile">
         <SareeImg id={s.id} alt={`${s.name}, ${s.tone}`} />
         <Heart id={s.id} name={s.name} />
-        {tag && <span className="ph-tag">{tag}</span>}
+        {s.fest ? <span className="ph-tag fest">{offText(s)}</span> : tag && <span className="ph-tag">{tag}</span>}
         <RatingBadge id={s.id} className="on-photo" />
       </div>
       <div className="ph-name">{s.name}</div>

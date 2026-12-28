@@ -32,6 +32,20 @@ body.has-preview:not(.has-announce) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Scrolling ticker: the text moves right to left, pauses while hovered */
+.sd-announce .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sd-announce { position: relative; text-overflow: clip; }
+.sd-marquee { display: flex; width: max-content; animation: sd-marquee var(--sd-marquee-s, 30s) linear infinite; }
+.sd-announce:hover .sd-marquee { animation-play-state: paused; }
+.sd-marquee-half { display: flex; flex: none; }
+.sd-marquee-half > span { padding-inline: 28px; }
+.sd-marquee-half > span::after { content: '\2726'; margin-left: 56px; font-size: 9px; opacity: 0.6; vertical-align: 2px; }
+@keyframes sd-marquee { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .sd-marquee { animation: none; width: auto; justify-content: center; }
+  .sd-marquee-half + .sd-marquee-half, .sd-marquee-half > span + span { display: none; }
+  .sd-marquee-half > span::after { content: none; }
+}
 
 .sd-preview-bar {
   height: 40px;
@@ -116,16 +130,9 @@ body.home-page header:not(.is-scrolled) {
   font-size: 14px;
 }
 
-/* Phones: let a long announcement wrap to two lines rather than cut off. */
+/* Phones: one moving line (the ticker shows the whole text) */
 @media (max-width: 640px) {
   .sd-announce {
-    height: auto;
-    min-height: 36px;
-    padding: 8px 16px;
-    line-height: 1.35;
-    white-space: normal;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
+    font-size: 12.5px;
   }
 }

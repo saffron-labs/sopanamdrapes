@@ -4,6 +4,7 @@ import { ORN, RULES, SLOT_LABEL, sareeSrc } from '../data/catalog';
 import { useShop } from '../context/ShopContext';
 import { setPageContext } from '../context/shopperContext';
 import { inr } from '../lib/format';
+import { offText } from '../lib/festive';
 import { track } from '../lib/track';
 import { prepareCarry } from '../lib/carry';
 import { CARE, SLOT_NOTE, pairings } from '../lib/accessoryInfo';
@@ -95,6 +96,7 @@ function Screen({ o, navigate, addOrnament, toast, slide, setSlide, more, setMor
           <div className="ph-pr">
             {off > 0 && <s>{inr(o.mrp)}</s>}
             <b>{inr(o.eff)}</b>
+            {o.fest && <span className="ph-fest">{offText(o)}</span>}
           </div>
         </div>
         <RatingLine id={o.id} />

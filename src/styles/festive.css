@@ -1,26 +1,212 @@
-/* Festive page (Festive + Celebrations merged, Dec 2026): festival chips above the list and the picked card. */
-.fest-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 18px; }
-.fest-chip {
-  display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 15px;
-  border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink);
-  font: inherit; font-size: 13.5px; cursor: pointer; transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+/* Festivals (admin → Site content → Festivals & offers).
+   The site keeps its own maroon, gold and ivory. A festival only adds its colour to the announcement bar, the
+   offer tags and the pop-up, a real marigold thoranam under the menu, and the pop-up itself. */
+
+:root {
+  --fest: #6e1b2b;
+  --fest-on: #fbf6ec;
+  --fest-ink: var(--fest);
 }
-.fest-chip span { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.fest-chip:hover { border-color: var(--accent); }
-.fest-chip[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; }
-.fest-chip[aria-pressed='true'] span { color: rgba(255, 255, 255, 0.78); }
-.fest-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-:root[data-theme='dark'] .fest-chip[aria-pressed='true'] { color: #1a0d10; }
-:root[data-theme='dark'] .fest-chip[aria-pressed='true'] span { color: rgba(26, 13, 16, 0.7); }
+html[data-festive="onam"] { --fest: #1d4a35; }
+html[data-festive="vishu"] { --fest: #7a5600; }
+html[data-festive="deepavali"] { --fest: #5b1a4a; }
+html[data-festive="christmas"] { --fest: #8e1b20; }
+html[data-festive="perunnal"] { --fest: #0f4d3a; }
+html[data-festive="pongal"] { --fest: #8a3a0a; }
+html[data-festive="wedding"] { --fest: #7a1f2b; }
+:root[data-theme="dark"] { --fest-ink: var(--zari); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --fest-ink: var(--zari); }
+}
 
-.festive-tile.is-on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.festive-tile.is-on .festive-tile-foot .arrow { color: var(--accent); }
+body.is-festive .sd-announce { background: var(--fest-bar, var(--fest)); color: var(--fest-bar-on, var(--fest-on)); }
+/* Announcement bar colours the owner can pick (keep in step with BARS in admin festivals.tsx) */
+html[data-fest-bar="maroon"] { --fest-bar: #6e1b2b; }
+html[data-fest-bar="emerald"] { --fest-bar: #0f4d3a; }
+html[data-fest-bar="ink"] { --fest-bar: #1f1a17; --fest-bar-on: #e9d6a4; }
+html[data-fest-bar="maroon-gold"] { --fest-bar: linear-gradient(90deg, #4f1220 0%, #7a1f2b 55%, #9a6a2c 100%); }
+html[data-fest-bar="emerald-gold"] { --fest-bar: linear-gradient(90deg, #0a3529 0%, #0f4d3a 55%, #8a6a2a 100%); }
+html[data-fest-bar="plum-maroon"] { --fest-bar: linear-gradient(90deg, #44143c 0%, #6e1b2b 100%); }
+html[data-fest-bar="kasavu"] { --fest-bar: linear-gradient(90deg, #f4ead6 0%, #e4c784 50%, #f4ead6 100%); --fest-bar-on: #3a2412; }
+html[data-fest-bar="marigold"] { --fest-bar: linear-gradient(90deg, #a83c17 0%, #d47a26 50%, #a83c17 100%); }
+html[data-fest-bar="zari-night"] { --fest-bar: linear-gradient(90deg, #1c1714 0%, #3d2b1b 50%, #1c1714 100%); --fest-bar-on: #e9d6a4; }
 
-/* Phone Festive screen: festival chips sit above the fabric chips. */
-.ph-chips.ph-fest { margin-bottom: 8px; }
-.ph-chip.fest { background: transparent; box-shadow: inset 0 0 0 1px var(--line, #e6e4df); }
-.ph-chip.fest.on { background: #6e1b2b; box-shadow: none; }
-.ph-chip.fest small { margin-left: 5px; font-size: 12px; opacity: 0.7; }
+/* ── Marigold and mango-leaf thoranam (a real photo, cut out) hanging under the header ── */
+.sd-decor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% - 4px);
+  z-index: 1;
+  pointer-events: none;
+}
+.sd-decor-garland {
+  height: 44px;
+  background-repeat: repeat-x;
+  background-size: auto 44px;
+  background-position: center top;
+  filter: drop-shadow(0 3px 3px rgba(30, 15, 5, 0.18));
+}
+header.open .sd-decor { display: none; }
+/* Hang over the hero only: once the page scrolls, fold it away so it never covers products */
+.sd-decor { transition: opacity 0.25s ease, transform 0.25s ease; transform-origin: top; }
+header.is-scrolled .sd-decor { opacity: 0; transform: scaleY(0.6); }
+@media (prefers-reduced-motion: reduce) { .sd-decor { transition: none; } }
+.ph-home > .sd-decor { position: relative; top: auto; margin: -4px -16px 6px; }
+.ph-home > .sd-decor-garland { height: 30px; background-size: auto 30px; }
 
-/* A festival card or chip scrolls to the list: keep its heading clear of the sticky header. */
-#collection { scroll-margin-top: 100px; }
+/* ── Festival pop-up ── */
+.sd-fpop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(22, 12, 10, 0.42);
+  animation: sd-fpop-fade 0.3s ease-out;
+}
+.sd-fpop-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(820px, 100%);
+  max-height: calc(100dvh - 48px);
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 30px 80px -20px rgba(20, 10, 8, 0.45);
+  animation: sd-fpop-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.sd-fpop-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 420px;
+  object-fit: cover;
+}
+.sd-fpop-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 48px 44px 40px;
+  overflow: auto;
+}
+.sd-fpop-eyebrow {
+  margin: 0 0 14px;
+  font: 600 11px var(--body);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--fest-ink);
+}
+.sd-fpop-body h2 {
+  margin: 0;
+  font: 500 clamp(26px, 3vw, 32px) / 1.15 var(--display);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.sd-fpop-body h2 em { color: var(--zari-dark); font-style: italic; }
+.sd-fpop-text { margin: 14px 0 0; font-size: 15px; line-height: 1.6; color: var(--muted); text-wrap: pretty; }
+.sd-fpop-sale {
+  margin: 18px 0 0;
+  font: 600 13px var(--body);
+  letter-spacing: 0.04em;
+  color: var(--fest-ink);
+}
+.sd-fpop-code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px 0 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--muted);
+}
+.sd-fpop-code b { color: var(--ink); font-weight: 700; letter-spacing: 0.08em; }
+.sd-fpop-code button {
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  color: var(--ink);
+  font: 600 13px var(--body);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.sd-fpop-actions { display: flex; align-items: center; gap: 20px; margin-top: 26px; }
+.sd-fpop-later {
+  border: 0;
+  background: none;
+  padding: 6px 0;
+  color: var(--muted);
+  font: 500 13px var(--body);
+  cursor: pointer;
+}
+.sd-fpop-x {
+  z-index: 2;
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.sd-fpop-x:hover { background: var(--tint); color: var(--ink); }
+.sd-fpop-code button:focus-visible,
+.sd-fpop-x:focus-visible,
+.sd-fpop-later:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@keyframes sd-fpop-fade { from { opacity: 0; } }
+@keyframes sd-fpop-rise { from { opacity: 0; transform: translateY(12px); } }
+
+@media (max-width: 640px) {
+  /* A bottom sheet on phones. */
+  .sd-fpop { place-items: end center; padding: 0; }
+  .sd-fpop-card {
+    grid-template-columns: 1fr;
+    width: 100%;
+    max-height: 90dvh;
+    border-radius: 16px 16px 0 0;
+    overflow: auto;
+    animation-name: sd-fpop-sheet;
+  }
+  .sd-fpop-img { min-height: 0; height: auto; aspect-ratio: 16 / 9; }
+  .sd-fpop-body { padding: 24px 22px calc(22px + env(safe-area-inset-bottom, 0px)); overflow: visible; }
+  .sd-fpop-x { top: 10px; right: 10px; background: rgba(255, 255, 255, 0.88); color: #221316; }
+  .sd-fpop-actions { flex-direction: column; align-items: stretch; gap: 8px; }
+  .sd-fpop-go { width: 100%; }
+}
+@keyframes sd-fpop-sheet { from { transform: translateY(100%); } }
+
+/* ── Festive offer tags on prices ── */
+.card-a .card-badge.fest,
+.pdp-related-art .card-badge.fest,
+.ph-tag.fest { background: var(--fest); color: var(--fest-on); }
+.pdp-off.fest { background: var(--fest); color: var(--fest-on); }
+.ph-fest {
+  display: inline-block;
+  margin-top: 4px;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--fest);
+  color: var(--fest-on);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-fpop,
+  .sd-fpop-card { animation: none; }
+}
