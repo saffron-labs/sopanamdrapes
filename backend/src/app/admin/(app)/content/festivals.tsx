@@ -42,7 +42,7 @@ const BARS: Record<(typeof FESTIVE_BARS)[number], { name: string; bg: string; on
 };
 
 const WORLD_NAMES: Record<(typeof SALE_WORLDS)[number], string> = {
-  bridal: 'Bridal', festive: 'Festive', celebrations: 'Celebrations', occasions: 'Occasions', everyday: 'Everyday',
+  bridal: 'Bridal', festive: 'Festive', celebrations: 'Festive', occasions: 'Occasions', everyday: 'Everyday',
 };
 
 type Template = { name: string; theme: Festival['look']['theme']; garland: boolean; days: number; eyebrow: string; headline: string; announcement: string; popup: [string, string, string]; label: string };
@@ -252,7 +252,7 @@ function FestivalCard({ f, at, set, today, canPreview, promos, onRemove }: {
         </div>
         {s.appliesTo !== 'accessories' ? (
           <fieldset className="sc-worlds"><legend>Sarees from <span className="hint">tick none for every saree</span></legend>
-            {SALE_WORLDS.map((w) => (
+            {SALE_WORLDS.filter((w) => w !== 'celebrations').map((w) => (
               <Toggle key={w} label={WORLD_NAMES[w]} checked={s.worlds.includes(w)} onChange={(v) => set(at('sale', 'worlds'), v ? [...s.worlds, w] : s.worlds.filter((x) => x !== w))} />
             ))}
           </fieldset>

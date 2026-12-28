@@ -33,7 +33,7 @@ const config: NextConfig = {
   // The built storefront is copied into /public. Its home page and page addresses are served through
   // /storefront-page, which adds the title, description, share image and content set on /admin/content.
   async rewrites() {
-    const pages = ['bridal', 'festive', 'celebrations', 'occasions', 'everyday', 'accessories', 'styling-room', 'returns', 'shipping', 'privacy', 'terms'];
+    const pages = ['bridal', 'festive', 'occasions', 'everyday', 'accessories', 'styling-room', 'returns', 'shipping', 'privacy', 'terms'];
     return {
       beforeFiles: [
         { source: '/', destination: '/storefront-page/home' },
@@ -42,9 +42,13 @@ const config: NextConfig = {
       afterFiles: [], fallback: [],
     };
   },
-  // The Ornaments page is now Accessories; keep old links, bookmarks and search results working.
+  // Renamed and merged pages: keep old links, bookmarks and search results working.
+  // Ornaments is now Accessories; Celebrations was merged into Festive (Dec 2026).
   async redirects() {
-    return [{ source: '/ornaments.html', destination: '/accessories.html', permanent: true }];
+    return [
+      { source: '/ornaments.html', destination: '/accessories.html', permanent: true },
+      { source: '/celebrations.html', destination: '/festive.html', permanent: true },
+    ];
   },
   async headers() {
     return [

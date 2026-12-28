@@ -11,6 +11,13 @@ export type Slot = (typeof SLOTS)[number];
 
 export const WORLDS = ['bridal', 'festive', 'celebrations', 'occasions', 'everyday'] as const;
 export type World = (typeof WORLDS)[number];
+/**
+ * The shop pages an admin can put a saree on. Celebrations was merged into Festive (Dec 2026): it stays in WORLDS so
+ * older rows still validate, the shop shows those sarees on Festive, and saving a saree from the admin moves it there.
+ */
+export const SHOP_PAGES = ['bridal', 'festive', 'occasions', 'everyday'] as const satisfies readonly World[];
+/** Older 'celebrations' → 'festive', without duplicates. */
+export const shopPagesOf = (worlds: readonly string[]): World[] => [...new Set(worlds.map((w) => (w === 'celebrations' ? 'festive' : w)))].filter((w): w is World => (WORLDS as readonly string[]).includes(w));
 
 export const ORDER_STATUSES = [
   'pending_payment', 'placed', 'confirmed', 'packed', 'shipped', 'delivered',

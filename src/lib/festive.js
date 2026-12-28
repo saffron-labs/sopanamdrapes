@@ -26,7 +26,7 @@ export function previewSale() {
   const rule = f?.sale;
   if (!rule || rule.percent <= 0) return;
   const off = (mrp) => mrp - Math.round((mrp * rule.percent) / 100);
-  const covers = (s) => rule.appliesTo !== 'accessories' && (!rule.worlds.length || s.worlds.some((w) => rule.worlds.includes(w === 'parties' ? 'occasions' : w)));
+  const covers = (s) => rule.appliesTo !== 'accessories' && (!rule.worlds.length || s.worlds.some((w) => rule.worlds.map((r) => (r === 'celebrations' ? 'festive' : r)).includes(w === 'parties' ? 'occasions' : w)));
   for (const s of SAREES) {
     if (covers(s) && off(s.mrp) < s.eff) Object.assign(s, { eff: off(s.mrp), disc: rule.percent, fest: true });
   }

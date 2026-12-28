@@ -1,0 +1,26 @@
+/* Festive page (Festive + Celebrations merged, Dec 2026): festival chips above the list and the picked card. */
+.fest-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 18px; }
+.fest-chip {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 15px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink);
+  font: inherit; font-size: 13.5px; cursor: pointer; transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+.fest-chip span { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fest-chip:hover { border-color: var(--accent); }
+.fest-chip[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.fest-chip[aria-pressed='true'] span { color: rgba(255, 255, 255, 0.78); }
+.fest-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:root[data-theme='dark'] .fest-chip[aria-pressed='true'] { color: #1a0d10; }
+:root[data-theme='dark'] .fest-chip[aria-pressed='true'] span { color: rgba(26, 13, 16, 0.7); }
+
+.festive-tile.is-on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.festive-tile.is-on .festive-tile-foot .arrow { color: var(--accent); }
+
+/* Phone Festive screen: festival chips sit above the fabric chips. */
+.ph-chips.ph-fest { margin-bottom: 8px; }
+.ph-chip.fest { background: transparent; box-shadow: inset 0 0 0 1px var(--line, #e6e4df); }
+.ph-chip.fest.on { background: #6e1b2b; box-shadow: none; }
+.ph-chip.fest small { margin-left: 5px; font-size: 12px; opacity: 0.7; }
+
+/* A festival card or chip scrolls to the list: keep its heading clear of the sticky header. */
+#collection { scroll-margin-top: 100px; }

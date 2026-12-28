@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { COLOR_SWATCHES, FEATURED_ORDER, HOUSE_EDITS, SAREES, SLOTS, TONE_GROUP, WORLDS, saree, ornSrc } from '../data/catalog';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { COLOR_SWATCHES, FEATURED_ORDER, FESTIVALS, HOUSE_EDITS, SAREES, SLOTS, TONE_GROUP, WORLDS, saree, ornSrc } from '../data/catalog';
 import { EDIT_EXCLUDE } from '../data/pages';
 import { setPageContext } from '../context/shopperContext';
 import { inr } from '../lib/format';
@@ -13,7 +13,7 @@ import { sortList } from '../lib/sort';
 import { useFlip } from '../lib/flip';
 import { RevealHeading } from '../components/RevealHeading';
 import { HouseEditCard } from '../components/collection/HouseEditCard';
-import { CelebrationsIntro, FestiveIntro } from '../components/collection/Intros';
+import { FestiveIntro, festivalLink } from '../components/collection/Intros';
 import { Footer } from '../components/layout/Footer';
 import { PageBanner } from '../components/collection/PageBanner';
 
@@ -27,6 +27,31 @@ function initialFilters(page, fabric) {
     fabrics: new Set(FABRICS.includes(fabric) ? [fabric] : []),
     maxPrice: MAX_PRICE,
   };
+}
+
+/** ?festival=onam on the Festive page: the festival to show, or null for all festive sarees. */
+export const festivalOf = (page, value) => (page.key === 'festive' && FESTIVALS.some((f) => f.key === value) ? value : null);
+
+/**
+ * The Festive page's festival chips: All, then each festival with at least one saree here (the one picked always shows).
+ * Picking one changes ?festival= in the address, so a festival view can be shared.
+ */
+function FestivalChips({ sarees, active, onPick }) {
+  const counts = Object.fromEntries(FESTIVALS.map((f) => [f.key, sarees.filter((s) => s.festivals?.includes(f.key)).length]));
+  const shown = FESTIVALS.filter((f) => counts[f.key] || f.key === active);
+  if (!shown.length) return null;
+  return (
+    <div className="fest-chips" role="group" aria-label="Festival">
+      <button type="button" className="fest-chip" aria-pressed={!active} onClick={() => onPick(null)}>
+        All festive <span>{sarees.length}</span>
+      </button>
+      {shown.map((f) => (
+        <button key={f.key} type="button" className="fest-chip" aria-pressed={active === f.key} onClick={() => onPick(f.key)}>
+          {f.name} <span>{counts[f.key]}</span>
+        </button>
+      ))}
+    </div>
+  );
 }
 
 const toggled = (set, value, on) => {
@@ -78,6 +103,11 @@ function RoomInvite({ page }) {
 export function CollectionPage({ page }) {
   const [params] = useSearchParams();
   const fabricParam = params.get('fabric');
+  const navigate = useNavigate();
+  const festival = festivalOf(page, params.get('festival'));
+  const festName = FESTIVALS.find((f) => f.key === festival)?.name;
+  // A chip swaps the festival in place (no new history entry); the cards above push one, so back returns.
+  const pickFestival = (key) => navigate(festivalLink(key), { replace: true });
   const [filters, setFilters] = useState(() => initialFilters(page, fabricParam));
 
   // Category cards link here with ?fabric=...; follow it when the shopper picks another card.
@@ -92,10 +122,15 @@ export function CollectionPage({ page }) {
   function reset() {
     setFilters({ occasions: new Set(), colors: new Set(), fabrics: new Set(), maxPrice: MAX_PRICE });
     setSort('featured');
+    if (festival) pickFestival(null);
   }
+
+  // Everything on this page before the festival is applied: the chips count from it.
+  const onPage = SAREES.filter((s) => !filters.occasions.size || s.worlds.some((w) => filters.occasions.has(w)));
 
   const list = sortList(
     SAREES.filter((s) => {
+      if (festival && !s.festivals?.includes(festival)) return false;
       if (filters.occasions.size && !s.worlds.some((w) => filters.occasions.has(w))) return false;
       if (filters.colors.size && !filters.colors.has(TONE_GROUP[s.id])) return false;
       if (filters.fabrics.size && !filters.fabrics.has(s.fabric)) return false;
@@ -119,6 +154,17 @@ export function CollectionPage({ page }) {
           ))}
         </div>
       </FilterGroup>
+      {page.key === 'festive' && (
+        <FilterGroup title="Festival">
+          <div className="filter-checks">
+            {FESTIVALS.filter((f) => f.key === festival || onPage.some((s) => s.festivals?.includes(f.key))).map((f) => (
+              <FilterCheck key={f.key} checked={festival === f.key} onChange={(on) => pickFestival(on ? f.key : null)}>
+                {f.name}
+              </FilterCheck>
+            ))}
+          </div>
+        </FilterGroup>
+      )}
       <FilterGroup title="Colour">
         <div className="color-swatches">
           {COLOR_SWATCHES.map(([key, label, hex]) => (
@@ -167,15 +213,15 @@ export function CollectionPage({ page }) {
     <>
     <PageBanner pageKey={page.key} />
     <main id="mainContent">
-      {page.intro === 'festive' && <FestiveIntro crumb={page.crumb} />}
-      {page.intro === 'celebrations' && <CelebrationsIntro crumb={page.crumb} />}
+      {page.intro === 'festive' && <FestiveIntro crumb={page.crumb} active={festival} />}
 
       <CatalogShell
         gridRef={gridRef}
         crumb={page.intro ? null : page.crumb}
         filterLabel="Filter collection"
-        title={page.title}
-        sub={page.sub}
+        title={festName ? `${festName} sarees` : page.title}
+        sub={festName ? `Sarees picked for ${festName}, with matching accessories in the Styling Room.` : page.sub}
+        above={page.key === 'festive' ? <FestivalChips sarees={onPage} active={festival} onPick={pickFestival} /> : null}
         count={`${list.length} ${list.length === 1 ? 'saree' : 'sarees'}`}
         sort={sort}
         onSort={setSort}
@@ -186,6 +232,13 @@ export function CollectionPage({ page }) {
       >
         {list.length ? (
           list.map((s) => <SareeCard key={s.id} saree={s} />)
+        ) : festName ? (
+          <div className="empty">
+            No {festName} sarees yet.{' '}
+            <button className="link-btn" type="button" onClick={() => pickFestival(null)}>
+              See all festive sarees
+            </button>
+          </div>
         ) : (
           <div className="empty">
             No sarees match these filters.{' '}

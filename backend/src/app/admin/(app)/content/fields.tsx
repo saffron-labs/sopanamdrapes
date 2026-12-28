@@ -22,7 +22,8 @@ export const Card = ({ title, sub, children }: { title: string; sub?: string; ch
 
 
 export const LINKS: [string, string][] = [
-  ['/bridal.html', 'Bridal'], ['/festive.html', 'Festive'], ['/celebrations.html', 'Celebrations'], ['/occasions.html', 'All sarees'],
+  ['/bridal.html', 'Bridal'], ['/festive.html', 'Festive & celebrations'], ['/festive.html?festival=onam#collection', 'Festive: Onam'],
+  ['/festive.html?festival=vishu#collection', 'Festive: Vishu'], ['/festive.html?festival=deepavali#collection', 'Festive: Deepavali'], ['/festive.html?festival=pongal#collection', 'Festive: Pongal'], ['/occasions.html', 'All sarees'],
   ['/everyday.html', 'Everyday'], ['/accessories.html', 'Accessories'], ['/styling-room.html', 'Styling Room'], ['/#collection', 'Home: saree collection'],
 ];
 export function LinkPicker({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {

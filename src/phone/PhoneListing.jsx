@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { FEATURED_ORDER, SAREES } from '../data/catalog';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { FEATURED_ORDER, FESTIVALS, SAREES } from '../data/catalog';
+import { festivalLink } from '../components/collection/Intros';
+import { festivalOf } from '../pages/CollectionPage';
 import { setPageContext } from '../context/shopperContext';
 import { PhoneFooter, BagButton, Ic, PhoneCard, SearchRow, usePhoneScreen } from './parts';
 
@@ -10,6 +12,9 @@ const SORTS = [['Popular', null], ['Price: low to high', (a, b) => a.eff - b.eff
 export function PhoneListing({ page }) {
   usePhoneScreen();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const festival = festivalOf(page, params.get('festival'));
+  const festName = FESTIVALS.find((f) => f.key === festival)?.name;
   const [chip, setChip] = useState(0);
   const [sort, setSort] = useState(0);
 
@@ -18,16 +23,20 @@ export function PhoneListing({ page }) {
     return () => clearTimeout(t);
   }, [page]);
 
+  // The sarees on this page before the festival and fabric chips: the festival chips count from them.
+  const onPage = useMemo(() => SAREES.filter((s) => page.key === 'parties' || s.worlds.includes(page.key)), [page]);
+  const fests = page.key === 'festive' ? FESTIVALS.filter((f) => f.key === festival || onPage.some((s) => s.festivals?.includes(f.key))) : [];
+
   const list = useMemo(() => {
     // Same rule as the desktop page: the sarees tagged for this page in the admin ("Shown in"), in featured order.
     // The Occasions page shows every saree, like on desktop. SAREES holds the live catalogue once it has loaded.
     const rank = (id) => { const i = FEATURED_ORDER.indexOf(id); return i < 0 ? Infinity : i; };
-    let out = SAREES.filter((s) => page.key === 'parties' || s.worlds.includes(page.key)).sort((a, b) => rank(a.id) - rank(b.id));
+    let out = onPage.filter((s) => !festival || s.festivals?.includes(festival)).sort((a, b) => rank(a.id) - rank(b.id));
     const [, re] = CHIPS[chip];
     if (re) out = out.filter((s) => re.test(s.fabric));
     const cmp = SORTS[sort][1];
     return cmp ? [...out].sort(cmp) : out;
-  }, [page, chip, sort]);
+  }, [onPage, festival, chip, sort]);
 
   return (
     <main id="mainContent" className="ph ph-list" data-ctx="catalogue">
@@ -35,10 +44,26 @@ export function PhoneListing({ page }) {
         <button type="button" className="ph-ib sq" aria-label="Back" onClick={() => (history.length > 1 ? navigate(-1) : navigate('/'))}>
           {Ic.back}
         </button>
-        <h1 className="ph-title">{page.crumb}</h1>
+        <h1 className="ph-title">{festName ? `${festName} sarees` : page.crumb}</h1>
         <BagButton square />
       </div>
       <SearchRow />
+      {fests.length > 0 && (
+        <div className="ph-chips ph-fest" role="group" aria-label="Festival">
+          {[{ key: null, name: 'All festive' }, ...fests].map((f) => (
+            <button
+              key={f.name}
+              type="button"
+              aria-pressed={festival === f.key}
+              className={`ph-chip fest${festival === f.key ? ' on' : ''}`}
+              onClick={() => navigate(festivalLink(f.key).replace('#collection', ''), { replace: true })}
+            >
+              {f.name}
+              <small>{f.key ? onPage.filter((s) => s.festivals?.includes(f.key)).length : onPage.length}</small>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="ph-chips" role="tablist" aria-label="Fabric">
         {CHIPS.map(([name], i) => (
           <button key={name} type="button" role="tab" aria-selected={i === chip} className={`ph-chip${i === chip ? ' on' : ''}`} onClick={() => setChip(i)}>
@@ -66,7 +91,18 @@ export function PhoneListing({ page }) {
           ))}
         </div>
       ) : (
-        <p className="ph-empty">No sarees in this fabric yet. Try another chip.</p>
+        <p className="ph-empty">
+          {festName && !onPage.some((s) => s.festivals?.includes(festival)) ? (
+            <>
+              No {festName} sarees yet.{' '}
+              <button type="button" className="link-btn" onClick={() => navigate('/festive.html', { replace: true })}>
+                See all festive sarees
+              </button>
+            </>
+          ) : (
+            'No sarees in this fabric yet. Try another chip.'
+          )}
+        </p>
       )}
       <PhoneFooter />
     </main>

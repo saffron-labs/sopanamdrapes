@@ -19,25 +19,13 @@ const BANNERS = {
     ],
   },
   festive: {
-    label: 'Festive Collection',
+    label: 'Festive & celebrations',
     slide: 'on-dark left',
     cta: [
       [
         '#collection',
         <>
           Explore Festive Collection <Arrow />
-        </>,
-      ],
-    ],
-  },
-  celebrations: {
-    label: 'Celebrations',
-    slide: 'on-dark right',
-    cta: [
-      [
-        '#collection',
-        <>
-          Explore Collection <Arrow />
         </>,
       ],
     ],

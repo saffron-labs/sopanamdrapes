@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { asc, eq } from 'drizzle-orm';
 import { db } from '@/db/client';
-import { isLookTarget, ornaments, SHOT_KEYS, SLOTS, VIEW_KEYS, VIEW_LABELS, WORLDS, type ViewKey } from '@/db/schema';
+import { isLookTarget, ornaments, SHOP_PAGES, shopPagesOf, SHOT_KEYS, SLOTS, VIEW_KEYS, VIEW_LABELS, type ViewKey } from '@/db/schema';
+import { FESTIVALS, festivalsOf, otherTags } from '@/lib/festivals';
 import { requireAdmin } from '@/admin/session';
 import { can } from '@/lib/rbac';
 import { ApiError } from '@/lib/errors';
@@ -42,7 +43,9 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   const v = <T,>(key: string, d: T): T => (p && p[key] != null ? (p[key] as T) : d);
   const write = can(ctx.role, 'catalog.write');
   const orn = kind === 'saree' && !isNew ? await db().select({ id: ornaments.id, name: ornaments.name, slot: ornaments.slot, images: ornaments.images, shots: ornaments.shots, mrpPaise: ornaments.mrpPaise, discountPercent: ornaments.discountPercent, discountStartsAt: ornaments.discountStartsAt, discountEndsAt: ornaments.discountEndsAt }).from(ornaments).where(eq(ornaments.status, 'active')).orderBy(asc(ornaments.slot), asc(ornaments.id)) : [];
-  const worlds = v<string[]>('worlds', []);
+  const worlds = shopPagesOf(v<string[]>('worlds', []));
+  const tags = v<string[]>('tags', []);
+  const festivals = festivalsOf(tags);
   const allGens = kind === 'saree' && p ? await listGenerations(db(), ctx, [p.id]) : [];
   // View photos show under "Made with AI"; look photos show inside their style suggestion box.
   const gens = allGens.flatMap((g) => (isLookTarget(g.view) ? [] : [{ ...g, view: g.view as ViewKey }]));
@@ -117,8 +120,9 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
               <Field name="fabric" label="Fabric"><input id="fabric" name="fabric" defaultValue={v('fabric', '')} maxLength={80} /></Field>
               <Field name="blouseType" label="Blouse"><select id="blouseType" name="blouseType" defaultValue={v('blouseType', 'unstitched')}><option value="unstitched">Unstitched piece</option><option value="stitched">Stitched</option><option value="none">No blouse</option></select></Field>
             </div>
-            <div className="field"><label>Shown in</label><div className="actions">{WORLDS.map((w) => <label key={w} style={{ fontWeight: 400 }}><input type="checkbox" name="worlds" value={w} defaultChecked={worlds.includes(w)} /> {label(w)}</label>)}</div></div>
-            <Field name="tags" label="Tags" hint="comma separated, e.g. Onam, Deepavali"><input id="tags" name="tags" defaultValue={v<string[]>('tags', []).join(', ')} /></Field>
+            <div className="field"><label>Shown in</label><div className="actions">{SHOP_PAGES.map((w) => <label key={w} style={{ fontWeight: 400 }}><input type="checkbox" name="worlds" value={w} defaultChecked={worlds.includes(w)} /> {label(w)}</label>)}</div></div>
+            <div className="field"><label>Festival <span className="hint">shoppers who tap this festival on the Festive page see the saree; ticking one also puts it on Festive</span></label><div className="actions">{FESTIVALS.map((x) => <label key={x} style={{ fontWeight: 400 }}><input type="checkbox" name="festivals" value={x} defaultChecked={festivals.includes(x)} /> {x}</label>)}</div></div>
+            <Field name="tags" label="Other tags" hint="comma separated search words, e.g. Peacock, Temple border"><input id="tags" name="tags" defaultValue={otherTags(tags).join(', ')} /></Field>
           </>) : (
             <div className="row">
               <Field name="slot" label="Type"><select id="slot" name="slot" defaultValue={v('slot', 'necklace')}>{SLOTS.map((s) => <option key={s} value={s}>{label(s)}</option>)}</select></Field>

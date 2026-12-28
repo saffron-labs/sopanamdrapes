@@ -6,6 +6,7 @@ import { redirect, unstable_rethrow } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/db/client';
 import { LOOK_KEYS, VIEW_KEYS, WORLDS, type LookKey, type ViewKey } from '@/db/schema';
+import { festivalsOf } from '@/lib/festivals';
 import { requireAdmin } from '@/admin/session';
 import { ApiError } from '@/lib/errors';
 import {
@@ -70,6 +71,7 @@ const intOrUndef = (v: FormDataEntryValue | null) => { const s = String(v ?? '')
 
 const textOrUndef = (v: FormDataEntryValue | null) => (v === null ? undefined : String(v).trim());
 const blouseOf = (v: FormDataEntryValue | null) => { const s = String(v ?? ''); return s === 'unstitched' || s === 'stitched' || s === 'none' ? s : undefined; };
+const festivalsIn = (vs: FormDataEntryValue[]) => festivalsOf(vs.map(String));
 const worldsOf = (vs: FormDataEntryValue[]) => [...new Set(vs.map(String).filter((s): s is (typeof WORLDS)[number] => (WORLDS as readonly string[]).includes(s)))];
 
 /** The drafts form: Save, Set for ticked, Publish ticked, or Archive ticked (the button pressed is `op`). */
@@ -88,13 +90,14 @@ export async function intakeQueueAction(f: FormData) {
       colour: textOrUndef(f.get(`colour.${id}`)),
       fabric: textOrUndef(f.get(`fabric.${id}`)),
       worlds: f.get(`pages.${id}`) ? worldsOf(f.getAll(`worlds.${id}`)) : undefined,
+      festivals: f.get(`fests.${id}`) ? festivalsIn(f.getAll(`festivals.${id}`)) : undefined,
     }));
     if (op === 'remove') return `${await archiveDrafts(db(), ctx, selected)} moved to Archived`;
     const changed = await saveIntakeRows(db(), ctx, edits);
     if (op === 'bulk') {
       const n = await bulkSetDetails(db(), ctx, selected, {
         colour: textOrUndef(f.get('set.colour')), fabric: textOrUndef(f.get('set.fabric')), blouseType: blouseOf(f.get('set.blouse')),
-        worlds: worldsOf(f.getAll('set.worlds')), mrpRupees: intOrUndef(f.get('set.mrp')), discountPercent: intOrUndef(f.get('set.disc')), stock: intOrUndef(f.get('set.stock')),
+        worlds: worldsOf(f.getAll('set.worlds')), festivals: festivalsIn(f.getAll('set.festivals')), mrpRupees: intOrUndef(f.get('set.mrp')), discountPercent: intOrUndef(f.get('set.disc')), stock: intOrUndef(f.get('set.stock')),
       });
       return `Updated ${n} ticked saree${n === 1 ? '' : 's'}`;
     }

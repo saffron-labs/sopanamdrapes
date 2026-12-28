@@ -41,7 +41,10 @@ type Target = { kind: 'saree'; worlds: readonly string[] } | { kind: 'ornament' 
 export function saleCovers(sale: FestiveSale, t: Target): boolean {
   if (t.kind === 'ornament') return sale.appliesTo !== 'sarees';
   if (sale.appliesTo === 'accessories') return false;
-  return sale.worlds.length === 0 || t.worlds.some((w) => sale.worlds.includes(w));
+  // Celebrations was merged into Festive (Dec 2026): a saree or an offer still naming it counts as Festive.
+  const page = (w: string) => (w === 'celebrations' ? 'festive' : w);
+  const on = sale.worlds.map(page);
+  return sale.worlds.length === 0 || t.worlds.some((w) => on.includes(page(w)));
 }
 
 /**

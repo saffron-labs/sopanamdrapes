@@ -1,13 +1,14 @@
 import Link from 'next/link';
 import { db } from '@/db/client';
-import { VIEW_KEYS, WORLDS } from '@/db/schema';
+import { shopPagesOf, VIEW_KEYS, WORLDS } from '@/db/schema';
 import { requireAdmin } from '@/admin/session';
 import { can } from '@/lib/rbac';
 import { fullViewOf, listIntakeDrafts, publishProblems } from '@/services/bulk-intake';
 import { intakeCsvAction, intakeQueueAction } from '../../../intake-actions';
 import { GenerateViews } from './generate-views';
 import { SelectAll } from './select-all';
-import { PagesPicker } from './pages-picker';
+import { FESTIVAL_OPTIONS, PagesPicker } from './pages-picker';
+import { festivalsOf } from '@/lib/festivals';
 import { listGenerations } from '@/services/view-generation';
 import { Empty, Flash, Head, one, type SP } from '../../../ui';
 import { BulkDrop } from './bulk-drop';
@@ -61,6 +62,7 @@ export default async function IntakePage({ searchParams }: { searchParams: SP })
               <label>Fabric / type<input name="set.fabric" list="bk-fabrics" maxLength={80} className="bk-in" placeholder="e.g. Kanjivaram silk" /></label>
               <label>Colour<input name="set.colour" list="bk-colours" maxLength={60} className="bk-in" placeholder="e.g. Maroon" /></label>
               <div className="bk-lab">Shown on pages<PagesPicker name="set.worlds" label="Pages for the ticked sarees" empty="No change" /></div>
+              <div className="bk-lab">Festival<PagesPicker name="set.festivals" label="Festivals for the ticked sarees" empty="No change" all="All festivals" options={FESTIVAL_OPTIONS} /></div>
               <label>Blouse<select name="set.blouse" className="bk-in" defaultValue=""><option value="">No change</option><option value="unstitched">Unstitched piece</option><option value="stitched">Stitched</option><option value="none">No blouse</option></select></label>
               <label>MRP ₹<input name="set.mrp" type="number" min="1" step="1" inputMode="numeric" className="bk-in num" /></label>
               <label>Off %<input name="set.disc" type="number" min="0" max="90" step="1" className="bk-in num sm" /></label>
@@ -72,7 +74,7 @@ export default async function IntakePage({ searchParams }: { searchParams: SP })
             <div className="tablewrap">
               <table className="bk-queue">
                 <thead><tr>
-                  <th><span className="sr">Select</span></th><th>Photo</th><th>Name</th><th>Shown on</th><th>Colour</th><th>Fabric / type</th><th className="r">MRP ₹</th><th className="r">Off %</th><th className="r">Stock</th><th>Status</th>
+                  <th><span className="sr">Select</span></th><th>Photo</th><th>Name</th><th>Shown on</th><th>Festival</th><th>Colour</th><th>Fabric / type</th><th className="r">MRP ₹</th><th className="r">Off %</th><th className="r">Stock</th><th>Status</th>
                 </tr></thead>
                 <tbody>{rows.map((r) => {
                   const problems = publishProblems(r);
@@ -92,7 +94,8 @@ export default async function IntakePage({ searchParams }: { searchParams: SP })
                         <input name={`name.${r.id}`} defaultValue={r.name.startsWith('New saree ') ? '' : r.name} placeholder="Saree name" maxLength={120} aria-label={`Name of ${r.id}`} className="bk-in" />
                         <div className="sub"><Link href={`/admin/catalog/saree/${r.id}`}>{r.id}</Link>{r.intake.source ? <span title="Uploaded file"> · {r.intake.source}</span> : null}</div>
                       </td>
-                      <td><PagesPicker name={`worlds.${r.id}`} marker={`pages.${r.id}`} selected={r.worlds} empty="Not on a page" label={`Pages for ${r.id}`} /></td>
+                      <td><PagesPicker name={`worlds.${r.id}`} marker={`pages.${r.id}`} selected={shopPagesOf(r.worlds)} empty="Not on a page" label={`Pages for ${r.id}`} /></td>
+                      <td><PagesPicker name={`festivals.${r.id}`} marker={`fests.${r.id}`} selected={festivalsOf(r.tags)} empty="None" all="All festivals" label={`Festivals for ${r.id}`} options={FESTIVAL_OPTIONS} /></td>
                       <td><input name={`colour.${r.id}`} defaultValue={r.colour} list="bk-colours" maxLength={60} aria-label={`Colour of ${r.id}`} className="bk-in md" /></td>
                       <td><input name={`fabric.${r.id}`} defaultValue={r.fabric} list="bk-fabrics" maxLength={80} aria-label={`Fabric of ${r.id}`} className="bk-in md" /></td>
                       <td className="r"><input name={`mrp.${r.id}`} type="number" min="1" step="1" inputMode="numeric" defaultValue={r.mrpPaise > 0 ? r.mrpPaise / 100 : ''} aria-label={`MRP of ${r.id}`} className="bk-in num" /></td>

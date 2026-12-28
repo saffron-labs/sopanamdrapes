@@ -10,7 +10,7 @@ import { defineConfig } from 'vite';
 export const PAGE_FILES = [
   'bridal.html',
   'festive.html',
-  'celebrations.html',
+  'celebrations.html', // merged into Festive: still a real file so it boots the app, which redirects to festive.html
   'occasions.html',
   'everyday.html',
   'accessories.html',
