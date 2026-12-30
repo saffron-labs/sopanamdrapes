@@ -79,7 +79,7 @@ async function loadShop(){
       let s=S(x.id);const f=String(x.fabric||'').trim().replace(/^kan(j|ch)[a-z]*(v|p)[a-z]*m( (pure )?silk)?$/i,'Kanjivaram silk');
       if(!s){s={id:x.id,own:true,hex:'#e9e1d6',feel:KIND(f),border:''};SAREES.push(s)}
       const v=x.views||{};
-      Object.assign(s,{name:x.name,tone:x.colour||'',fabric:f,mrp:x.mrpPaise/100,eff:x.pricePaise/100,stock:x.inStock?(x.left||99):0,blouse:BLOUSE[x.blouseType]||BLOUSE.unstitched,worlds:(x.worlds||[]).map(w=>w==='celebrations'?'festive':w==='parties'?'occasions':w),tags:(x.tags||[]).join(' ').toLowerCase(),
+      Object.assign(s,{name:x.name,tone:String(x.colour||'').replace(/^./,c=>c.toUpperCase()),fabric:f,mrp:x.mrpPaise/100,eff:x.pricePaise/100,stock:x.inStock?(x.left||99):0,blouse:BLOUSE[x.blouseType]||BLOUSE.unstitched,worlds:(x.worlds||[]).map(w=>w==='celebrations'?'festive':w==='parties'?'occasions':w),tags:(x.tags||[]).join(' ').toLowerCase(),
         photos:{main:upload(v.model)||upload((x.images||[])[0]),close:upload(v.close),back:upload(v.back),pallu:upload(v.pallu),detail:upload(v.detail)}});
       const look={};((d.defaultLooks||{})[x.id]||[]).forEach(o=>{if(ORN[o])look[ORN[o][0]]=o});
       if(s.own||Object.keys(look).length)s.combo=look;
@@ -1171,7 +1171,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-chip="Rest
 if(EMBED&&!ROOM){$('#closeEmbed').hidden=false}
 if(ROOM){document.documentElement.classList.add('room');addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='sd-stage')stage=String(e.data.text||'')})}
 document.body.classList.add('sk-page');
-{const sc=document.createElement('div');sc.id='sideScrim';sc.className='sk-side-scrim';sc.hidden=true;sc.addEventListener('click',()=>toggleSide(false));document.body.appendChild(sc)}
+{const sc=document.createElement('div');sc.id='sideScrim';sc.className='sk-side-scrim';sc.hidden=true;sc.addEventListener('click',()=>toggleSide(false));$('.sk').prepend(sc)}
 function setHH(){const h=document.querySelector('.site-head');document.documentElement.style.setProperty('--hh',(EMBED||!h?0:h.getBoundingClientRect().height)+'px')}
 setHH();addEventListener('resize',setHH);
 document.documentElement.classList.add('simple');

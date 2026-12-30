@@ -1,5 +1,5 @@
 /** Bump when public/stylist.html or public/assets/stylist.* change, so browsers fetch the new set. */
-export const SAKHI_VERSION = '20261230b';
+export const SAKHI_VERSION = '20261230c';
 
 /** The saree or accessory this page is about, so Sakhi can name it: '/saree.html?id=SA00021' -> 'SA00021'. */
 export function pieceInView(page, search) {

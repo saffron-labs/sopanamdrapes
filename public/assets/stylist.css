@@ -513,6 +513,7 @@ html.simple .sk-chat.is-empty .sk-log { flex: 1 1 auto; display: flex; flex-dire
 .hello-go .btn { min-height: 48px; justify-content: center; }
 html.simple .sk-hello p { max-width: 36ch; }
 html.simple .sk-dock { border-top: 1px solid var(--line); padding-top: 10px; background: var(--surface-elevated, var(--surface)); }
+html.simple .sk-dock, html.simple .sk-chips { flex: none; }
 html.simple .sk-dock:has(.sk-chips:empty) { display: none; }
 html.simple .sk-chips { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; overflow: visible; margin-inline: 0; padding-inline: 0; max-height: 42vh; overflow-y: auto; }
 html.simple .sk-chips .chip { min-height: 40px; font-size: 13.5px; }
