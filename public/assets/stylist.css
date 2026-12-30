@@ -503,7 +503,7 @@ html.embed .sk-side.open { z-index: 56; }
 .sk-prof div { min-height: 44px; cursor: pointer; }
 .sk-prof .pv { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .sk-prof dd button { opacity: 1; min-width: 44px; min-height: 36px; font-weight: 600; color: var(--accent); }
-.sk-side .sk-link { min-height: 40px; }
+.sk-side .sk-link { min-height: 40px; margin-top: 12px; }
 @media (max-width: 960px) { .sk-side:not(.open) { visibility: hidden; } }
 
 html.simple .sk-input, html.simple .sk-starters, html.simple .sk-fine, html.simple .sk-how { display: none !important; }
@@ -526,7 +526,16 @@ html.simple .sk-chips .chip { min-height: 40px; font-size: 13.5px; }
 .opt[aria-pressed="true"], .tone[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .step-skip + .step-skip { margin-left: 0; }
 .step-skip { min-height: 36px; }
+.lk h4 { overflow-wrap: anywhere; }
 .lk h4 a, .oc b a { color: inherit; text-decoration: none; }
 .lk h4 a:hover, .oc b a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .lk-badge.near { background: var(--surface); color: var(--ink); }
 .lk-views[hidden], .step-alt[hidden] { display: none; }
+/* her own page (phones): the same three buttons as in the side panel, always there: details, start again, close */
+html.simple:not(.embed) .sk-top { flex: none; gap: 8px; }
+html.simple:not(.embed) .sk-menu, html.simple:not(.embed) .sk-back { display: none; }
+html.simple:not(.embed) #profileBtn, html.simple:not(.embed) #restartBtn, html.simple:not(.embed) #closeEmbed { display: grid; }
+html.simple:not(.embed) .sk-top-actions { flex: none; gap: 6px; }
+html.simple .sk-who { flex: 1; }
+html.simple .sk-who > div { min-width: 0; }
+html.simple .sk-who small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

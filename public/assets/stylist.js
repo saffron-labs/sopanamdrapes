@@ -842,12 +842,13 @@ document.addEventListener('click',e=>{
     case 'pmCancel':closePhoto();return;
     case 'bagBtn':openBag(true);return;
     case 'bagClose':openBag(false);return;
-    case 'closeEmbed':try{parent.postMessage({type:'sd-close'},location.origin)}catch(e){}return;
+    case 'closeEmbed':if(!EMBED){if(pagesBack()>1)window.history.back();else location.href='index.html';return}try{parent.postMessage({type:'sd-close'},location.origin)}catch(e){}return;
     case 'menuBtn':{const h=b.closest('header'),o=h.classList.toggle('open');b.setAttribute('aria-expanded',o);return}
     case 'themeBtn':{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dark?'light':'dark';try{localStorage.setItem('sd-theme',r.dataset.theme)}catch(e){}return}
   }
 });
 function confirmRestart(){return true}
+const pagesBack=()=>window.history.length;
 $('#scrim').addEventListener('click',()=>openBag(false));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#photoModal').hidden)closePhoto();else if(!$('#bag').hidden)openBag(false);else if($('#skSide').classList.contains('open'))toggleSide(false);else if(EMBED){try{parent.postMessage({type:'sd-close'},location.origin)}catch(err){}}}});
 $('#photoModal').addEventListener('click',e=>{if(e.target.id==='photoModal')closePhoto()});
@@ -1168,7 +1169,7 @@ function greet(fresh){
   history.push({role:'assistant',content:back?'Welcome back. Shall I restyle you, or is there something new?':"Hello, I'm Sakhi, your Sopanam stylist. I can style a complete look or answer anything about sarees."});
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-chip="Restyle me"]');if(b){e.stopImmediatePropagation();hideHello();chips([]);me('Show my looks');styleNow()}},true);
-if(EMBED&&!ROOM){$('#closeEmbed').hidden=false}
+if(!ROOM){$('#closeEmbed').hidden=false} // on a phone her page is opened from the shop, so X goes back there
 if(ROOM){document.documentElement.classList.add('room');addEventListener('message',e=>{if(e.origin===location.origin&&e.data&&e.data.type==='sd-stage')stage=String(e.data.text||'')})}
 document.body.classList.add('sk-page');
 {const sc=document.createElement('div');sc.id='sideScrim';sc.className='sk-side-scrim';sc.hidden=true;sc.addEventListener('click',()=>toggleSide(false));$('.sk').prepend(sc)}
