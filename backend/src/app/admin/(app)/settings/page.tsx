@@ -1,6 +1,6 @@
 import { db } from '@/db/client';
 import { requireAdmin } from '@/admin/session';
-import { getSettings } from '@/lib/settings';
+import { badSettings, getSettings } from '@/lib/settings';
 import { saveSettingsAction } from '../../actions';
 import { Field, Flash, Head, one, type SP } from '../../ui';
 
@@ -10,11 +10,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
   await requireAdmin('settings.write');
   const sp = await searchParams;
   const s = await getSettings(db(), { fresh: true });
+  const bad = await badSettings(db());
   const r = (p: number) => p / 100;
   return (
     <>
       <Head title="Settings" sub="Business rules. Changes apply to the storefront within seconds and are recorded in the activity log." />
       <Flash ok={one(sp.ok)} err={one(sp.err)} />
+      {bad.length > 0 && <Flash err={`The store can't use ${bad.length === 1 ? 'one stored value' : `${bad.length} stored values`} and shows the built-in one instead: ${bad.map((b) => b.why).join('. ')}. Check the boxes below and press Save settings to replace ${bad.length === 1 ? 'it' : 'them'}`} />}
       <form action={saveSettingsAction}>
         <div className="card"><h2>Orders</h2>
           <label style={{ fontWeight: 400 }}><input type="checkbox" name="checkoutOpen" defaultChecked={s.checkoutOpen} /> Accept new orders <span className="hint">(untick to pause checkout without taking the site down)</span></label>
