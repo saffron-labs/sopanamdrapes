@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import type { SiteContent } from '@/lib/site-content';
 import type { PromoOption } from './festivals';
 import DEFAULTS from '@/lib/site-defaults.json';
@@ -30,6 +31,9 @@ function nextShown(menu: SiteContent['menu'], i: number, dir: 1 | -1): number {
 }
 const swap = <T,>(list: T[], a: number, b: number): T[] => { const n = [...list]; [n[a], n[b]] = [n[b]!, n[a]!]; return n; };
 
+/** What was sent last. A refused save loads the page again, and the editor starts from this instead of the stored copy. */
+let sent: SiteContent | null = null;
+
 type Path = (string | number)[];
 /** Immutable set at a path: returns a new object with only the branch along the path copied. */
 function setIn<T>(obj: T, path: Path, value: unknown): T {
@@ -47,7 +51,9 @@ export function SiteEditor({ initial, live, hasDraft, history, sarees, promos, s
   initial: SiteContent; live: SiteContent; hasDraft: boolean; history: { at: string; by: string }[];
   sarees: { id: string; name: string }[]; promos: PromoOption[]; startTab: Tab;
 }) {
-  const [c, setC] = useState<SiteContent>(initial);
+  const refused = useSearchParams().has('err');
+  const [c, setC] = useState<SiteContent>(() => (refused && sent) || initial);
+  useEffect(() => { if (!refused) sent = null; }, [refused]);
   const [tab, setTab] = useState<Tab>(startTab);
   const [page, setPage] = useState<keyof SiteContent['collections']>('bridal');
   const [policy, setPolicy] = useState<keyof SiteContent['policies']>('returns');
@@ -75,12 +81,12 @@ export function SiteEditor({ initial, live, hasDraft, history, sarees, promos, s
       <div className="sc-bar">
         <span className={`sc-status ${status[1]}`}>{status[0]}</span>
         <div className="actions">
-          <form action={saveSiteDraftAction}><input type="hidden" name="tab" value={tab} /><input type="hidden" name="content" value={json} />
+          <form action={saveSiteDraftAction} onSubmit={() => { sent = c; }}><input type="hidden" name="tab" value={tab} /><input type="hidden" name="content" value={json} />
             <button className="btn ghost sm" type="submit" disabled={!dirty}>Save draft</button></form>
           {hasDraft && !dirty
             ? <a className="btn ghost sm" href="/?preview=1" target="_blank" rel="noopener">Preview on the site ↗</a>
             : <span className="btn ghost sm sc-disabled" title="Save the draft first, then preview it" aria-disabled="true">Preview on the site</span>}
-          <form action={publishSiteAction} onSubmit={(e) => { if (!confirm('Publish these changes to the live site now?')) e.preventDefault(); }}>
+          <form action={publishSiteAction} onSubmit={(e) => { if (confirm('Publish these changes to the live site now?')) sent = c; else e.preventDefault(); }}>
             <input type="hidden" name="tab" value={tab} /><input type="hidden" name="content" value={json} />
             <button className="btn sm" type="submit" disabled={isLive}>Publish</button></form>
           {hasDraft ? <form action={discardSiteDraftAction} onSubmit={(e) => { if (!confirm('Throw away the draft and go back to what is live?')) e.preventDefault(); }}>
