@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { soldOut } from '../data/catalog';
 import { useShop } from '../context/ShopContext';
 import { inr } from '../lib/format';
 import { offText } from '../lib/festive';
@@ -84,7 +85,7 @@ export function PhoneCard({ s }) {
       <div className="ph-tile">
         <SareeImg id={s.id} alt={`${s.name}, ${s.tone}`} />
         <Heart id={s.id} name={s.name} />
-        {s.fest ? <span className="ph-tag fest">{offText(s)}</span> : tag && <span className="ph-tag">{tag}</span>}
+        {soldOut(s) ? <span className="ph-tag out">Sold out</span> : s.fest ? <span className="ph-tag fest">{offText(s)}</span> : tag && <span className="ph-tag">{tag}</span>}
         <RatingBadge id={s.id} className="on-photo" />
       </div>
       <div className="ph-name">{s.name}</div>

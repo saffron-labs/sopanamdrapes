@@ -1,4 +1,4 @@
-import { BRIDAL_FULL, ORN, SAREES, saree } from '../data/catalog';
+import { BRIDAL_FULL, OPTS, ORN, SAREES, saree, soldOut } from '../data/catalog';
 
 /** Accessory tabs in the Styling Room: [key, label, slots]. */
 export const TABS = [
@@ -30,10 +30,14 @@ export function lookFromUrl(params) {
   return { cur: s.id, sel };
 }
 
+/** A plain pairing for a saree the owner hasn't set accessories for: the first piece in stock of each main type. */
+const housePairing = () =>
+  Object.fromEntries(['necklace', 'bangles', 'earrings'].map((slot) => [slot, OPTS[slot]?.find((id) => !soldOut(ORN[id]))]).filter(([, id]) => id));
+
 /** The three suggested looks for a saree: [key, name, description, selection, photo]. Anything the owner set in the admin replaces that look's accessories and/or photo. */
 export function roomLooks(s, styleLooks) {
   return [
-    ['default', 'Classic pairing', 'Chosen for this saree', s.combo],
+    ['default', 'Classic pairing', 'Chosen for this saree', Object.keys(s.combo).length ? s.combo : housePairing()],
     ['light', 'Light touch', 'Earrings only', { earrings: s.combo.earrings || 'OR00009' }],
     ['bridal', 'Full bridal', 'Necklace to waistband', BRIDAL_FULL],
   ].map(([k, name, desc, builtIn]) => {

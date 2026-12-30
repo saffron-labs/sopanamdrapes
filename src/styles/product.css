@@ -500,3 +500,11 @@
 .pdp-orn .pdp-thumb .orn-zoom { transform: scale(1.9); }
 .pdp-orn .orn-related-art { aspect-ratio: 16 / 10; position: relative; }
 .pdp-orn .orn-related-art img { height: 100%; }
+
+/* Sold out: says so on the photo, and the button can't be pressed. */
+.card-badge.out, .ph-tag.out { background: #221316; color: #fff; }
+.pdp-buy:disabled, .ph-solid:disabled, .plate-hover-add:disabled, .card-a .card-go:disabled { background: #6f6467; color: #fff; cursor: not-allowed; transform: none; box-shadow: none; }
+.card-a .card-go:disabled { font-size: 12.5px; padding: 8px 14px; }
+.catalog-quick:disabled { text-decoration: none; cursor: default; }
+/* What the owner wrote about the product. */
+.pdp-points { margin: -6px 0 18px; padding-left: 18px; color: var(--muted); font-size: 14.5px; line-height: 1.6; }

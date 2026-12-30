@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { OPTS, ORN, SAREES, SHOTS, SLOT_LABEL, WORLDS, saree, sareeSrc, ornSrc } from '../data/catalog';
+import { OPTS, ORN, RULES, SAREES, SHOTS, SLOT_LABEL, WORLDS, saree, sareeSrc, ornSrc } from '../data/catalog';
 import { setPageContext } from '../context/shopperContext';
 import { useShop } from '../context/ShopContext';
 import { inr } from '../lib/format';
@@ -391,7 +391,7 @@ export function PhoneStylingRoom() {
             <>
               <div className="pr-sub">
                 <b>{tab === 'more' ? 'Anklets, bracelets, waistbands' : TAB_LABEL[tab]}</b>
-                <small>{t.ids.length >= 2 ? '10% off applied' : '2+ accessories: 10% off'}</small>
+                <small>{t.ids.length >= RULES.bundleMinPieces ? `${RULES.bundlePercent}% off applied` : `${RULES.bundleMinPieces}+ accessories: ${RULES.bundlePercent}% off`}</small>
               </div>
               <div className="pr-grid">
                 {tabDef[2].flatMap((slot) =>

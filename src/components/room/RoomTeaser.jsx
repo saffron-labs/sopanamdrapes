@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
-import { ORN, SAREES, saree, sareeSrc, ornSrc } from '../../data/catalog';
+import { ORN, RULES, SAREES, leadSaree, sareeSrc, ornSrc } from '../../data/catalog';
 import { inr } from '../../lib/format';
 import { lookTotals } from '../../lib/looks';
 import { SareeImg } from '../cards/SareeImg';
@@ -12,7 +12,7 @@ const FRAME =
 
 /** Home: a slim preview of the Styling Room with one composed look. */
 export function RoomTeaser() {
-  const s = saree('SA00001');
+  const s = leadSaree('SA00001', 'bridal');
   const t = lookTotals(s, s.combo);
   const pieces = [[sareeSrc(s.id), s.name, s.eff], ...t.ids.map((id) => [ornSrc(id), ORN[id].name, ORN[id].eff])];
   const starts = SAREES.filter((x) => x.id !== s.id).slice(0, 4);
@@ -38,7 +38,7 @@ export function RoomTeaser() {
         <div className="rt-copy">
           <p className="room-eyebrow">The Sopanam Styling Room</p>
           <RevealHeading id="teaserTitle">A look, beautifully composed.</RevealHeading>
-          <p className="rt-sub">Pick a saree, add its accessories, see the total. Two or more pieces take 10% off the jewellery.</p>
+          <p className="rt-sub">Pick a saree, add its accessories, see the total. {RULES.bundleMinPieces} or more pieces take {RULES.bundlePercent}% off the jewellery.</p>
           <div className="rt-look">
             {pieces.map(([img, name, price], i) => (
               <Fragment key={img}>
