@@ -207,6 +207,8 @@ const NO_PHOTO = 'img/bg-lotus-motif.png';
  */
 export const sareeSrc = (id, shot) =>
   livePhotos[id]?.[shot || 'main'] || (BUNDLED.has(id) ? `img/${id}${shot ? `-${shot}` : ''}.jpg` : livePhotos[id]?.main || NO_PHOTO);
+/** The extra shots this saree really has a photo of, out of SHOTS. */
+export const sareeShots = (id) => SHOTS.filter(([k]) => sareeSrc(id, k) !== sareeSrc(id));
 /** Small photo of an accessory. */
 export const ornSrc = (id) => liveOrnPhotos[id]?.[0] || (BUNDLED.has(id) ? `img/orn/${id}-s.jpg` : NO_PHOTO);
 /** The photos uploaded for an accessory, main one first. Empty for the bundled ones. */
