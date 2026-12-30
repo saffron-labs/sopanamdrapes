@@ -122,10 +122,10 @@
 .ph .ph-card .ph-name { margin: 9px 6px 0; font-size: 13.5px; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
 .ph .ph-card .ph-sub { margin: 1px 6px 0; font-size: 11.5px; font-weight: 600; color: #a09593; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ph .ph-card .ph-foot2 { margin: 8px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.ph .ph-card .ph-price { flex-direction: column-reverse; align-items: flex-start; gap: 0; background: var(--tint); border-radius: 99px; padding: 0 11px; height: 34px; justify-content: center; line-height: 1.1; min-width: 0; }
+.ph .ph-card .ph-price { flex-direction: column-reverse; align-items: flex-start; gap: 2px; background: var(--tint); border-radius: 99px; padding: 0 12px; height: 38px; justify-content: center; line-height: 1; min-width: 0; }
 .ph .ph-card .ph-price:not(:has(s)) { flex-direction: row; align-items: center; }
 .ph .ph-card .ph-price b { font-size: 13px; font-weight: 700; }
-.ph .ph-card .ph-price s { font-size: 10px; margin-bottom: -3px; }
+.ph .ph-card .ph-price s { font-size: 10px; margin: 0; }
 .ph .ph-card .ph-go { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-size: 15px; }
 .ph .ph-card .ph-add { border-radius: 50%; }
 :root[data-theme="dark"] .ph .ph-card { background: var(--surface); }

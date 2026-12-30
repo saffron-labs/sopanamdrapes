@@ -9,6 +9,8 @@ const body = z.object({
 }).strict();
 
 export const POST = route({ body, limit: { name: 'lead', max: 20, windowSec: 600 } }, async ({ db, body }) => {
-  await recordLead(db, body);
+  // Anyone can post here, so a sale is never taken from the browser: recordLead looks it up in the orders.
+  const { converted: _c, valuePaise: _v, ...lead } = body;
+  await recordLead(db, lead);
   return { ok: true };
 });

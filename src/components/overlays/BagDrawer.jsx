@@ -68,6 +68,7 @@ export function BagDrawer() {
                   <div className="t">{d.title}</div>
                   <RatingBadge id={d.id} className="in-bag" />
                   <div className="d">{d.detail}</div>
+                  {d.out && <div className="d bag-out">Sold out for now. Remove it to order the rest.</div>}
                   <div className="f">
                     <span>{inr(item.total)}</span>
                     <button type="button" onClick={() => removeItem(i)}>

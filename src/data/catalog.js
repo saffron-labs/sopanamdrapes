@@ -155,7 +155,7 @@ export const SHOTS = [
 
 /** Home-page "House Edit" cards (and "Other chapters" on the collection pages). */
 export const HOUSE_EDITS = [
-  { key: 'kanchipuram', name: 'Kanchipuram', sub: 'Sarees', img: 'img/popout-dresses.webp', to: '/occasions.html?fabric=Kanjivaram%20Silk' },
+  { key: 'kanchipuram', name: 'Kanjivaram', sub: 'Sarees', img: 'img/popout-dresses.webp', to: '/occasions.html?fabric=Kanjivaram%20Silk' },
   { key: 'kasavu', name: 'Kasavu', sub: 'Sarees', img: 'img/popout-sarees.webp', to: '/occasions.html?fabric=Kasavu%20Cotton' },
   { key: 'banarasi', name: 'Banarasi', sub: 'Sarees', img: 'img/popout-lehanga.webp', to: '/occasions.html?fabric=Banarasi%20Silk' },
   { key: 'organza', name: 'Organza', sub: 'Sarees', img: 'img/popout-scarf.webp', to: '/occasions.html?fabric=Organza' },

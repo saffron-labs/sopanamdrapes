@@ -316,6 +316,11 @@ export async function transitionOrder(db: Db, orderId: string, to: OrderStatus, 
       if (o.paymentStatus === 'paid' || o.paymentStatus === 'cod_collected') paymentStatus = 'refund_pending';
       if (o.status === 'return_requested') await tx.update(returnRequests).set({ status: 'received', resolvedAt: new Date() }).where(eq(returnRequests.orderId, o.id));
     }
+    if (to === 'return_requested') {
+      // Asked for by phone or WhatsApp: the request needs its own record, or the order page has nothing to approve.
+      await tx.insert(returnRequests).values({ orderId: o.id, reason: (opts.note || 'Asked for through the store').slice(0, 500) })
+        .onConflictDoNothing();
+    }
     if (to === 'delivered' && o.status === 'return_requested') {
       await tx.update(returnRequests).set({ status: 'rejected', adminNote: opts.note ?? '', resolvedAt: new Date() }).where(eq(returnRequests.orderId, o.id));
     }
@@ -416,7 +421,7 @@ export async function listCustomerOrders(db: Db, customerId: string, limit = 50)
   if (rows.length === 0) return [];
   const items = await db.select().from(orderItems).where(inArray(orderItems.orderId, rows.map((r) => r.id)));
   return rows.map((o) => ({
-    id: o.id, number: o.number, status: o.status, paymentStatus: o.paymentStatus, totalPaise: o.totalPaise, createdAt: o.createdAt,
+    id: o.id, number: o.number, status: o.status, paymentStatus: o.paymentStatus, totalPaise: o.totalPaise, createdAt: o.createdAt, deliveredAt: o.deliveredAt,
     itemCount: items.filter((i) => i.orderId === o.id).reduce((a, i) => a + i.qty, 0),
     sarees: items.filter((i) => i.orderId === o.id && i.kind === 'saree').map((i) => ({ productId: i.productId, name: i.name })),
   }));

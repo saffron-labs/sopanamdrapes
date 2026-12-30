@@ -54,7 +54,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                   <label style={{ margin: 0 }}><input type="checkbox" name="restock" /> put back in stock</label>
                 </div></form></div>
           ) : null}
-          {canUpdate && targets.length > 0 && o.status !== 'return_requested' ? targets.map((t) => (
+          {canUpdate && targets.length > 0 && !(o.status === 'return_requested' && d.returnRequest) ? targets.map((t) => (
             <form key={t} action={orderTransitionAction} className="field" style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>
               <input type="hidden" name="id" value={o.id} /><input type="hidden" name="to" value={t} />
               {t === 'shipped' ? <div className="row"><div><label htmlFor="carrier">Courier</label><input id="carrier" name="carrier" maxLength={60} required list="couriers" defaultValue={carriers.find((c) => c.id === st.defaultCourier)?.name} /><datalist id="couriers">{carriers.map((c) => <option key={c.id} value={c.name} />)}</datalist></div><div><label htmlFor="awb">Tracking / AWB</label><input id="awb" name="awb" maxLength={60} required /></div></div> : null}

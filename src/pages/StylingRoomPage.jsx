@@ -9,6 +9,7 @@ import { lookSaving, lookTotals } from '../lib/looks';
 import { useStyleLooks } from '../lib/liveLooks';
 import { flyImage, glideBox, useCountUp } from '../lib/motion';
 import { takeCarry } from '../lib/carry';
+import { isLookSaved, shareLook, toggleSavedLook } from '../lib/savedLooks';
 import { prefersReducedMotion } from '../lib/scroll';
 import { SareeImg } from '../components/cards/SareeImg';
 import { SAKHI_VERSION, sakhiUrl } from '../components/sakhi/sakhiUrl';
@@ -102,7 +103,8 @@ const isPhone = () => innerWidth <= 980;
 
 export function StylingRoomPage() {
   const [params] = useSearchParams();
-  const { wish, toggleWish, lead, openLead, addLook, reloadBag, afterAdd } = useShop();
+  const { toast, addLook, reloadBag, afterAdd } = useShop();
+  const [, savedTick] = useState(0);
   const styleLooks = useStyleLooks();
 
   const [{ cur, sel }, setLook] = useState(() => lookFromUrl(params));
@@ -198,8 +200,9 @@ export function StylingRoomPage() {
   }
 
   function saveLook() {
-    const added = toggleWish(s.id);
-    if (added && !lead) openLead('send');
+    const saved = toggleSavedLook(s, sel);
+    savedTick((n) => n + 1);
+    toast(saved ? 'Look saved. It is in My Account, under Saved looks' : 'Look removed from your saved looks');
   }
 
   function openSakhiTab() {
@@ -423,21 +426,21 @@ export function StylingRoomPage() {
             </div>
 
             <div className="studio-side-foot" id="sideFoot">
-              <button className="btn studio-save" type="button" aria-pressed={wish.has(s.id)} onClick={saveLook}>
+              <button className="btn studio-save" type="button" aria-pressed={isLookSaved(s.id, sel)} onClick={saveLook}>
                 <Icon>
                   <path d="M7 4h10v16l-5-3.5L7 20z" />
                 </Icon>
                 <span className="off">Save look</span>
                 <span className="on">Look saved</span>
               </button>
-              <button className="studio-share" type="button" onClick={() => openLead('send')}>
+              <button className="studio-share" type="button" onClick={() => shareLook(s, sel)}>
                 <Icon>
                   <circle cx="6" cy="12" r="2.2" />
                   <circle cx="17" cy="6" r="2.2" />
                   <circle cx="17" cy="18" r="2.2" />
                   <path d="M8 11l7-4M8 13l7 4" />
                 </Icon>
-                Send look to WhatsApp
+                Share look on WhatsApp
               </button>
             </div>
           </aside>

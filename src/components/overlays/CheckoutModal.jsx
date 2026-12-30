@@ -622,7 +622,7 @@ export function CheckoutModal() {
               </div>
             )}
           </form>
-          {placed && <Confirmation order={placed} onViewOrders={() => setOverlay('account')} />}
+          {placed && <Confirmation order={placed} onViewOrders={() => { setOverlay('account'); setTimeout(() => window.dispatchEvent(new CustomEvent('sd-account-view', { detail: 'orders' })), 80); }} />}
         </div>
       </div>
     </div>

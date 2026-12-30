@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { BRIDAL_FULL, ORN, SAREES, SLOT_LABEL } from '../../data/catalog';
 import { useShop } from '../../context/ShopContext';
+import { searchShop } from '../../lib/search';
 import { OrnamentCard } from '../cards/OrnamentCard';
 import { SareeCard } from '../cards/SareeCard';
 import { CloseIcon, SearchIcon } from '../icons';
@@ -13,29 +13,6 @@ const FILTERS = [
   ['ornaments', 'Jewellery'],
 ];
 
-function search(query, filter) {
-  const tokens = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  const matches = (haystack) => tokens.every((tok) => haystack.toLowerCase().includes(tok));
-
-  const sarees =
-    filter === 'ornaments'
-      ? []
-      : SAREES.filter((s) => {
-          if (filter === 'silk' && !s.fabric.toLowerCase().includes('silk')) return false;
-          if (filter === 'cotton' && !s.fabric.toLowerCase().includes('cotton')) return false;
-          return matches(`${s.name} ${s.fabric} ${s.tone} ${s.blouse} ${s.weave} ${s.worlds.join(' ')}`);
-        });
-
-  const ornaments = ['sarees', 'silk', 'cotton'].includes(filter)
-    ? []
-    : Object.values(ORN)
-        .filter((o) => filter !== 'bridal' || Object.values(BRIDAL_FULL).includes(o.id))
-        .filter((o) => matches(`${o.name} ${o.slot} ${SLOT_LABEL[o.slot]}`))
-        .map((o) => o.id);
-
-  return { sarees, ornaments };
-}
-
 export function SearchModal() {
   const { overlay, closeOverlay } = useShop();
   const open = overlay === 'search';
@@ -47,7 +24,7 @@ export function SearchModal() {
     if (open) inputRef.current?.focus();
   }, [open]);
 
-  const { sarees, ornaments } = search(query, filter);
+  const { sarees, ornaments } = searchShop(query, filter);
 
   return (
     <div className="modal search-modal" id="searchModal" hidden={!open} role="dialog" aria-modal="true" aria-labelledby="searchModalTitle">

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ORN, saree, sareeSrc, ornSrc } from '../../data/catalog';
+import { ORN, RULES, saree, sareeSrc, ornSrc } from '../../data/catalog';
 import { useShop } from '../../context/ShopContext';
 import { inr } from '../../lib/format';
 import { readJson, writeJson } from '../../lib/storage';
-import { deleteAddress, fetchOrderDetail, saveAddress } from '../../lib/googleAuth';
+import { cancelOrder, deleteAddress, fetchOrderDetail, requestReturn, saveAddress } from '../../lib/googleAuth';
+import { readSavedLooks } from '../../lib/savedLooks';
 import {
   BUDGETS,
   BUILDS,
@@ -15,6 +16,7 @@ import {
   PROFILE_KEY,
   SKIN_TONES,
   UNDERTONES,
+  orderAsk,
   orderDate,
   profileProgress,
   statusLabel,
@@ -57,7 +59,88 @@ function Tracker({ status }) {
   );
 }
 
-export function OrderCard({ order, compact = false }) {
+const ASK = {
+  cancel: {
+    open: 'Cancel order',
+    title: 'Cancel this order?',
+    reasons: ['Ordered by mistake', 'Want a different saree or size', 'Delivery takes too long', 'Found it elsewhere'],
+    go: 'Yes, cancel it',
+    keep: 'Keep my order',
+    done: 'Your order is cancelled',
+    send: cancelOrder,
+  },
+  return: {
+    open: 'Return this order',
+    title: 'Return this order?',
+    reasons: ['Arrived damaged', 'Not the item I ordered', 'Looks different from the photos', 'Changed my mind'],
+    go: 'Ask for a return',
+    keep: 'Not now',
+    done: 'Return requested. Our store will contact you about the pickup',
+    send: requestReturn,
+  },
+};
+
+/** Cancel or return, with a reason and a second press, so one stray tap never cancels anything. */
+function AskForm({ kind, order, onClose, onDone }) {
+  const { toast } = useShop();
+  const a = ASK[kind];
+  const [reason, setReason] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const other = reason === 'Other';
+  const text = other ? note.trim() : reason;
+
+  async function submit(e) {
+    e.preventDefault();
+    if (text.length < 3) return setError(other ? 'Tell us the reason in a few words' : 'Choose a reason');
+    setBusy(true);
+    setError('');
+    try {
+      await a.send(order.serverId, text.slice(0, 300));
+      toast(a.done);
+      onDone();
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="acct-ask" onSubmit={submit} noValidate>
+      <h5>{a.title}</h5>
+      <label>
+        Reason
+        <select value={reason} onChange={(e) => (setReason(e.target.value), setError(''))}>
+          <option value="">Choose one</option>
+          {[...a.reasons, 'Other'].map((r) => (
+            <option key={r}>{r}</option>
+          ))}
+        </select>
+      </label>
+      {other && (
+        <label>
+          What went wrong?
+          <input type="text" value={note} maxLength={300} onChange={(e) => (setNote(e.target.value), setError(''))} />
+        </label>
+      )}
+      {order.paid && <p className="acct-muted">Your money goes back to the way you paid.</p>}
+      {error && <p className="acct-ask-err" role="alert">{error}</p>}
+      <div className="acct-order-actions">
+        <button type="submit" className="acct-primary small" disabled={busy}>
+          {busy ? 'Please wait…' : a.go}
+        </button>
+        <button type="button" className="acct-link" onClick={onClose}>
+          {a.keep}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function OrderCard({ order, compact = false, onChanged }) {
+  const [asking, setAsking] = useState(false);
+  const ask = orderAsk(order, RULES.returnWindowDays);
   const [detail, setDetail] = useState(null);
   const [open, setOpen] = useState(false);
   const tone = statusTone(order.status);
@@ -112,9 +195,23 @@ export function OrderCard({ order, compact = false }) {
                 </p>
               )}
               {order.serverId && !detail && <p className="acct-muted">Loading details…</p>}
+              {detail?.failed && <p className="acct-muted">We could not load the details. Close this and open it again in a moment.</p>}
+              {detail?.returnRequest && <p className="acct-muted">Return: {{ requested: 'waiting for the store', approved: 'approved', rejected: 'not accepted', received: 'received by the store' }[detail.returnRequest.status] || detail.returnRequest.status}</p>}
               {order.payment && <p className="acct-muted">Paid by {order.payment}</p>}
               {detail?.items && ['delivered', 'closed'].includes(detail.status) && <RateItems productIds={detail.items.map((i) => i.productId)} />}
             </div>
+          )}
+          {asking && ask && (
+            <AskForm
+              kind={ask}
+              order={order}
+              onClose={() => setAsking(false)}
+              onDone={() => {
+                setAsking(false);
+                setDetail(null);
+                onChanged?.();
+              }}
+            />
           )}
           <div className="acct-order-actions">
             <button type="button" className="acct-link" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
@@ -133,6 +230,11 @@ export function OrderCard({ order, compact = false }) {
             >
               Help with this order
             </a>
+            {ask && !asking && (
+              <button type="button" className="acct-link quiet" onClick={() => setAsking(true)}>
+                {ASK[ask].open}
+              </button>
+            )}
           </div>
         </>
       )}
@@ -140,7 +242,7 @@ export function OrderCard({ order, compact = false }) {
   );
 }
 
-export function OrdersView({ orders, onClose }) {
+export function OrdersView({ orders, onClose, onChanged }) {
   if (!orders.length) {
     return (
       <EmptyState icon={ParcelGlyph} title="Your first drape is waiting" body="Every order you place shows here, with live tracking from our atelier to your door.">
@@ -153,7 +255,7 @@ export function OrdersView({ orders, onClose }) {
   return (
     <div className="acct-stack">
       {orders.map((o) => (
-        <OrderCard key={o.key} order={o} onClose={onClose} />
+        <OrderCard key={o.key} order={o} onChanged={onChanged} />
       ))}
     </div>
   );
@@ -200,8 +302,6 @@ export function FavouritesView({ onClose }) {
 }
 
 /* ---------- saved looks (from Sakhi and the Styling Room) ---------- */
-
-export const readSavedLooks = () => readJson('sd-sakhi-saved', []).filter((l) => saree(l.sid));
 
 export function LooksView({ onClose }) {
   const { addLook } = useShop();

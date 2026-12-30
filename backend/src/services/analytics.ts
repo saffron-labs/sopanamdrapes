@@ -52,21 +52,17 @@ export async function recordTrack(db: Db, i: TrackInput, ua: string): Promise<vo
   });
 }
 
-type LeadInput = { name: string; phone: string; via: string; vid?: string; converted?: boolean; valuePaise?: number };
+type LeadInput = { name: string; phone: string; via: string; vid?: string; };
 
 export async function recordLead(db: Db, i: LeadInput): Promise<void> {
-  await db.insert(leads).values({
-    name: i.name.slice(0, 80), phone: i.phone, via: i.via.slice(0, 24), visitorId: i.vid ?? null,
-    convertedAt: i.converted ? new Date() : null, orderValuePaise: i.valuePaise ?? null,
-  }).onConflictDoUpdate({
+  await db.insert(leads).values({ name: i.name.slice(0, 80), phone: i.phone, via: i.via.slice(0, 24), visitorId: i.vid ?? null }).onConflictDoUpdate({
     target: leads.phone,
-    set: {
-      name: sql`case when excluded.name <> '' then excluded.name else ${leads.name} end`,
-      convertedAt: sql`coalesce(${leads.convertedAt}, excluded.converted_at)`,
-      orderValuePaise: sql`coalesce(excluded.order_value_paise, ${leads.orderValuePaise})`,
-      updatedAt: sql`now()`,
-    },
+    set: { name: sql`case when excluded.name <> '' then excluded.name else ${leads.name} end`, updatedAt: sql`now()` },
   });
+  // Bought or not comes from the orders saved for this number, never from what a browser says.
+  await db.execute(sql`update leads l set converted_at = coalesce(l.converted_at, o.created_at), order_value_paise = o.total_paise
+    from (select created_at, total_paise from orders where right(contact_phone, 10) = ${i.phone} and status not in ('pending_payment', 'cancelled') order by created_at desc limit 1) o
+    where l.phone = ${i.phone}`);
 }
 
 // ───────────── Reading ─────────────

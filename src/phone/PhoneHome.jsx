@@ -82,7 +82,7 @@ export function PhoneHome() {
 
       <div className="ph-sec">
         <h2>Shop by occasion</h2>
-        <Link to="/festive.html">See all</Link>
+        <Link to="/occasions.html">See all</Link>
       </div>
       <div className="ph-cats">
         {OCCASIONS.map(([name, to, img]) => (
@@ -95,7 +95,7 @@ export function PhoneHome() {
 
       <div className="ph-sec">
         <h2>Trending now</h2>
-        <Link to="/festive.html">See all</Link>
+        <Link to="/occasions.html">See all</Link>
       </div>
       <div className="ph-grid">
         {trending.map((s) => (

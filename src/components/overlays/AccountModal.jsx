@@ -4,7 +4,8 @@ import { fetchAccountDetails, fetchAccountOrders, accountsEnabled } from '../../
 import { CloseIcon } from '../icons';
 import { SignInCard } from '../account/SignInCard';
 import { mergeOrders } from '../account/accountData';
-import { AddressesView, FavouritesView, LooksView, OrderCard, OrdersView, StyleProfileView, readSavedLooks } from '../account/views';
+import { AddressesView, FavouritesView, LooksView, OrderCard, OrdersView, StyleProfileView } from '../account/views';
+import { readSavedLooks } from '../../lib/savedLooks';
 import { LogoMark } from '../brand/Logo';
 import { waLink } from '../../data/site';
 import { BackGlyph, ChevronGlyph, ExitGlyph, HeartGlyph, LooksGlyph, ParcelGlyph, PinGlyph, ProfileGlyph, WhatsAppGlyph } from '../account/glyphs';
@@ -29,15 +30,13 @@ const initialsOf = (n) =>
 
 /** Server data for a signed-in customer: orders, addresses, wishlist. Refetched each time the panel opens. */
 function useAccountData(account, open) {
-  const { mergeWish } = useShop();
   const [data, setData] = useState({ orders: [], addresses: [], loaded: false });
   const load = useCallback(() => {
     if (!account) return;
     Promise.all([fetchAccountOrders(), fetchAccountDetails()]).then(([orders, d]) => {
       setData({ orders, addresses: d.addresses, loaded: true });
-      mergeWish(d.wishlist);
     });
-  }, [account, mergeWish]);
+  }, [account]);
   useEffect(() => {
     if (open && account) load();
     if (!account) setData({ orders: [], addresses: [], loaded: false });
@@ -192,7 +191,7 @@ export function AccountModal() {
 
         {sub && (
           <div className="acct-view" key={view}>
-            {view === 'orders' && <OrdersView orders={allOrders} onClose={closeOverlay} />}
+            {view === 'orders' && <OrdersView orders={allOrders} onClose={closeOverlay} onChanged={reload} />}
             {view === 'favourites' && <FavouritesView onClose={closeOverlay} />}
             {view === 'looks' && <LooksView onClose={closeOverlay} />}
             {view === 'profile' && <StyleProfileView />}

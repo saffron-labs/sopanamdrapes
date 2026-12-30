@@ -8,6 +8,8 @@ import { lookSaving, lookTotals } from '../lib/looks';
 import { useStyleLooks } from '../lib/liveLooks';
 import { glideBox, useCountUp } from '../lib/motion';
 import { takeCarry } from '../lib/carry';
+import { useBackClose } from '../lib/backClose';
+import { isLookSaved, shareLook, toggleSavedLook } from '../lib/savedLooks';
 import { SareeImg } from '../components/cards/SareeImg';
 import { LogoMark } from '../components/brand/Logo';
 import { SAKHI_VERSION, sakhiUrl } from '../components/sakhi/sakhiUrl';
@@ -57,7 +59,8 @@ export function PhoneStylingRoom() {
   usePhoneScreen();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { wish, toggleWish, lead, openLead, addLook, reloadBag, afterAdd } = useShop();
+  const { toast, addLook, reloadBag, afterAdd } = useShop();
+  const [, savedTick] = useState(0);
   const styleLooks = useStyleLooks();
 
   const [{ cur, sel }, setLook] = useState(() => lookFromUrl(params));
@@ -81,6 +84,9 @@ export function PhoneStylingRoom() {
   const [shownTotal] = useCountUp(t.total);
   const looks = roomLooks(s, styleLooks);
   const n = t.ids.length + 1;
+  const saved = isLookSaved(s.id, sel);
+  // Back puts an open sheet or menu away before it leaves the room.
+  useBackClose(!!sheet || menu, () => (setSheet(null), setMenu(false)));
   const tabDef = TABS.find(([k]) => k === tab);
 
   useEffect(() => {
@@ -163,8 +169,9 @@ export function PhoneStylingRoom() {
 
   function saveLook() {
     setMenu(false);
-    const added = toggleWish(s.id);
-    if (added && !lead) openLead('send');
+    const now = toggleSavedLook(s, sel);
+    savedTick((n) => n + 1);
+    toast(now ? 'Look saved. It is in Account, under Saved looks' : 'Look removed from your saved looks');
   }
 
   function onPhotoTap(e) {
@@ -295,23 +302,23 @@ export function PhoneStylingRoom() {
             Styling Room
           </span>
           <div className="pr-menu-wrap">
-            <button type="button" className={`pr-ib${wish.has(s.id) ? ' on' : ''}`} aria-label="Save or send this look" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+            <button type="button" className={`pr-ib${saved ? ' on' : ''}`} aria-label="Save or share this look" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
               {Ic.heart}
             </button>
             {menu && (
               <div className="pr-menu" role="menu">
                 <button type="button" role="menuitem" onClick={saveLook}>
-                  {wish.has(s.id) ? 'Remove from saved' : 'Save look'}
+                  {saved ? 'Remove from saved' : 'Save look'}
                 </button>
                 <button
                   type="button"
                   role="menuitem"
                   onClick={() => {
                     setMenu(false);
-                    openLead('send');
+                    shareLook(s, sel);
                   }}
                 >
-                  Send look to WhatsApp
+                  Share look on WhatsApp
                 </button>
               </div>
             )}
