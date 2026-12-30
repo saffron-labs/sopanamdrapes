@@ -1,9 +1,6 @@
 /* Checkout extras for the server-backed flow (src/components/overlays/CheckoutModal.jsx). */
 
 /* Sign-in step: reuses the account panel's WhatsApp / Google buttons, without the panel's overlap offset. */
-.checkout-modal .co-signin {
-  margin: 0 0 18px;
-}
 .checkout-modal .co-signin .acct-otp,
 .checkout-modal .co-signin .acct-wa-btn {
   max-width: 420px;
@@ -45,16 +42,102 @@ html.sd-lock body { padding-right: calc(max(16px, env(safe-area-inset-right, 0px
 .checkout-modal .payment-opt .pay-title { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0; line-height: 1.35; text-transform: none; color: var(--ink); }
 .checkout-modal .payment-opt .pay-desc { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; line-height: 1.4; color: var(--soft); }
 .checkout-modal .payment-opt { border-radius: 14px; }
-.checkout-modal .checkout-step { border-radius: 16px; }
 
-/* Promo code: a card like the ones above it. */
-.co-promo { font-size: 14px; }
-.co-promo > p { margin: 0; }
-.co-promo > label { display: block; margin-bottom: 8px; font-weight: 600; }
+/* One level of boxes: parts are split by a thin line, and only what you type in or pick is a box. */
+.checkout-modal .checkout-box { padding-block: 0; }
+.checkout-modal .modal-head { margin: 0; padding: calc(14px + env(safe-area-inset-top, 0px)) 0 10px; border: 0; }
+.checkout-modal .checkout-body,
+.checkout-modal .checkout-form:not([hidden]) { flex: 1 0 auto; display: flex; flex-direction: column; gap: 0; }
+.checkout-modal .checkout-form[hidden] { display: none; }
+.co-part { padding: 16px 0; border-top: 1px solid var(--line); }
+.co-part h4 { margin: 0 0 10px; font: 600 16px/1.3 var(--body); color: var(--ink); outline: none; }
+.co-part-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.checkout-modal .co-signin { margin: 0; }
+.checkout-modal .co-signin .co-lede { margin: 0 0 14px; padding: 0; border: 0; background: none; color: var(--muted); }
+.co-link { margin: -10px 0; padding: 10px 0; border: 0; background: none; font: 600 14px/1.4 var(--body); color: var(--accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.co-link:disabled { opacity: 0.5; cursor: default; }
+
+/* The order in one row; it opens for the items. */
+.co-order summary { display: flex; align-items: center; gap: 12px; min-height: 52px; padding-bottom: 14px; list-style: none; cursor: pointer; color: var(--ink); }
+.co-order summary::-webkit-details-marker { display: none; }
+.co-order summary img { flex: none; width: 40px; height: 50px; border-radius: 8px; object-fit: cover; object-position: top; }
+.co-order-words { flex: 1; min-width: 0; font-size: 15px; }
+.co-order-words b { display: block; font-weight: 600; }
+.co-order-words small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--muted); }
+.co-order-total { font-size: 16px; font-variant-numeric: tabular-nums; }
+.co-chev { flex: none; color: var(--muted); transition: transform 0.2s ease; }
+.co-order[open] .co-chev { transform: rotate(180deg); }
+.co-lines { margin: 0; padding: 0 0 14px; list-style: none; }
+.co-lines li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 14px; }
+.co-lines small { display: block; color: var(--muted); }
+.co-lines b,
+.co-prices dd { margin: 0; font-variant-numeric: tabular-nums; }
+.checkout-modal .co-save { margin: -6px 0 14px; }
+
+.co-address { margin: 0; font: 400 14.5px/1.5 var(--body); font-style: normal; color: var(--ink); overflow-wrap: anywhere; }
+.co-address b,
+.co-address span { display: block; }
+.checkout-modal .co-pin { margin: 8px 0 0; font-size: 13.5px; }
+.checkout-modal .form-grid { gap: 12px 10px; }
+.checkout-modal .form-group label,
+.co-more label { margin-bottom: 5px; font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.checkout-modal .form-group :is(input, select, textarea) { display: block; min-height: 46px; padding: 10px 12px; border-radius: 12px; font-size: 16px; } /* 16px, or an iPhone zooms in on the box */
+.checkout-modal .form-group textarea { min-height: 62px; resize: vertical; }
+
+.checkout-modal .payment-methods { margin: 0; gap: 8px; }
+.checkout-modal .payment-opt { padding: 10px 14px; }
+.co-soon { margin: 8px 0 0; font-size: 13.5px; color: var(--muted); }
+
+.co-more { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 20px; font-size: 14px; }
+.co-more > :not(button) { flex: 1 1 100%; margin: 0; }
+.co-more label { display: block; }
 .co-promo-row { display: flex; gap: 8px; }
-.co-promo-row.form-group input { flex: 1; min-width: 0; border-radius: 99px; padding-inline: 18px; text-transform: uppercase; }
+.checkout-modal .co-promo-row.form-group input { flex: 1; min-width: 0; text-transform: uppercase; }
 .co-promo-row .btn { flex: none; padding: 10px 20px; }
 .co-promo-err { display: block; margin-top: 8px; color: var(--warning); }
+
+.co-prices { margin: 0; padding: 12px 0; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink); }
+.co-prices div { display: flex; justify-content: space-between; padding: 3px 0; }
+.co-prices div:last-child { font-weight: 700; }
+
+/* The button stays at the bottom of the screen. */
+.checkout-modal .checkout-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: auto -20px 0;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+/* On phones the checkout is always the light app look, like the account and search panels. */
+@media (max-width: 640px) {
+  #checkoutModal .checkout-box {
+    --bg: #ffffff;
+    --surface: #f4f0ec;
+    --surface-elevated: #f4f0ec;
+    --ink: #221316;
+    --soft: #6e5e5b;
+    --muted: #6e5e5b;
+    --line: #e6e1dc;
+    --line-subtle: #eee9e4;
+    --accent: #6e1b2b;
+    --zari: #c59b3f;
+    --zari-glow: rgba(197, 155, 63, 0.25);
+    --tint: #f9f4ee;
+    --good: #2f6b4b;
+    --warning: #8a2b1c;
+    width: 100%;
+    border-left: 0;
+    padding-inline: 16px;
+    background: #fff;
+    color: #221316;
+    color-scheme: light;
+  }
+  #checkoutModal .modal-head { background: #fff; }
+  #checkoutModal .checkout-actions { margin-inline: -16px; padding-inline: 16px; }
+}
 
 /* Two boxes on one row share the width they have; a box never pushes its column wider than the screen. */
 .checkout-modal .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
