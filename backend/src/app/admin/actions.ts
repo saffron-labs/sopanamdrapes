@@ -8,6 +8,7 @@ import { db } from '@/db/client';
 import { ADMIN_ROLES, ORDER_STATUSES, SHOT_KEYS, type AdminRole, type OrderStatus } from '@/db/schema';
 import { ApiError } from '@/lib/errors';
 import { encryptSecret } from '@/lib/crypto';
+import { changedSettings, type SettingsForm } from '@/lib/settings';
 import { ADMIN_COOKIE, PENDING_COOKIE, cookieOpts, requestMeta, requireAdmin } from '@/admin/session';
 import { fromLocalInput } from '@/admin/format';
 import { withFestivals } from '@/lib/festivals';
@@ -227,14 +228,15 @@ export async function saveSettingsAction(f: FormData) {
   const ctx = await requireAdmin('settings.write');
   const rupeesToPaise = (k: string) => Math.round(num(f, k) * 100);
   return run('/admin/settings', async () => {
-    await updateSettings(db(), ctx, {
+    const form: SettingsForm = {
       bundlePercent: num(f, 'bundlePercent'), bundleMinPieces: num(f, 'bundleMinPieces'), codEnabled: bool(f, 'codEnabled'),
       codLimitPaise: rupeesToPaise('codLimit'), codFeePaise: rupeesToPaise('codFee'), shippingFlatPaise: rupeesToPaise('shippingFlat'), freeShippingOverPaise: rupeesToPaise('freeShippingOver'),
       returnWindowDays: num(f, 'returnWindowDays'), reservationMinutes: num(f, 'reservationMinutes'), maxQtyPerLook: num(f, 'maxQtyPerLook'),
       checkoutOpen: bool(f, 'checkoutOpen'), supportEmail: str(f, 'supportEmail'), supportPhone: str(f, 'supportPhone'),
       dispatchDays: num(f, 'dispatchDays'), keralaDaysMin: num(f, 'keralaDaysMin'), keralaDaysMax: num(f, 'keralaDaysMax'),
       indiaDaysMin: num(f, 'indiaDaysMin'), indiaDaysMax: num(f, 'indiaDaysMax'), reviewsOpen: bool(f, 'reviewsOpen'),
-    });
+    };
+    await updateSettings(db(), ctx, changedSettings(form, str(f, 'shown')));
     return 'Settings saved. The storefront picks them up within seconds';
   });
 }

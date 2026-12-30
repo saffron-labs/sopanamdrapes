@@ -1,6 +1,6 @@
 import { db } from '@/db/client';
 import { requireAdmin } from '@/admin/session';
-import { badSettings, getSettings } from '@/lib/settings';
+import { badSettings, getSettings, shownSettings } from '@/lib/settings';
 import { saveSettingsAction } from '../../actions';
 import { Field, Flash, Head, one, type SP } from '../../ui';
 
@@ -18,6 +18,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: SP 
       <Flash ok={one(sp.ok)} err={one(sp.err)} />
       {bad.length > 0 && <Flash err={`The store can't use ${bad.length === 1 ? 'one stored value' : `${bad.length} stored values`} and shows the built-in one instead: ${bad.map((b) => b.why).join('. ')}. Check the boxes below and press Save settings to replace ${bad.length === 1 ? 'it' : 'them'}`} />}
       <form action={saveSettingsAction}>
+        <input type="hidden" name="shown" value={shownSettings(s)} />
         <div className="card"><h2>Orders</h2>
           <label style={{ fontWeight: 400 }}><input type="checkbox" name="checkoutOpen" defaultChecked={s.checkoutOpen} /> Accept new orders <span className="hint">(untick to pause checkout without taking the site down)</span></label>
           <div className="row" style={{ marginTop: 12 }}>

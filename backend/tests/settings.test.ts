@@ -1,8 +1,10 @@
+import { sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '@/db/client';
 import { settings } from '@/db/schema';
 import type { AdminCtx } from '@/lib/audit';
 import { DEFAULT_SETTINGS, badSettings, getSettings, saveSettings } from '@/lib/settings';
+import { getLiveSite } from '@/lib/site-content';
 import { updateSettings } from '@/services/admin-misc';
 import { getPublicCatalogue } from '@/services/catalogue';
 import { freshDb } from './helpers';
@@ -47,8 +49,35 @@ describe('store settings', () => {
     expect(await fresh()).toMatchObject({ bundlePercent: 20, codLimitPaise: 2_500_000 });
   });
 
-  it('says so when a save does not hold', async () => {
-    const deaf = new Proxy(d, { get: (t, k) => (k === 'insert' ? () => ({ values: () => ({ onConflictDoUpdate: async () => {} }) }) : Reflect.get(t, k)) });
-    await expect(saveSettings(deaf, { codLimitPaise: 2_500_000 }, 'owner@test.dev')).rejects.toThrow('did not save');
+  it.each(['9962356655', '0', 'true', 'null', '"quoted"', '[1]'])('reads the text %s back as the same text', async (text) => {
+    await updateSettings(d, ctx, { supportPhone: text, codLimitPaise: 2_000_000 });
+    expect(await fresh()).toMatchObject({ supportPhone: text, codLimitPaise: 2_000_000 });
+    expect(await badSettings(d)).toEqual([]);
+  });
+
+  it('a phone number stored as digits before this fix reads right, with nothing to repair', async () => {
+    await d.execute(sql`insert into settings (key, value) values ('supportPhone', '"9962356655"'::jsonb), ('codLimitPaise', '2500000'::jsonb)`);
+    expect(await fresh()).toMatchObject({ supportPhone: '9962356655', codLimitPaise: 2_500_000 });
+  });
+
+  it('an announcement of digits only shows on the site', async () => {
+    await store('announcement', '2027');
+    expect((await getPublicCatalogue(d)).announcement).toBe('2027');
+    expect((await getLiveSite(d, { fresh: true })).announcement).toBe('2027');
+  });
+
+  it('saves nothing when one value does not hold, and names it', async () => {
+    // The database changes one value on its way in, so it can't read back as saved.
+    await d.execute(sql`create function spoil() returns trigger language plpgsql as $$ begin if new.key = 'codFeePaise' then new.value := '1'::jsonb; end if; return new; end $$`);
+    await d.execute(sql`create trigger spoil before insert or update on settings for each row execute function spoil()`);
+    await expect(updateSettings(d, ctx, { codLimitPaise: 2_500_000, codFeePaise: 5000 })).rejects.toThrow('Nothing was saved, because Cash on delivery fee could not be stored');
+    expect(await d.select().from(settings)).toEqual([]);
+    expect(await fresh()).toEqual(DEFAULT_SETTINGS);
+  });
+
+  it('says a stored value is written the wrong way, not that text needs a number', async () => {
+    await store('supportPhone', 5);
+    await store('codLimitPaise', 'a lot');
+    expect((await badSettings(d)).map((b) => b.why).sort()).toEqual(['Cash on delivery limit needs a whole number', 'Support phone is not written the right way']);
   });
 });

@@ -1,10 +1,20 @@
 import { sql } from 'drizzle-orm';
 import {
-  bigint, bigserial, boolean, check, date, index, integer, jsonb, numeric, pgTable, primaryKey, text,
+  bigint, bigserial, boolean, check, customType, date, index, integer, jsonb, numeric, pgTable, primaryKey, text,
   timestamp, uniqueIndex, uuid,
 } from 'drizzle-orm/pg-core';
 
 // All money is stored as integer paise. Never floats.
+
+/**
+ * A jsonb column whose value can be plain text. Drizzle's own jsonb parses a text value a second time when reading, so
+ * "9962356655" comes back as a number and "true" as a yes or no. The database driver has already parsed it once.
+ */
+const jsonValue = customType<{ data: unknown; driverData: unknown }>({
+  dataType: () => 'jsonb',
+  toDriver: (value) => JSON.stringify(value),
+  fromDriver: (value) => value,
+});
 
 export const SLOTS = ['necklace', 'bangles', 'earrings', 'ring', 'anklet', 'bracelet', 'waistband'] as const;
 export type Slot = (typeof SLOTS)[number];
@@ -425,7 +435,7 @@ export const stockMovements = pgTable('stock_movements', {
 
 export const settings = pgTable('settings', {
   key: text('key').primaryKey(),
-  value: jsonb('value').notNull(),
+  value: jsonValue('value').notNull(),
   updatedAt: updatedAt(),
   updatedBy: text('updated_by'),
 });

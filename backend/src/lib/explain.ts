@@ -10,6 +10,9 @@ const NAMES: Record<string, string> = {
   minSubtotalPaise: 'Smallest order', maxDiscountPaise: 'Largest discount', usageLimit: 'Total uses', perCustomerLimit: 'Uses per customer',
 };
 
+/** One field, as the person sees it on the form. */
+export const settingName = (key: string): string => NAMES[key] ?? words(key);
+
 function words(s: string): string {
   const w = s.replace(/Paise$/, '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase();
   return w.charAt(0).toUpperCase() + w.slice(1);
@@ -17,7 +20,7 @@ function words(s: string): string {
 
 function nameOf(path: readonly PropertyKey[]): string {
   const key = path.filter((p): p is string => typeof p === 'string').at(-1);
-  return key ? (NAMES[key] ?? words(key)) : '';
+  return key ? settingName(key) : '';
 }
 
 type Issue = ZodError['issues'][number];
@@ -44,7 +47,7 @@ function sentence(i: Issue): string {
     if (x.origin === 'array') return `${it}: choose ${max} at most`;
     return `${it} must be ${amount(max)} or less`;
   }
-  if (i.code === 'invalid_type') return /NaN|number|int/.test(i.message) ? `${it} needs a whole number` : `${it} is missing`;
+  if (i.code === 'invalid_type') return /expected (number|int)/.test(i.message) ? `${it} needs a whole number` : /received (undefined|null)/.test(i.message) ? `${it} is missing` : `${it} is not written the right way`;
   if (i.code === 'invalid_format') return x.format === 'email' ? `${it} is not a complete email address` : `${it} is not written the right way`;
   return `${it} is not valid`;
 }
