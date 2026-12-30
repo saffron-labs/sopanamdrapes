@@ -35,7 +35,7 @@ html[data-theme='dark'] .ph-studio { --tile: #2a1a1d; --maroon: #c59b3f; --ok: #
 .pr-menu button { border: 0; background: none; text-align: left; padding: 13px 14px; border-radius: 10px; font-size: 15px; font-weight: 500; }
 .pr-menu button:active { background: var(--tile); }
 .pr-views { position: absolute; z-index: 2; left: 14px; bottom: 42px; display: flex; gap: 2px; padding: 4px; border-radius: 20px; background: rgba(20, 12, 10, 0.5); backdrop-filter: blur(6px); transition: opacity 0.2s; }
-.pr-views button { border: 0; background: none; color: #fff !important; padding: 7px 11px; border-radius: 16px; font-size: 12.5px; font-weight: 500; }
+.pr-views button { border: 0; white-space: nowrap; background: none; color: #fff !important; padding: 7px 11px; border-radius: 16px; font-size: 12.5px; font-weight: 500; }
 .pr-views button[aria-pressed='true'] { background: #fff; color: #221316 !important; font-weight: 600; }
 .pr-sakhi { position: absolute; z-index: 2; right: 14px; bottom: 92px; height: 42px; padding: 0 15px 0 6px; border: 0; border-radius: 21px; background: #fff; color: #6e1b2b !important; display: flex; align-items: center; gap: 8px; font-size: 14px !important; font-weight: 600 !important; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2); }
 .pr-sakhi-i { width: 30px; height: 30px; border-radius: 15px; background: #f6efe6; color: #6e1b2b; display: grid; place-items: center; flex: none; }
