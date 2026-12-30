@@ -493,3 +493,49 @@ html .sk-top .sk-av{box-shadow:0 0 0 1.5px var(--zari)}
   html.room .sk-hello .hello-ic{display:none}
   html.room .sk-chat.is-empty .sk-dock{padding-bottom:12px}
 }
+
+/* ==========================================================================
+   The simple Sakhi (html.simple): greeting, details, suggestions, ready-made questions
+   ========================================================================== */
+/* "Your details" sits above the dark layer, and Edit shows without a mouse */
+html.embed .sk-side.open { z-index: 56; }
+.sk-side { background: var(--surface-elevated, var(--surface)); }
+.sk-prof div { min-height: 44px; cursor: pointer; }
+.sk-prof .pv { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sk-prof dd button { opacity: 1; min-width: 44px; min-height: 36px; font-weight: 600; color: var(--accent); }
+.sk-side .sk-link { min-height: 40px; margin-top: 12px; }
+@media (max-width: 960px) { .sk-side:not(.open) { visibility: hidden; } }
+
+html.simple .sk-input, html.simple .sk-starters, html.simple .sk-fine, html.simple .sk-how { display: none !important; }
+html.simple .sk-chat.is-empty .sk-dock { display: none; }
+html.simple .sk-chat.is-empty .sk-log { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; margin: 0; }
+.hello-go { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
+.hello-go .btn { min-height: 48px; justify-content: center; }
+html.simple .sk-hello p { max-width: 36ch; }
+html.simple .sk-dock { border-top: 1px solid var(--line); padding-top: 10px; background: var(--surface-elevated, var(--surface)); }
+html.simple .sk-dock, html.simple .sk-chips { flex: none; }
+html.simple .sk-dock:has(.sk-chips:empty) { display: none; }
+html.simple .sk-chips { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; overflow: visible; margin-inline: 0; padding-inline: 0; max-height: 42vh; overflow-y: auto; }
+html.simple .sk-chips .chip { min-height: 40px; font-size: 13.5px; }
+.chip.more { border-style: dashed; color: var(--accent); }
+.qs-h { flex: 0 0 100%; margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.qs-row { flex: 0 0 100%; display: flex; gap: 20px; }
+.qs-row .sk-link { margin: 0; min-height: 36px; }
+.sk-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.sk-links .chip { text-decoration: none; }
+.opt[aria-pressed="true"], .tone[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.step-skip + .step-skip { margin-left: 0; }
+.step-skip { min-height: 36px; }
+.lk h4 { overflow-wrap: anywhere; }
+.lk h4 a, .oc b a { color: inherit; text-decoration: none; }
+.lk h4 a:hover, .oc b a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.lk-badge.near { background: var(--surface); color: var(--ink); }
+.lk-views[hidden], .step-alt[hidden] { display: none; }
+/* her own page (phones): the same three buttons as in the side panel, always there: details, start again, close */
+html.simple:not(.embed) .sk-top { flex: none; gap: 8px; }
+html.simple:not(.embed) .sk-menu, html.simple:not(.embed) .sk-back { display: none; }
+html.simple:not(.embed) #profileBtn, html.simple:not(.embed) #restartBtn, html.simple:not(.embed) #closeEmbed { display: grid; }
+html.simple:not(.embed) .sk-top-actions { flex: none; gap: 6px; }
+html.simple .sk-who { flex: 1; }
+html.simple .sk-who > div { min-width: 0; }
+html.simple .sk-who small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

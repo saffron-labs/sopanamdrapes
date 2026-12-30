@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET, POST } from '@/app/api/chat/route';
+import { db } from '@/db/client';
+import { sarees } from '@/db/schema';
+import { getPublicCatalogue } from '@/services/catalogue';
+import { resetEnvCache } from '@/lib/env';
+import { SAKHI_SYSTEM, sakhiSystem } from '@/services/sakhi';
+import { eq } from 'drizzle-orm';
+import { seedCatalogue } from './fixtures';
 import { freshDb } from './helpers';
 
 const ORIGIN = 'http://localhost:3000';
@@ -35,6 +42,23 @@ describe('Sakhi /api/chat', () => {
     expect(sent.messages[0].content).toContain('You are Sakhi');
     expect(sent.messages[0].content).toContain('On the home page');
     expect(sent.messages.at(-1)).toEqual({ role: 'user', content: 'Onam look?' });
+  });
+
+  it('makes no AI call while the switch is off, even with a key set', async () => {
+    process.env.SAKHI_AI = '';
+    process.env.GEMINI_API_KEY = 'gem-key';
+    resetEnvCache();
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const r = await post({ messages: [{ role: 'user', content: 'hi', image: 'data:image/jpeg;base64,xx' }] });
+    expect(r.status).toBe(503);
+    expect(await r.json()).toEqual({ error: 'ai-off' });
+    expect(await (await GET(new Request(`${ORIGIN}/api/chat?check=1`))).json()).toEqual({ ok: true, provider: 'off' });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect((await getPublicCatalogue(await freshDb())).rules.sakhiAi).toBe(true); // freshDb switches it back on
+    process.env.SAKHI_AI = '';
+    resetEnvCache();
+    expect((await getPublicCatalogue(db())).rules.sakhiAi).toBe(false);
   });
 
   it('blocks other sites', async () => {
@@ -84,5 +108,32 @@ describe('Sakhi /api/chat', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":{"message":"API key not valid"}}', { status: 400 })));
     const r = await GET(new Request(`${ORIGIN}/api/chat?check=1`, { headers: { 'x-real-ip': '5.5.5.5' } }));
     expect(await r.json()).toMatchObject({ provider: 'gemini', check: { ok: false, status: 400 } });
+  });
+
+  it('tells the stylist only about sarees on sale, at today’s price, and offers no online payment while it is off', async () => {
+    const d = await freshDb();
+    await seedCatalogue(d);
+    process.env.AI_GATEWAY_API_KEY = 'test-key';
+    delete process.env.ONLINE_PAYMENTS;
+    resetEnvCache();
+    await d.update(sarees).set({ status: 'draft' }).where(eq(sarees.id, 'SA00001'));
+    await d.update(sarees).set({ stock: 0 }).where(eq(sarees.id, 'SA00002'));
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ choices: [{ message: { content: '{"reply":"ok"}' } }] })));
+    vi.stubGlobal('fetch', fetchMock);
+    await post({ messages: [{ role: 'user', content: 'hi' }] });
+    const prompt = JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body)).messages[0].content as string;
+    expect(prompt).not.toMatch(/^SA00001/m);
+    expect(prompt).toMatch(/^SA00002 \| .*sold out, do not suggest/m);
+    expect(prompt).toContain('Cash on Delivery only');
+    expect(prompt).not.toContain('Pay online (card');
+  });
+
+  it('keeps the full prompt when everything is on sale and online payment works', () => {
+    const ids = ['SA00001', 'SA00002', 'SA00003', 'SA00004', 'SA00005', 'SA00006', 'SA00007', 'SA00008'];
+    const prompt = sakhiSystem({ sarees: ids.map((id) => ({ id, mrpPaise: 500000, pricePaise: 450000, inStock: true, left: null })), onlinePayments: true });
+    expect(prompt.split('\n').filter((l) => /^SA\d{5}/.test(l))).toHaveLength(16);
+    expect(prompt).toMatch(/^SA00001 \| .*₹4,500 \(₹5,000\)/m);
+    expect(prompt).toContain('Pay online (card, UPI, netbanking)');
+    expect(SAKHI_SYSTEM).toContain('Pay online (card, UPI, netbanking)');
   });
 });

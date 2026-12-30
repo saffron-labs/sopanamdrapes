@@ -2,7 +2,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { Executor } from '@/db/client';
 import { defaultLooks, ornaments, sarees } from '@/db/schema';
 import { effectivePrice, type CatalogueView } from '@/lib/pricing';
-import { onlinePaymentsReady, otpReady } from '@/lib/env';
+import { onlinePaymentsReady, otpReady, sakhiAiOn } from '@/lib/env';
 import { getSettings } from '@/lib/settings';
 import { getLiveSite } from '@/lib/site-content';
 import { activeSale, withSale, type FestiveSale } from '@/lib/festive-sale';
@@ -68,7 +68,7 @@ export async function getPublicCatalogue(ex: Executor) {
     styleLooks: Object.fromEntries(sRows.filter((r) => styling[r.id]).map((r) => [r.id, styling[r.id]])),
     rules: { bundlePercent: s.bundlePercent, bundleMinPieces: s.bundleMinPieces, returnWindowDays: s.returnWindowDays, maxQtyPerLook: s.maxQtyPerLook, codEnabled: s.codEnabled, codLimitPaise: s.codLimitPaise,
       delivery: { dispatchDays: s.dispatchDays, kerala: [s.keralaDaysMin, s.keralaDaysMax], india: [s.indiaDaysMin, s.indiaDaysMax] }, reviewsOpen: s.reviewsOpen,
-      onlinePayments: onlinePaymentsReady(), phoneSignIn: otpReady(), checkoutOpen: s.checkoutOpen },
+      onlinePayments: onlinePaymentsReady(), phoneSignIn: otpReady(), checkoutOpen: s.checkoutOpen, sakhiAi: sakhiAiOn() },
     /** Only approved reviews from verified buyers; products without one are absent. */
     ratings,
     announcement: s.announcement,

@@ -128,7 +128,9 @@ describe('before Razorpay and phone codes are set up', () => {
   const setEnv = (over: Record<string, string>) => { Object.assign(process.env, over); resetEnvCache(); };
 
   it('refuses online orders up front, takes cash ones, and tells the shop', async () => {
-    setEnv({ RAZORPAY_KEY_ID: 'placeholder' });
+    setEnv({ ONLINE_PAYMENTS: '' }); // the keys are set, the switch is not
+    await expect(createOrder(d, input())).rejects.toMatchObject({ code: 'unprocessable' });
+    setEnv({ ONLINE_PAYMENTS: 'on', RAZORPAY_KEY_ID: 'placeholder' });
     await expect(createOrder(d, input())).rejects.toMatchObject({ code: 'unprocessable' });
     expect(await mine()).toHaveLength(0);
     expect((await createOrder(d, input({ paymentMethod: 'cod' }))).order.status).toBe('placed');
@@ -147,6 +149,10 @@ describe('before Razorpay and phone codes are set up', () => {
       expect(otpReady()).toBe(true);
       setEnv({ RAZORPAY_KEY_ID: 'rzp_live_abc' });
       expect(() => env()).toThrow(/RAZORPAY/);
+      setEnv({ RAZORPAY_KEY_SECRET: 's', RAZORPAY_WEBHOOK_SECRET: 'w', ONLINE_PAYMENTS: '' });
+      expect(onlinePaymentsReady()).toBe(false); // keys are there, but the owner has not switched it on
+      setEnv({ ONLINE_PAYMENTS: 'on' });
+      expect(onlinePaymentsReady()).toBe(true);
     } finally {
       for (const k of Object.keys(process.env)) if (!(k in before)) delete process.env[k];
       Object.assign(process.env, before);

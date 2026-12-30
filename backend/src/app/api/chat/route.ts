@@ -2,11 +2,13 @@
 // Calls Vercel AI Gateway's OpenAI-compatible endpoint. Auth: AI_GATEWAY_API_KEY if set, otherwise the
 // deployment's OIDC token. If anything fails the page falls back to its on-device stylist, so errors stay quiet.
 import { db } from '@/db/client';
+import { sakhiAiOn } from '@/lib/env';
 import { ApiError } from '@/lib/errors';
 import { errorResponse, json, readTextCapped } from '@/lib/http';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { clientIp, isTrustedOrigin } from '@/lib/request-context';
-import { SAKHI_MODEL, SAKHI_SYSTEM } from '@/services/sakhi';
+import { getPublicCatalogue } from '@/services/catalogue';
+import { SAKHI_MODEL, SAKHI_SYSTEM, sakhiSystem } from '@/services/sakhi';
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -38,8 +40,19 @@ function describeContext(body: ChatBody): string {
   return out;
 }
 
-function toGatewayMessages(body: ChatBody) {
-  const messages: Array<{ role: string; content: GatewayContent }> = [{ role: 'system', content: `${SAKHI_SYSTEM}\n\n${describeContext(body)}` }];
+/** Sakhi's prompt with today's shop in it. If the catalogue can't be read she still answers, from the built-in list. */
+async function stylistPrompt(): Promise<string> {
+  try {
+    const { sarees, rules } = await getPublicCatalogue(db());
+    return sakhiSystem({ sarees, onlinePayments: rules.onlinePayments });
+  } catch (e) {
+    console.error('[sakhi] catalogue', e);
+    return SAKHI_SYSTEM;
+  }
+}
+
+function toGatewayMessages(body: ChatBody, prompt: string) {
+  const messages: Array<{ role: string; content: GatewayContent }> = [{ role: 'system', content: `${prompt}\n\n${describeContext(body)}` }];
   const history = Array.isArray(body.messages) ? body.messages.slice(-14) : [];
   for (const m of history) {
     if (!m || !m.content) continue;
@@ -93,6 +106,7 @@ async function callAi(target: AiTarget, messages: ReturnType<typeof toGatewayMes
 }
 
 export async function GET(req?: Request): Promise<Response> {
+  if (!sakhiAiOn()) return json({ ok: true, provider: 'off' }, 200, NO_STORE);
   const target = aiTarget();
   const info = { ok: true, model: target?.model ?? SAKHI_MODEL, provider: target?.provider ?? 'none' };
   // /api/chat?check=1 sends one tiny test question, so a set-up problem shows without digging in logs.
@@ -109,6 +123,7 @@ export async function GET(req?: Request): Promise<Response> {
 export async function POST(req: Request): Promise<Response> {
   try {
     if (!isTrustedOrigin(req.headers)) throw new ApiError('forbidden', 'Request blocked');
+    if (!sakhiAiOn()) return json({ error: 'ai-off' }, 503, NO_STORE); // the simple Sakhi: no AI call at all
     await enforceRateLimit(db(), `api:chat:${clientIp(req.headers)}`, 40, 600);
 
     const target = aiTarget(req.headers.get('x-vercel-oidc-token'));
@@ -120,7 +135,7 @@ export async function POST(req: Request): Promise<Response> {
       return json({ error: 'bad-json' }, 400, NO_STORE);
     }
 
-    const res = await callAi(target, toGatewayMessages(body));
+    const res = await callAi(target, toGatewayMessages(body, await stylistPrompt()));
     if (!res.ok) {
       console.error(`[sakhi] ${target.provider}`, res.status, res.detail);
       return json({ error: `${target.provider === 'gemini' ? 'gemini' : 'gateway'}-${res.status}` }, 502, NO_STORE);

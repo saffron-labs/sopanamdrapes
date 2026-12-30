@@ -4,15 +4,16 @@ import { LogoMark } from '../brand/Logo';
 import { useShop } from '../../context/ShopContext';
 import { pageName } from '../../lib/pageName';
 import { readString, writeString } from '../../lib/storage';
-import { SAKHI_VERSION, sakhiUrl } from './sakhiUrl';
+import { SAKHI_VERSION, pieceInView, sakhiUrl } from './sakhiUrl';
 
 /**
  * "Ask Sakhi" on every page. Opens Sakhi (public/stylist.html) in a side drawer;
  * in the Styling Room it switches the room's panel to Sakhi instead.
  */
 export function SakhiLauncher() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const page = pageName(pathname);
+  const item = pieceInView(page, search);
   const { reloadBag, openCheckout } = useShop();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [tease, setTease] = useState(false);
@@ -50,12 +51,12 @@ export function SakhiLauncher() {
       return;
     }
     if (innerWidth < 600) {
-      location.href = `stylist.html?from=${page}`;
+      location.href = sakhiUrl({ from: page, item });
       return;
     }
     setDrawerOpen(true);
     document.documentElement.style.overflow = 'hidden';
-  }, [page, dropTease]);
+  }, [page, item, dropTease]);
 
   // Other parts of the site (My Account) can open Sakhi without knowing how she is shown.
   useEffect(() => {
@@ -167,7 +168,7 @@ export function SakhiLauncher() {
             <iframe
               ref={frameRef}
               title="Sakhi, your stylist"
-              src={sakhiUrl({ embed: 1, v: SAKHI_VERSION, from: page, theme })}
+              src={sakhiUrl({ embed: 1, v: SAKHI_VERSION, from: page, item, theme })}
               onLoad={tell}
             />
           </div>

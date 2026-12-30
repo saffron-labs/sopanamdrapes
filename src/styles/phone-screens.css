@@ -183,6 +183,12 @@ body.ph-screen { padding-bottom: 0; }
 
 /* No phone page may be wider than the screen: a wide row scrolls inside itself, never the page and its bottom bar. */
 @media (max-width: 640px) {
-  #root { overflow-x: clip; }
+  /* The side padding belongs to body, so #root is pulled out over it: the cut falls on the screen's edge, and
+     full-width photos, rows and the footer still reach it. What is inside keeps its width. */
+  #root {
+    margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+    padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+    overflow-x: clip;
+  }
 }
 @media (max-width: 640px) { .hide-phone { display: none; } }

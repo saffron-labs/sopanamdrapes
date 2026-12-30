@@ -18,9 +18,7 @@
 
 /* Phone Festive screen: festival chips sit above the fabric chips. */
 .ph-chips.ph-fest-chips { margin-bottom: 8px; }
-.ph-chip.fest { background: transparent; box-shadow: inset 0 0 0 1px var(--line, #e6e4df); }
-.ph-chip.fest.on { background: #6e1b2b; box-shadow: none; }
-.ph-chip.fest small { margin-left: 5px; font-size: 12px; opacity: 0.7; }
+.ph-fest-chips .ph-chip small { margin-left: 5px; font-size: 12px; opacity: 0.7; }
 
 /* A festival card or chip scrolls to the list: keep its heading clear of the sticky header. */
 #collection { scroll-margin-top: 100px; }

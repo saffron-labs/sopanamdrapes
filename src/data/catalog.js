@@ -261,7 +261,7 @@ export const RULES = {
   delivery: { dispatchDays: 2, kerala: [2, 4], india: [4, 8] },
   reviewsOpen: true,
   /** What is set up on the server. The static copy of the site has no server and keeps its browser-only order. */
-  onlinePayments: true,
+  onlinePayments: false,
   phoneSignIn: false,
   checkoutOpen: true,
 };

@@ -169,7 +169,7 @@ export function ProductPage() {
           <Gallery s={s} />
 
           <div className="pdp-info">
-            <p className="eyebrow">{s.fabric}</p>
+            {s.fabric && <p className="eyebrow">{s.fabric}</p>}
             <h1 className="pdp-title">{s.name}</h1>
             <p className="pdp-tone">{s.tone}</p>
             <RatingLine id={s.id} />

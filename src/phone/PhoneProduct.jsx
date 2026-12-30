@@ -89,8 +89,7 @@ export function PhoneProduct() {
       <section className="ph-sheet">
         <div className="ph-r1">
           <span className="ph-kick">
-            {world ? `${world.name} · ` : ''}
-            {s.fabric}
+            {[world?.name, s.fabric].filter(Boolean).join(' · ')}
           </span>
           {out ? <span className="ph-low">Sold out</span> : lowStock(s) && <span className="ph-low">Only {s.stock} left</span>}
         </div>
@@ -114,7 +113,7 @@ export function PhoneProduct() {
         </div>
 
         <p className="ph-ds">
-          {more ? `${desc} Fabric: ${s.fabric}. Product code ${s.id}. Insured delivery across India${RULES.returnWindowDays > 0 ? `; returns within ${RULES.returnWindowDays} days for unworn pieces` : ''}.` : desc}{' '}
+          {more ? `${desc}${s.fabric ? ` Fabric: ${s.fabric}.` : ''} Product code ${s.id}. Insured delivery across India${RULES.returnWindowDays > 0 ? `; returns within ${RULES.returnWindowDays} days for unworn pieces` : ''}.` : desc}{' '}
           <button type="button" onClick={() => setMore((m) => !m)}>
             {more ? 'Show less' : 'Read more'}
           </button>
