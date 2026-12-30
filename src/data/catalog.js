@@ -72,7 +72,10 @@ export const OPTS = Object.fromEntries(
  * @property {number} eff
  * @property {number} disc  percent off
  * @property {string} blouse
- * @property {number} stock
+ * @property {number} stock  0 is sold out; 99 stands for plenty when the shop hides the exact count
+ * @property {boolean} [low]  the owner's low stock level is reached
+ * @property {string} [about]  the description typed in the admin
+ * @property {string[]} [highlights]
  * @property {string[]} worlds
  * @property {string[]} festivals  keys from FESTIVALS (onam, vishu, ...)
  * @property {string} weave
@@ -93,6 +96,17 @@ export const SAREES = [
 
 /** @returns {Saree | undefined} */
 export const saree = (id) => SAREES.find((s) => s.id === id);
+
+/**
+ * The saree a page is built around. The owner can archive or delete any saree, so when it is gone the next one
+ * from the same page stands in, then the first saree in the shop.
+ */
+export const leadSaree = (id, world) => saree(id) || SAREES.find((s) => s.worlds.includes(world)) || SAREES[0];
+
+/** Nothing left to sell. Accessories without a stock figure (the built-in list) are always available. */
+export const soldOut = (p) => p?.stock === 0;
+/** Few enough left to say so. The owner's low stock level decides; the built-in list uses 15. */
+export const lowStock = (p) => p?.stock > 0 && (p.low ?? p.stock <= 15);
 
 export const WORLDS = [
   { key: 'bridal', name: 'The Bridal House', line: 'Muhurtham to reception. Kanjivaram and Banarasi silk with a full set of gold.' },
@@ -183,10 +197,20 @@ export const COLOR_SWATCHES = [
 const livePhotos = {};
 const liveOrnPhotos = {};
 
-/** Photo URL of a saree: the admin upload if there is one, else the bundled img/<id>[-shot].jpg. */
-export const sareeSrc = (id, shot) => livePhotos[id]?.[shot || 'main'] || `img/${id}${shot ? `-${shot}` : ''}.jpg`;
+/** Products whose photos ship with the site (public/img). Anything added in the admin has only its own uploads. */
+const BUNDLED = new Set([...SAREES.map((s) => s.id), ...ORN_ROWS.map((row) => row[0])]);
+const NO_PHOTO = 'img/bg-lotus-motif.png';
+
+/**
+ * Photo URL of a saree: the admin upload, else the bundled img/<id>[-shot].jpg. A shot nobody uploaded shows the main
+ * photo, never a broken image.
+ */
+export const sareeSrc = (id, shot) =>
+  livePhotos[id]?.[shot || 'main'] || (BUNDLED.has(id) ? `img/${id}${shot ? `-${shot}` : ''}.jpg` : livePhotos[id]?.main || NO_PHOTO);
 /** Small photo of an accessory. */
-export const ornSrc = (id) => liveOrnPhotos[id] || `img/orn/${id}-s.jpg`;
+export const ornSrc = (id) => liveOrnPhotos[id]?.[0] || (BUNDLED.has(id) ? `img/orn/${id}-s.jpg` : NO_PHOTO);
+/** The photos uploaded for an accessory, main one first. Empty for the bundled ones. */
+export const ornUploads = (id) => liveOrnPhotos[id] || [];
 
 const BLOUSE = { unstitched: 'Unstitched blouse piece', stitched: 'Stitched blouse', none: 'Saree only' };
 const TONE_RULES = [
@@ -195,8 +219,21 @@ const TONE_RULES = [
   [/blue|navy|indigo/i, 'blue'],
   [/ivory|white|cream|off.?white/i, 'ivory'],
   [/peach|coral|blush/i, 'peach'],
+  [/gold|mustard|yellow|rust|orange|brown|copper|beige/i, 'gold'],
 ];
-const toneGroup = (colour) => TONE_RULES.find(([re]) => re.test(colour))?.[1] || 'gold';
+/** Colours outside these families (black, grey, violet) match no swatch, rather than turning up under the wrong one. */
+const toneGroup = (colour) => TONE_RULES.find(([re]) => re.test(colour))?.[1];
+
+/**
+ * One spelling per fabric, so the filter shows each once and the "Kanchipuram" and "Kasavu" cards find their sarees
+ * however the owner typed it: "Kanjivaram silk", "kanchipuram" and "Kancheepuram Silk" are all Kanjivaram Silk.
+ */
+export function fabricName(fabric) {
+  const f = String(fabric || '').trim().replace(/\s+/g, ' ');
+  if (/^(kan(j|ch)[a-z]*(v|p)[a-z]*m)( (pure )?silk)?$/i.test(f)) return 'Kanjivaram Silk';
+  if (/^(banarasi|benarasi)( (pure )?silk)?$/i.test(f)) return 'Banarasi Silk';
+  return f.replace(/\b[a-z]/g, (c) => c.toUpperCase());
+}
 /** Only real uploads count: the seed data holds placeholder paths like /images/sarees/SA00001.png that don't exist. */
 const upload = (u) => (typeof u === 'string' && /^https?:\/\//.test(u) ? u : undefined);
 const rupees = (paise) => Math.round(paise) / 100;
@@ -218,12 +255,18 @@ export const RULES = {
   returnWindowDays: 7,
   codEnabled: true,
   codLimitPaise: 500000,
+  /** Accessories in one look: this much off from this many pieces. */
+  bundlePercent: 10,
+  bundleMinPieces: 2,
   delivery: { dispatchDays: 2, kerala: [2, 4], india: [4, 8] },
   reviewsOpen: true,
 };
 
 /** Star ratings from approved, verified-buyer reviews: { SA00001: { avg: 4.3, count: 12 } }. Empty until real reviews exist. */
 export const RATINGS = {};
+
+/** The API hides the exact stock and sends a count only when it is genuinely low. */
+const stockOf = (p) => (!p.inStock ? 0 : p.left ?? 99);
 
 /** @param {any} api  the JSON from GET /api/v1/catalog */
 export function applyLiveCatalogue(api) {
@@ -232,9 +275,8 @@ export function applyLiveCatalogue(api) {
     for (const k of Object.keys(RULES)) if (api.rules[k] !== undefined) RULES[k] = api.rules[k];
   }
   replaceInPlace(RATINGS, api.ratings && typeof api.ratings === 'object' ? api.ratings : {});
-  if (!RETIRED.length) RETIRED.push(...SAREES.map((s) => ({ ...s })));
 
-  const orns = api.ornaments.map((o) => ({ id: o.id, slot: o.slot, name: o.name, mrp: rupees(o.mrpPaise), eff: rupees(o.pricePaise), fest: !!o.festive }));
+  const orns = api.ornaments.map((o) => ({ id: o.id, slot: o.slot, name: o.name, mrp: rupees(o.mrpPaise), eff: rupees(o.pricePaise), fest: !!o.festive, stock: stockOf(o), low: !!o.lowStock, about: o.description || '', highlights: o.highlights || [] }));
   const bySlot = Object.fromEntries(orns.map((o) => [o.id, o.slot]));
   const known = new Set(SLOTS.map(([k]) => k));
 
@@ -243,10 +285,9 @@ export function applyLiveCatalogue(api) {
     for (const oid of api.defaultLooks?.[r.id] || []) if (known.has(bySlot[oid])) combo[bySlot[oid]] = oid;
     const eff = rupees(r.pricePaise);
     return {
-      id: r.id, name: r.name, tone: r.colour || '', fabric: r.fabric || '', mrp: rupees(r.mrpPaise), eff,
+      id: r.id, name: r.name, tone: r.colour || '', fabric: fabricName(r.fabric), mrp: rupees(r.mrpPaise), eff,
       disc: r.discountPercent || 0, fest: !!r.festive, blouse: BLOUSE[r.blouseType] || BLOUSE.unstitched,
-      // Exact stock is hidden by the API: show a count only when it is genuinely low.
-      stock: !r.inStock ? 0 : r.left ?? 99,
+      stock: stockOf(r), low: !!r.lowStock, about: r.description || '', highlights: r.highlights || [],
       // The admin calls the Occasions page 'occasions'; the shop's page key for it is 'parties'.
       // Celebrations was merged into Festive (Dec 2026): sarees still tagged for it show on Festive.
       worlds: [...new Set((r.worlds || []).map((w) => (w === 'occasions' ? 'parties' : w === 'celebrations' ? 'festive' : w)))],
@@ -261,7 +302,10 @@ export function applyLiveCatalogue(api) {
     const v = r.views || {};
     livePhotos[r.id] = { main: upload(v.model) || upload(r.images?.[0]), close: upload(v.close), back: upload(v.back), pallu: upload(v.pallu), detail: upload(v.detail) };
   }
-  for (const o of api.ornaments) if (upload(o.images?.[0])) liveOrnPhotos[o.id] = o.images[0];
+  for (const o of api.ornaments) {
+    const own = (o.images || []).filter(upload);
+    if (own.length) liveOrnPhotos[o.id] = own;
+  }
 
   replaceInPlace(SAREES, sarees);
   replaceInPlace(ORN, Object.fromEntries(orns.map((o) => [o.id, o])));

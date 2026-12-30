@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ORN, SLOT_LABEL } from '../../data/catalog';
+import { ORN, SLOT_LABEL, soldOut } from '../../data/catalog';
 import { accessoryLink } from '../../lib/ornPhotos';
 import { useShop } from '../../context/ShopContext';
 import { inr } from '../../lib/format';
@@ -13,6 +13,7 @@ export function OrnamentCard({ id }) {
   const { addOrnament } = useShop();
   const o = ORN[id];
   if (!o) return null;
+  const out = soldOut(o);
 
   return (
     <article className="card catalog-card card-a" data-ctx={`orn:${id}`}>
@@ -20,12 +21,14 @@ export function OrnamentCard({ id }) {
         <Link className="art-link" to={accessoryLink(id)} aria-label={`View ${o.name}`}>
           <OrnImg id={id} alt={o.name} width="640" height="360" loading="lazy" />
         </Link>
-        {o.mrp > o.eff && <span className={`card-badge${o.fest ? ' fest' : ''}`}>{offText(o)}</span>}
+        {out ? <span className="card-badge out">Sold out</span> : o.mrp > o.eff && <span className={`card-badge${o.fest ? ' fest' : ''}`}>{offText(o)}</span>}
         <RatingBadge id={id} className="on-photo" />
         <WishButton id={id} name={o.name} />
-        <button className="quick-add" type="button" aria-label={`Add the ${o.name} to your bag`} onClick={() => addOrnament(id)}>
-          <BagIcon />
-        </button>
+        {!out && (
+          <button className="quick-add" type="button" aria-label={`Add the ${o.name} to your bag`} onClick={() => addOrnament(id)}>
+            <BagIcon />
+          </button>
+        )}
       </div>
       <div className="card-copy">
         <h3>
@@ -37,8 +40,8 @@ export function OrnamentCard({ id }) {
             {o.mrp > o.eff && <s>{inr(o.mrp)}</s>}
             <b>{inr(o.eff)}</b>
           </div>
-          <button className="card-go" type="button" onClick={() => addOrnament(id)}>
-            Add to bag <span aria-hidden="true">↗</span>
+          <button className="card-go" type="button" disabled={out} onClick={() => addOrnament(id)}>
+            {out ? 'Sold out' : <>Add to bag <span aria-hidden="true">↗</span></>}
           </button>
         </div>
       </div>

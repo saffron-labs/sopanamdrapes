@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { RULES, SHOTS, WORLDS, saree as findSaree } from '../data/catalog';
+import { RULES, SHOTS, WORLDS, lowStock, soldOut, saree as findSaree } from '../data/catalog';
 import { useShop } from '../context/ShopContext';
 import { setPageContext } from '../context/shopperContext';
 import { inr } from '../lib/format';
@@ -9,7 +9,7 @@ import { track } from '../lib/track';
 import { prepareCarry } from '../lib/carry';
 import { SareeImg } from '../components/cards/SareeImg';
 import { NotFoundPage } from '../pages/NotFoundPage';
-import { WEAVE_NOTE } from '../pages/ProductPage';
+import { sareeAbout } from '../pages/ProductPage';
 import { RatingLine, DeliveryBox, TrustPills } from '../components/trust/PdpTrust';
 import { ReviewsSection } from '../components/trust/Reviews';
 import { Heart, Ic, usePhoneScreen } from './parts';
@@ -39,7 +39,8 @@ export function PhoneProduct() {
   if (!s) return <NotFoundPage />;
 
   const world = WORLDS.find((w) => s.worlds.includes(w.key));
-  const desc = WEAVE_NOTE[s.weave] || 'A versatile drape, chosen in Fort Kochi and ready to wear.';
+  const desc = sareeAbout(s);
+  const out = soldOut(s);
   const share = async () => {
     const data = { title: s.name, url: location.href };
     try {
@@ -91,7 +92,7 @@ export function PhoneProduct() {
             {world ? `${world.name} · ` : ''}
             {s.fabric}
           </span>
-          {s.stock <= 15 && <span className="ph-low">Only {s.stock} left</span>}
+          {out ? <span className="ph-low">Sold out</span> : lowStock(s) && <span className="ph-low">Only {s.stock} left</span>}
         </div>
         <div className="ph-r2">
           <h1>{s.name}</h1>
@@ -137,8 +138,8 @@ export function PhoneProduct() {
         <Link className="ph-ghost" to={`/styling-room.html?style=${s.id}`} onClick={() => prepareCarry(rail.current?.querySelector('.ph-main-img'))}>
           Try in Styling Room
         </Link>
-        <button type="button" className="ph-solid" onClick={() => addSareeOnly(s.id)}>
-          {Ic.bag}Add to Bag
+        <button type="button" className="ph-solid" disabled={out} onClick={() => addSareeOnly(s.id)}>
+          {Ic.bag}{out ? 'Sold out' : 'Add to Bag'}
         </button>
       </div>
     </main>

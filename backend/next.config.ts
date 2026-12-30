@@ -54,6 +54,9 @@ const config: NextConfig = {
     return [
       { source: '/admin/:path*', headers: [...baseHeaders, { key: 'Content-Security-Policy', value: csp }, { key: 'X-Frame-Options', value: 'DENY' }, { key: 'Cache-Control', value: 'no-store' }] },
       { source: '/api/:path*', headers: [...baseHeaders, { key: 'Cache-Control', value: 'no-store' }] },
+      // A header set here wins over the route's own, so the public catalogue needs its cache rule here too. Without it
+      // every page view waits for the function and the database. Same value as api/v1/catalog/route.ts.
+      { source: '/api/v1/catalog', headers: [{ key: 'Cache-Control', value: 'public, s-maxage=20, stale-while-revalidate=60' }] },
     ];
   },
 };

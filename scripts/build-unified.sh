@@ -9,6 +9,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 npm ci --include=dev
+# Stops the deploy if the shop can no longer read the owner's catalogue.
+npm test
 export VITE_ANALYTICS=on
 npm run build
 rm -rf backend/public

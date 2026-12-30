@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { COLOR_SWATCHES, FEATURED_ORDER, FESTIVALS, HOUSE_EDITS, SAREES, SLOTS, TONE_GROUP, WORLDS, saree, ornSrc } from '../data/catalog';
+import { COLOR_SWATCHES, FEATURED_ORDER, fabricName, FESTIVALS, HOUSE_EDITS, ORN, SAREES, SLOTS, TONE_GROUP, WORLDS, leadSaree, ornSrc } from '../data/catalog';
 import { EDIT_EXCLUDE } from '../data/pages';
 import { setPageContext } from '../context/shopperContext';
 import { inr } from '../lib/format';
@@ -17,15 +17,17 @@ import { FestiveIntro, festivalLink } from '../components/collection/Intros';
 import { Footer } from '../components/layout/Footer';
 import { PageBanner } from '../components/collection/PageBanner';
 
-const MAX_PRICE = 15000;
-const FABRICS = [...new Set(SAREES.map((s) => s.fabric))];
+/** Read when the page draws, not when the file loads: the owner's sarees arrive in between. */
+const fabrics = () => [...new Set(SAREES.map((s) => s.fabric).filter(Boolean))].sort();
+/** The slider ends just above the dearest saree, so nothing is ever out of reach. */
+const topPrice = () => Math.max(15000, Math.ceil(Math.max(...SAREES.map((s) => s.eff)) / 1000) * 1000);
 
 function initialFilters(page, fabric) {
   return {
     occasions: new Set(page.key === 'parties' ? [] : [page.key]),
     colors: new Set(),
-    fabrics: new Set(FABRICS.includes(fabric) ? [fabric] : []),
-    maxPrice: MAX_PRICE,
+    fabrics: new Set(fabrics().includes(fabricName(fabric)) ? [fabricName(fabric)] : []),
+    maxPrice: topPrice(),
   };
 }
 
@@ -61,10 +63,15 @@ const toggled = (set, value, on) => {
   return next;
 };
 
+/** The page's lead saree with its ornament set. A stand-in for a saree that is gone brings its own accessories. */
+export function pageLook(page) {
+  const lead = leadSaree(page.lead, page.key);
+  return { lead, set: lead.id === page.lead ? page.set : lead.combo };
+}
+
 /** "Complete the look in the Styling Room": the page's lead saree with its ornament set. */
-function RoomInvite({ page }) {
-  const s = saree(page.lead);
-  const t = lookTotals(s, page.set);
+function RoomInvite({ lead: s, set }) {
+  const t = lookTotals(s, set);
   const url = `/styling-room.html?style=${s.id}&sel=${t.ids.join(',')}`;
   const n = t.ids.length;
 
@@ -115,12 +122,16 @@ export function CollectionPage({ page }) {
   const [sort, setSort] = useState('featured');
   const [view, setView] = useState('grid');
 
-  useEffect(() => setPageContext({ lead: page.lead, set: page.set }), [page]);
+  const { lead, set } = pageLook(page);
+  const picks = SLOTS.filter(([key]) => ORN[set[key]]);
+  const max = topPrice();
+
+  useEffect(() => setPageContext({ lead: lead.id, set }), [lead, set]);
 
   const update = (patch) => setFilters((f) => ({ ...f, ...patch }));
 
   function reset() {
-    setFilters({ occasions: new Set(), colors: new Set(), fabrics: new Set(), maxPrice: MAX_PRICE });
+    setFilters({ occasions: new Set(), colors: new Set(), fabrics: new Set(), maxPrice: topPrice() });
     setSort('featured');
     if (festival) pickFestival(null);
   }
@@ -186,7 +197,7 @@ export function CollectionPage({ page }) {
       </FilterGroup>
       <FilterGroup title="Fabric">
         <div className="filter-checks">
-          {FABRICS.map((f) => (
+          {fabrics().map((f) => (
             <FilterCheck key={f} checked={filters.fabrics.has(f)} onChange={(on) => update({ fabrics: toggled(filters.fabrics, f, on) })}>
               {f}
             </FilterCheck>
@@ -194,14 +205,14 @@ export function CollectionPage({ page }) {
         </div>
       </FilterGroup>
       <PriceRange
-        min={2000}
-        max={MAX_PRICE}
+        min={1000}
+        max={max}
         step={500}
         value={filters.maxPrice}
         onChange={(maxPrice) => update({ maxPrice })}
         ariaLabel="Maximum price"
-        rangeLabel="₹1,000 – ₹25,000+"
-        valueLabel={`Up to ${inr(filters.maxPrice)}${filters.maxPrice >= MAX_PRICE ? '+' : ''}`}
+        rangeLabel={`₹1,000 – ${inr(max)}`}
+        valueLabel={`Up to ${inr(filters.maxPrice)}`}
       />
       <LotusArt />
     </>
@@ -249,24 +260,26 @@ export function CollectionPage({ page }) {
         )}
       </CatalogShell>
 
-      <RoomInvite page={page} />
+      <RoomInvite lead={lead} set={set} />
 
       <div className="wrap">
-        <section id="picksWrap">
-          <div className="head">
-            <RevealHeading>Jewellery in this set</RevealHeading>
-            <p>
-              <Link className="editorial-link" to="/accessories.html">
-                See all accessories <span aria-hidden="true">→</span>
-              </Link>
-            </p>
-          </div>
-          <div className="catalog-grid grid orn" id="picks">
-            {SLOTS.filter(([key]) => page.set[key]).map(([key]) => (
-              <OrnamentCard key={key} id={page.set[key]} />
-            ))}
-          </div>
-        </section>
+        {picks.length > 0 && (
+          <section id="picksWrap">
+            <div className="head">
+              <RevealHeading>Jewellery in this set</RevealHeading>
+              <p>
+                <Link className="editorial-link" to="/accessories.html">
+                  See all accessories <span aria-hidden="true">→</span>
+                </Link>
+              </p>
+            </div>
+            <div className="catalog-grid grid orn" id="picks">
+              {picks.map(([key]) => (
+                <OrnamentCard key={key} id={set[key]} />
+              ))}
+            </div>
+          </section>
+        )}
         <section>
           <div className="head">
             <RevealHeading>Other chapters</RevealHeading>

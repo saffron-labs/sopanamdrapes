@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FEATURED_ORDER, FESTIVALS, SAREES } from '../data/catalog';
 import { festivalLink } from '../components/collection/Intros';
-import { festivalOf } from '../pages/CollectionPage';
+import { festivalOf, pageLook } from '../pages/CollectionPage';
 import { setPageContext } from '../context/shopperContext';
 import { PhoneFooter, BagButton, Ic, PhoneCard, SearchRow, usePhoneScreen } from './parts';
 
@@ -19,7 +19,10 @@ export function PhoneListing({ page }) {
   const [sort, setSort] = useState(0);
 
   useEffect(() => {
-    const t = setTimeout(() => setPageContext({ lead: page.lead, set: page.set }));
+    const t = setTimeout(() => {
+      const { lead, set } = pageLook(page);
+      setPageContext({ lead: lead.id, set });
+    });
     return () => clearTimeout(t);
   }, [page]);
 
