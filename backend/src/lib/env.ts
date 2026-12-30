@@ -15,6 +15,8 @@ const schema = z.object({
   RAZORPAY_KEY_ID: z.string().optional(),
   RAZORPAY_KEY_SECRET: z.string().optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+  /** 'on' offers UPI and cards at checkout. Without it customers see them as coming soon, even with the keys set. */
+  ONLINE_PAYMENTS: z.string().optional(),
   GOOGLE_CLIENT_ID: z.string().optional(),
   /** 'off': no phone codes; customers sign in with Google. */
   OTP_DRIVER: z.enum(['console', 'msg91', 'whatsapp', 'off']).default('console'),
@@ -74,9 +76,11 @@ export function env(): Env {
   return e;
 }
 
-/** Online payment is on only with a full set of real-looking keys, so placeholders in the settings keep it off. */
+/** Whether to offer online payment: the owner has switched it on and a full set of real-looking keys is there.
+ *  Webhooks and refunds don't ask this, so payments already made are still settled and refunded while it is off. */
 export function onlinePaymentsReady(): boolean {
   const e = env();
+  if (e.ONLINE_PAYMENTS !== 'on') return false;
   return /^rzp_(test|live)_/.test(e.RAZORPAY_KEY_ID ?? '') && !!e.RAZORPAY_KEY_SECRET && !!e.RAZORPAY_WEBHOOK_SECRET;
 }
 

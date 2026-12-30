@@ -95,7 +95,7 @@ describe('Sakhi /api/chat', () => {
     const d = await freshDb();
     await seedCatalogue(d);
     process.env.AI_GATEWAY_API_KEY = 'test-key';
-    delete process.env.RAZORPAY_KEY_ID;
+    delete process.env.ONLINE_PAYMENTS;
     resetEnvCache();
     await d.update(sarees).set({ status: 'draft' }).where(eq(sarees.id, 'SA00001'));
     await d.update(sarees).set({ stock: 0 }).where(eq(sarees.id, 'SA00002'));
