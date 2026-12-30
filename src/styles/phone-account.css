@@ -22,6 +22,7 @@
     background: #fff;
     border-left: 0;
     color: #221316;
+    color-scheme: light; /* this panel is light in the dark theme too, so the browser's own colours must be */
   }
   /* A solid bar, so content no longer slides under the title. */
   #accountModal .acct-bar,

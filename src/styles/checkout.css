@@ -55,3 +55,21 @@ html.sd-lock body { padding-right: calc(max(16px, env(safe-area-inset-right, 0px
 .co-promo-row.form-group input { flex: 1; min-width: 0; border-radius: 99px; padding-inline: 18px; text-transform: uppercase; }
 .co-promo-row .btn { flex: none; padding: 10px 20px; }
 .co-promo-err { display: block; margin-top: 8px; color: var(--warning); }
+
+/* Two boxes on one row share the width they have; a box never pushes its column wider than the screen. */
+.checkout-modal .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.checkout-modal .form-group { min-width: 0; }
+
+/* Boxes the browser fills in keep our background and text colour. The browser paints over background-color, so the
+   colour goes on as an inner shadow. --field is the box's own background. */
+.acct-field { --field: var(--surface); }
+.form-group { --field: var(--surface-elevated, var(--surface)); }
+.dl-pin { --field: var(--surface); }
+:is(input, select, textarea):is(:-webkit-autofill, :autofill) {
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+  box-shadow: 0 0 0 100px var(--field, var(--bg)) inset;
+}
+:is(input, select, textarea):is(:-webkit-autofill, :autofill):focus {
+  box-shadow: 0 0 0 100px var(--field, var(--bg)) inset, 0 0 0 3px var(--zari-glow);
+}
