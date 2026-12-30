@@ -1,3 +1,4 @@
+import { explain } from '@/lib/explain';
 import { NextResponse } from 'next/server';
 import { ZodError, type ZodType } from 'zod';
 import { db, type Db } from '@/db/client';
@@ -43,8 +44,7 @@ export function errorResponse(e: unknown): Response {
     return NextResponse.json({ error: { code: e.code, message: e.message, ...(e.details ? { details: e.details } : {}) } }, { status: e.status, headers: e.headers });
   }
   if (e instanceof ZodError) {
-    const first = e.issues[0];
-    return NextResponse.json({ error: { code: 'bad_request', message: first ? `${first.path.join('.') || 'request'}: ${first.message}` : 'Invalid request' } }, { status: 400 });
+    return NextResponse.json({ error: { code: 'bad_request', message: explain(e, 1) || 'Invalid request' } }, { status: 400 });
   }
   // Never leak internals. Log server-side with no request body.
   console.error('[api] unhandled', e instanceof Error ? e.stack ?? e.message : e);

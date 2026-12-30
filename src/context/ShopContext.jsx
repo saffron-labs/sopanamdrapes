@@ -1,9 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { ORN, saree } from '../data/catalog';
+import { ORN, saree, soldOut } from '../data/catalog';
 import { lookItem } from '../lib/looks';
 import { submitLead, track } from '../lib/track';
 import { readJson, readString, writeJson, writeString } from '../lib/storage';
-import { fetchSession, googleEnabled, signInWithGoogleCredential, signOutSession } from '../lib/googleAuth';
+import { accountsEnabled, fetchSession, fetchWishlist, setWishOnAccount, signInWithGoogleCredential, signOutSession } from '../lib/googleAuth';
+import { freshBag } from '../lib/bag';
 
 /**
  * Shop state shared by every page: bag, wishlist, the shopper's WhatsApp details ("lead"),
@@ -15,15 +16,17 @@ import { fetchSession, googleEnabled, signInWithGoogleCredential, signOutSession
 const ShopContext = createContext(null);
 
 export function ShopProvider({ children }) {
-  const [bag, setBag] = useState(() => readJson('sd-bag', []));
+  // The catalogue has loaded by now, so the bag opens at today's names and prices.
+  const [opened] = useState(() => freshBag(readJson('sd-bag', [])));
+  const [bag, setBag] = useState(opened.bag);
   const [wish, setWish] = useState(() => new Set(readJson('sd-wish', [])));
   const [lead, setLeadState] = useState(() => readJson('sd-lead', null));
   const [orders, setOrders] = useState(() => readJson('sd-orders', []));
-  /** Signed-in customer from the API ({ name, email, phone }) or null. Only ever set when Google sign-in is switched on. */
+  /** Signed-in customer from the API ({ name, email, phone }) or null. Only ever set where the API exists. */
   const [account, setAccount] = useState(null);
   /** 'bag' | 'search' | 'account' | 'checkout' | null */
   const [overlay, setOverlay] = useState(null);
-  /** WhatsApp prompt: { kind: 'hold' | 'send' } or null */
+  /** WhatsApp prompt: { kind: 'hold' } or null */
   const [leadPrompt, setLeadPrompt] = useState(null);
   const leadNext = useRef(null);
   const [toastMsg, setToastMsg] = useState({ text: '', visible: false });
@@ -34,7 +37,7 @@ export function ShopProvider({ children }) {
 
   // Pick up an existing session (the cookie outlives the tab).
   useEffect(() => {
-    if (!googleEnabled) return;
+    if (!accountsEnabled) return;
     fetchSession().then(setAccount);
   }, []);
 
@@ -43,6 +46,31 @@ export function ShopProvider({ children }) {
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToastMsg((t) => ({ ...t, visible: false })), 2800);
   }, []);
+
+  // Something in the bag has left the shop since the last visit: say so once.
+  useEffect(() => {
+    if (opened.gone.length) toast(`${opened.gone[0]} is no longer in the shop, so we took it out of your bag`);
+  }, [opened, toast]);
+
+  // Favourites live on the account once signed in. The first time on this browser, the hearts saved here are added to it;
+  // after that the account's list wins, so removing one on another device sticks.
+  const accountId = account?.id;
+  useEffect(() => {
+    if (!accountId) return undefined;
+    let gone = false;
+    fetchWishlist().then(async (server) => {
+      if (gone || !server) return;
+      const first = readString('sd-wish-of') !== accountId;
+      const extra = first ? readJson('sd-wish', []).filter((id) => !server.includes(id)) : [];
+      await Promise.all(extra.map((id) => setWishOnAccount(id, true)));
+      if (gone) return;
+      writeString('sd-wish-of', accountId);
+      setWish(new Set([...server, ...extra]));
+    });
+    return () => {
+      gone = true;
+    };
+  }, [accountId]);
 
   const signInWithGoogle = useCallback(
     async (credential) => {
@@ -68,6 +96,7 @@ export function ShopProvider({ children }) {
 
   const signOut = useCallback(async () => {
     await signOutSession();
+    writeString('sd-wish-of', '');
     setAccount(null);
     toast('Signed out');
   }, [toast]);
@@ -123,31 +152,35 @@ export function ShopProvider({ children }) {
   const addOrnament = useCallback(
     (id) => {
       const o = ORN[id];
+      if (soldOut(o)) return toast(`${o.name} is sold out for now`);
       if (o) addItem({ kind: 'orn', oid: id, names: [o.name], total: o.eff }, `${o.name} added`);
     },
-    [addItem]
+    [addItem, toast]
   );
 
   const addSareeOnly = useCallback(
     (id) => {
       const s = saree(id);
+      if (soldOut(s)) return toast('This saree is sold out for now');
       if (s) addItem({ sid: s.id, names: [], total: s.eff }, 'Saree added to your bag');
     },
-    [addItem]
+    [addItem, toast]
   );
 
   const addLook = useCallback(
     (sareeId, sel) => {
       const s = saree(sareeId);
+      const gone = [s, ...Object.values(sel || {}).map((id) => ORN[id])].find(soldOut);
+      if (gone) return toast(`${gone.name} is sold out for now. Swap it to add this look`);
       if (s) addItem(lookItem(s, sel), 'Look added to your bag');
     },
-    [addItem]
+    [addItem, toast]
   );
 
   const removeItem = useCallback((index) => setBag((current) => current.filter((_, i) => i !== index)), []);
 
   /** Sakhi changed the bag from its iframe. */
-  const reloadBag = useCallback(() => setBag(readJson('sd-bag', [])), []);
+  const reloadBag = useCallback(() => setBag(freshBag(readJson('sd-bag', [])).bag), []);
 
   const toggleWish = useCallback(
     (id) => {
@@ -158,17 +191,12 @@ export function ShopProvider({ children }) {
         else next.delete(id);
         return next;
       });
+      if (accountId) setWishOnAccount(id, added);
       toast(added ? 'Saved to wishlist' : 'Removed from wishlist');
       return added;
     },
-    [wish, toast]
+    [wish, toast, accountId]
   );
-
-  /** Adds favourites saved on the account (another device) to this browser's list, quietly. */
-  const mergeWish = useCallback((ids) => {
-    if (!ids?.length) return;
-    setWish((current) => (ids.every((id) => current.has(id)) ? current : new Set([...current, ...ids])));
-  }, []);
 
   const openCheckout = useCallback(() => {
     if (!readJson('sd-bag', []).length) {
@@ -179,16 +207,19 @@ export function ShopProvider({ children }) {
     setOverlay('checkout');
   }, [toast]);
 
+  /** The bag became an order. An order the server saved is shown from the server, so only a browser-only order is kept here. */
   const placeOrder = useCallback(
-    (order) => {
-      setOrders((current) => {
-        const next = [order, ...current];
-        writeJson('sd-orders', next);
-        return next;
-      });
+    (order, { onServer = false } = {}) => {
+      if (!onServer) {
+        setOrders((current) => {
+          const next = [order, ...current];
+          writeJson('sd-orders', next);
+          return next;
+        });
+      }
       setLead({ name: order.customer.name, phone: order.customer.phone });
       track('purchase', { valuePaise: Math.round((order.total || 0) * 100) });
-      submitLead({ name: order.customer.name, phone: order.customer.phone, via: 'order', converted: true, valuePaise: Math.round((order.total || 0) * 100) });
+      submitLead({ name: order.customer.name, phone: order.customer.phone, via: 'order' });
       setBag([]);
     },
     [setLead]
@@ -204,7 +235,6 @@ export function ShopProvider({ children }) {
       signInWithGoogle,
       signedIn,
       signOut,
-      mergeWish,
       overlay,
       setOverlay,
       closeOverlay: () => setOverlay(null),
@@ -224,7 +254,7 @@ export function ShopProvider({ children }) {
       openCheckout,
       placeOrder,
     }),
-    [bag, wish, lead, orders, account, signInWithGoogle, signedIn, signOut, mergeWish, overlay, leadPrompt, openLead, closeLead, setLead, toast, toastMsg, addOrnament, addSareeOnly, addLook, removeItem, reloadBag, afterAdd, toggleWish, openCheckout, placeOrder]
+    [bag, wish, lead, orders, account, signInWithGoogle, signedIn, signOut, overlay, leadPrompt, openLead, closeLead, setLead, toast, toastMsg, addOrnament, addSareeOnly, addLook, removeItem, reloadBag, afterAdd, toggleWish, openCheckout, placeOrder]
   );
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;

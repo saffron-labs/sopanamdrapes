@@ -104,7 +104,12 @@ export function useInView(rootMargin = '0px 0px -12% 0px') {
       { rootMargin }
     );
     io.observe(el);
-    return () => io.disconnect();
+    // The entrance is a nicety. Never leave the section blank for a slow phone, a printout or a reader that does not scroll.
+    const t = setTimeout(() => setInView(true), 4000);
+    return () => {
+      clearTimeout(t);
+      io.disconnect();
+    };
   }, [inView, rootMargin]);
   return [ref, inView];
 }

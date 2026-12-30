@@ -1,4 +1,5 @@
 'use server';
+import { explain } from '@/lib/explain';
 import { redirect } from 'next/navigation';
 import { ZodError } from 'zod';
 import { db } from '@/db/client';
@@ -11,7 +12,7 @@ const TABS = /^(home|collections|menu|contact|promises|policies|seo|festivals|hi
 
 function messageOf(e: unknown): string {
   if (e instanceof ApiError) return e.message;
-  if (e instanceof ZodError) return e.issues.map((i) => `${i.path.join(' › ') || 'field'}: ${i.message}`).join('; ');
+  if (e instanceof ZodError) return explain(e);
   if (e instanceof SyntaxError) return 'The page sent something unreadable. Reload and try again';
   console.error('[site content action]', e instanceof Error ? e.stack : e);
   return 'Something went wrong. Nothing was changed';

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ORN, RULES, SLOT_LABEL } from '../data/catalog';
+import { ORN, RULES, SLOT_LABEL, lowStock, soldOut } from '../data/catalog';
 import { useShop } from '../context/ShopContext';
 import { setPageContext } from '../context/shopperContext';
 import { inr } from '../lib/format';
@@ -51,7 +51,7 @@ function PairWithSaree({ o }) {
       <div className="pdp-look-head">
         <p className="eyebrow">Pair with a saree</p>
         <h2 id="orn-pair-h">See it on a saree</h2>
-        <p className="pdp-look-sub">Open the Styling Room with this piece already on. Two or more accessories take 10% off.</p>
+        <p className="pdp-look-sub">Open the Styling Room with this piece already on. {RULES.bundleMinPieces} or more accessories take {RULES.bundlePercent}% off.</p>
       </div>
       <div className="pdp-related-grid">
         {list.map(({ saree: s, to }) => (
@@ -119,6 +119,7 @@ export function AccessoryPage() {
 
   const off = o.mrp > o.eff ? Math.round((1 - o.eff / o.mrp) * 100) : 0;
   const [first] = pairings(o.id, 1);
+  const out = soldOut(o);
 
   return (
     <main id="mainContent" className="pdp pdp-orn" data-ctx={`orn:${o.id}`}>
@@ -146,15 +147,10 @@ export function AccessoryPage() {
               )}
             </div>
             <p className="pdp-tax">Inclusive of all taxes</p>
-
-            <p className="pdp-lede">{SLOT_NOTE[o.slot]}</p>
-
-            <DeliveryBox />
-            <TrustPills />
-
+            {out ? <p className="pdp-stock">Sold out for now</p> : lowStock(o) && <p className="pdp-stock">Only {o.stock} left in stock</p>}
             <div className="pdp-actions">
-              <button className="btn pdp-buy" type="button" onClick={() => addOrnament(o.id)}>
-                Add to bag<span className="pdp-bar-price"> · {inr(o.eff)}</span>
+              <button className="btn pdp-buy" type="button" disabled={out} onClick={() => addOrnament(o.id)}>
+                {out ? 'Sold out' : 'Add to bag'}<span className="pdp-bar-price"> · {inr(o.eff)}</span>
               </button>
               <Link
                 className="btn ghost pdp-style"
@@ -165,6 +161,10 @@ export function AccessoryPage() {
               </Link>
             </div>
 
+            <p className="pdp-lede">{o.about || SLOT_NOTE[o.slot]}</p>
+            <DeliveryBox />
+            <TrustPills />
+
             <dl className="pdp-specs">
               <div>
                 <dt>Type</dt>
@@ -172,7 +172,7 @@ export function AccessoryPage() {
               </div>
               <div>
                 <dt>Styling</dt>
-                <dd>Two or more accessories with a saree take 10% off</dd>
+                <dd>{RULES.bundleMinPieces} or more accessories with a saree take {RULES.bundlePercent}% off</dd>
               </div>
               <div>
                 <dt>Product code</dt>

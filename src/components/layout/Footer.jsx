@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { LogoStacked } from '../brand/Logo';
+import { RULES } from '../../data/catalog';
 import { POLICY_PAGES, SITE, waLink } from '../../data/site';
 
 /** Instagram, Facebook and YouTube links, when the owner has set them. */
@@ -34,7 +35,7 @@ export function Footer({ ownWrap = false }) {
             <ul>
               <li><Link to="/bridal.html">The Bridal House</Link></li>
               <li><Link to="/festive.html">Festive Kerala</Link></li>
-              <li><Link to="/occasions.html">Occasions &amp; Parties</Link></li>
+              <li><Link to="/occasions.html?occasion=parties">Occasions &amp; Parties</Link></li>
               <li><Link to="/everyday.html">Everyday &amp; Office</Link></li>
             </ul>
           </div>
@@ -42,9 +43,9 @@ export function Footer({ ownWrap = false }) {
             <h4>The Archive</h4>
             <ul>
               <li><Link to="/accessories.html">Fine Accessories</Link></li>
-              <li><Link to="/#collection">All Sarees</Link></li>
+              <li><Link to="/occasions.html">All sarees</Link></li>
               <li><Link to="/styling-room.html">Styling Room</Link></li>
-              <li><Link to="/#heritage">Our Heritage</Link></li>
+              <li className="hide-phone"><Link to="/#heritage">Our Heritage</Link></li>
             </ul>
           </div>
           <div className="footer-col">
@@ -64,7 +65,7 @@ export function Footer({ ownWrap = false }) {
       </div>
       <div className="footer-bottom">
         <p>&copy; 2026 Sopanam Drapes Private Limited. All rights reserved.</p>
-        <p className="footer-payments">UPI · RuPay · Visa · Mastercard · NetBanking · Cash on Delivery</p>
+        <p className="footer-payments">{RULES.onlinePayments ? 'UPI · RuPay · Visa · Mastercard · NetBanking · Cash on Delivery' : 'Cash on Delivery'}</p>
       </div>
     </>
   );

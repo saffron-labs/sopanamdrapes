@@ -1,0 +1,62 @@
+/* The home page hero keeps its own look (Bijo, 30 Dec): the shared banner layout in banner.css is for the inner pages only. */
+.home-page .banner .banner-copy {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: var(--fg);
+  max-width: 45%;
+}
+.home-page .banner .slide.left .banner-copy {
+  left: 0;
+  padding-left: clamp(28px, 4.8vw, 72px);
+  padding-right: 20px;
+  max-width: clamp(380px, 34vw, 520px);
+}
+.home-page .banner .eyebrow { color: var(--acc); letter-spacing: 0.22em; font-weight: 700; }
+.home-page .banner .hl {
+  margin-top: 12px;
+  font-family: var(--display);
+  font-size: clamp(32px, 3.4vw, 50px);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: var(--fg);
+}
+.home-page .banner .hl em { font-style: italic; color: var(--em); }
+.home-page .banner .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; margin-top: 32px; }
+
+.home-page .banner .btn {
+  padding: 13px 24px;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: var(--radius-sm);
+  background: var(--btn);
+  border-color: var(--btn);
+  color: var(--btnfg);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+.home-page .banner .btn:hover { filter: brightness(1.08); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); }
+.home-page .banner .btn.ghost { background: transparent; border-color: var(--ghost); color: var(--fg); box-shadow: none; }
+.home-page .banner .btn.ghost:hover { background: color-mix(in srgb, var(--fg) 12%, transparent); border-color: var(--fg); }
+
+@media (min-width: 861px) {
+  .home-page .banner .slide.left .banner-copy { padding-top: clamp(48px, 5vw, 72px); }
+}
+/* Small screens: one picture with the words on it. */
+@media (max-width: 860px) {
+  .home-page .banner .slide picture { height: min(68svh, 560px); aspect-ratio: auto; }
+  .home-page .banner .slide::after { display: block !important; background: linear-gradient(180deg, transparent 38%, rgba(16, 10, 8, 0.55) 68%, rgba(16, 10, 8, 0.86) 100%) !important; }
+  .home-page .banner .slide { --fg: #fcf8ee; --fg2: rgba(252, 248, 238, 0.9); --acc: #e9c97c; --em: #f0cf86; --btn: #f3e6c4; --btnfg: #3a1018; --ghost: rgba(252, 248, 238, 0.75); }
+  .home-page .banner .banner-copy,
+  .home-page .banner .slide.left .banner-copy { inset: auto 0 0; width: auto; max-width: none; justify-content: flex-end; padding: 20px 18px 24px !important; }
+  .home-page .banner .eyebrow { font-size: 11px; }
+  .home-page .banner .hl { margin-top: 8px; font-size: 30px; white-space: normal; }
+  .home-page .banner .cta { flex-wrap: nowrap; gap: 10px; margin-top: 16px; }
+  .home-page .banner .cta .btn { min-height: 44px; padding: 10px 16px; font-size: 12px; white-space: nowrap; }
+}

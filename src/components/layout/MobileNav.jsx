@@ -56,7 +56,7 @@ export function MobileNav() {
       <NavLink to="/" end className={() => `m-ni${page === 'index' ? ' act' : ''}`}>
         <Home /><span>Home</span>
       </NavLink>
-      <NavLink to="/festive.html" className={() => `m-ni${shopActive ? ' act' : ''}`}>
+      <NavLink to="/occasions.html" className={() => `m-ni${shopActive ? ' act' : ''}`}>
         <Shop /><span>Shop</span>
       </NavLink>
       <button type="button" className="m-ni mid" aria-label="Ask Sakhi, your stylist" onClick={() => window.dispatchEvent(new Event('sd-ask-sakhi'))}>

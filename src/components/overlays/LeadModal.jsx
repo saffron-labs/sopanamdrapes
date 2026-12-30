@@ -5,20 +5,14 @@ import { CloseIcon } from '../icons';
 
 const COPY = {
   hold: {
-    title: 'Keep this look handy?',
-    body: 'Leave your WhatsApp number and we will send you this look with its price, so you can come back to it or share it with family before you buy.',
-    button: 'Send it to me',
+    title: 'Want help with this look?',
+    body: 'Leave your WhatsApp number and our stylist can message you about the blouse, the drape or delivery before you buy.',
+    button: 'Ask a stylist',
     skip: 'Skip, just show my bag',
-  },
-  send: {
-    title: 'Send this look to your WhatsApp',
-    body: 'Get the saree, accessories and total on WhatsApp so you can decide with family. A stylist can answer blouse and drape questions in the same chat.',
-    button: 'Send my look',
-    skip: 'Not now',
   },
 };
 
-/** Asks for a WhatsApp number. Prototype: kept in this browser only, nothing is sent. */
+/** Asks for a WhatsApp number. It goes to the store's customer list in the admin; a person there writes back. */
 function LeadForm({ kind }) {
   const { lead, setLead, closeLead, toast } = useShop();
   const c = COPY[kind] || COPY.hold;
@@ -44,7 +38,7 @@ function LeadForm({ kind }) {
     setLead({ name: name.trim(), phone: phone.trim(), via: kind });
     submitLead({ name: name.trim(), phone: phone.trim(), via: kind });
     closeLead(true);
-    toast(`Look sent to +91 ${phone.trim()}`);
+    toast(`Thank you. Our stylist can now reach you on +91 ${phone.trim()}`);
   }
 
   return (

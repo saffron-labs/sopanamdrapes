@@ -1,13 +1,13 @@
-import { ORN } from '../data/catalog';
+import { ORN, RULES } from '../data/catalog.js';
 
 /**
  * Price a saree with a slot -> ornament id selection.
- * Two or more ornaments take 10% off the ornaments.
+ * From RULES.bundleMinPieces ornaments, RULES.bundlePercent comes off the ornaments (Store settings in the admin).
  */
 export function lookTotals(s, sel) {
   const ids = Object.values(sel || {}).filter((id) => ORN[id]);
   const sum = ids.reduce((total, id) => total + ORN[id].eff, 0);
-  const save = ids.length >= 2 ? Math.round(sum * 0.1) : 0;
+  const save = ids.length >= RULES.bundleMinPieces ? Math.round((sum * RULES.bundlePercent) / 100) : 0;
   return { ids, sum, save, total: (s ? s.eff : 0) + sum - save };
 }
 
@@ -17,8 +17,8 @@ export function lookSaving(s, totals) {
   return totals.save + mrpSave;
 }
 
-/** Bag line for a whole look. */
+/** Bag line for a whole look. `oids` is what checkout sends to the server; `names` and `total` are for display. */
 export function lookItem(s, sel) {
   const t = lookTotals(s, sel);
-  return { sid: s.id, names: t.ids.map((id) => ORN[id].name), total: t.total };
+  return { sid: s.id, oids: t.ids, names: t.ids.map((id) => ORN[id].name), total: t.total };
 }

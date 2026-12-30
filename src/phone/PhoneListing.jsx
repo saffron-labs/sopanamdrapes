@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FEATURED_ORDER, FESTIVALS, SAREES } from '../data/catalog';
 import { festivalLink } from '../components/collection/Intros';
-import { festivalOf } from '../pages/CollectionPage';
+import { festivalOf, pageLook, PARTIES_TITLE, partiesOnly } from '../pages/CollectionPage';
 import { setPageContext } from '../context/shopperContext';
 import { PhoneFooter, BagButton, Ic, PhoneCard, SearchRow, usePhoneScreen } from './parts';
 
@@ -15,21 +15,25 @@ export function PhoneListing({ page }) {
   const [params] = useSearchParams();
   const festival = festivalOf(page, params.get('festival'));
   const festName = FESTIVALS.find((f) => f.key === festival)?.name;
+  const parties = partiesOnly(page, params.get('occasion'));
   const [chip, setChip] = useState(0);
   const [sort, setSort] = useState(0);
 
   useEffect(() => {
-    const t = setTimeout(() => setPageContext({ lead: page.lead, set: page.set }));
+    const t = setTimeout(() => {
+      const { lead, set } = pageLook(page);
+      setPageContext({ lead: lead.id, set });
+    });
     return () => clearTimeout(t);
   }, [page]);
 
   // The sarees on this page before the festival and fabric chips: the festival chips count from them.
-  const onPage = useMemo(() => SAREES.filter((s) => page.key === 'parties' || s.worlds.includes(page.key)), [page]);
+  const onPage = useMemo(() => SAREES.filter((s) => (page.key === 'parties' && !parties) || s.worlds.includes(page.key)), [page, parties]);
   const fests = page.key === 'festive' ? FESTIVALS.filter((f) => f.key === festival || onPage.some((s) => s.festivals?.includes(f.key))) : [];
 
   const list = useMemo(() => {
     // Same rule as the desktop page: the sarees tagged for this page in the admin ("Shown in"), in featured order.
-    // The Occasions page shows every saree, like on desktop. SAREES holds the live catalogue once it has loaded.
+    // /occasions.html shows every saree, like on desktop. SAREES holds the live catalogue once it has loaded.
     const rank = (id) => { const i = FEATURED_ORDER.indexOf(id); return i < 0 ? Infinity : i; };
     let out = onPage.filter((s) => !festival || s.festivals?.includes(festival)).sort((a, b) => rank(a.id) - rank(b.id));
     const [, re] = CHIPS[chip];
@@ -44,18 +48,18 @@ export function PhoneListing({ page }) {
         <button type="button" className="ph-ib sq" aria-label="Back" onClick={() => (history.length > 1 ? navigate(-1) : navigate('/'))}>
           {Ic.back}
         </button>
-        <h1 className="ph-title">{festName ? `${festName} sarees` : page.crumb}</h1>
+        <h1 className="ph-title">{festName ? `${festName} sarees` : parties ? PARTIES_TITLE : page.crumb}</h1>
         <BagButton square />
       </div>
       <SearchRow />
       {fests.length > 0 && (
-        <div className="ph-chips ph-fest" role="group" aria-label="Festival">
+        <div className="ph-chips ph-fest-chips" role="group" aria-label="Festival">
           {[{ key: null, name: 'All festive' }, ...fests].map((f) => (
             <button
               key={f.name}
               type="button"
               aria-pressed={festival === f.key}
-              className={`ph-chip fest${festival === f.key ? ' on' : ''}`}
+              className={`ph-chip${festival === f.key ? ' on' : ''}`}
               onClick={() => navigate(festivalLink(f.key).replace('#collection', ''), { replace: true })}
             >
               {f.name}

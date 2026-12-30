@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ORN, SLOTS, SLOT_LABEL } from '../data/catalog';
+import { ORN, RULES, SLOTS, SLOT_LABEL, soldOut } from '../data/catalog';
 import { setPageContext } from '../context/shopperContext';
 import { useShop } from '../context/ShopContext';
 import { inr } from '../lib/format';
@@ -9,7 +9,6 @@ import { OrnImg } from '../components/cards/SareeImg';
 import { BagButton, Heart, Ic, PhoneFooter, SearchRow, usePhoneScreen } from './parts';
 import { LogoMark } from '../components/brand/Logo';
 
-const ALL = Object.values(ORN);
 const SORTS = [['Featured', null], ['Price: low to high', (a, b) => a.eff - b.eff], ['Price: high to low', (a, b) => b.eff - a.eff]];
 
 function OrnCard({ o }) {
@@ -22,10 +21,12 @@ function OrnCard({ o }) {
           <OrnImg id={o.id} alt={o.name} loading="lazy" />
         </Link>
         <Heart id={o.id} name={o.name} />
-        {off > 0 && <span className="ph-tag">{off}% off</span>}
-        <button type="button" className="ph-add" aria-label={`Add the ${o.name} to your bag`} onClick={() => addOrnament(o.id)}>
-          {Ic.bag}
-        </button>
+        {soldOut(o) ? <span className="ph-tag out">Sold out</span> : off > 0 && <span className="ph-tag">{off}% off</span>}
+        {!soldOut(o) && (
+          <button type="button" className="ph-add" aria-label={`Add the ${o.name} to your bag`} onClick={() => addOrnament(o.id)}>
+            {Ic.bag}
+          </button>
+        )}
       </div>
       <Link className="ph-name" to={accessoryLink(o.id)}>{o.name}</Link>
       <div className="ph-sub">{SLOT_LABEL[o.slot]}</div>
@@ -48,7 +49,7 @@ export function PhoneOrnaments() {
   useEffect(() => setPageContext({}), []);
 
   const list = useMemo(() => {
-    const out = ALL.filter((o) => slot === 'all' || o.slot === slot);
+    const out = Object.values(ORN).filter((o) => slot === 'all' || o.slot === slot);
     const cmp = SORTS[sort][1];
     return cmp ? [...out].sort(cmp) : out;
   }, [slot, sort]);
@@ -71,7 +72,7 @@ export function PhoneOrnaments() {
         ))}
       </div>
       <div className="ph-count">
-        <span>{list.length} pieces · pair two or more in the Styling Room for 10% off</span>
+        <span>{list.length} pieces · pair {RULES.bundleMinPieces} or more in the Styling Room for {RULES.bundlePercent}% off</span>
         <label>
           <select value={sort} onChange={(e) => setSort(Number(e.target.value))} aria-label="Sort">
             {SORTS.map(([name], i) => (

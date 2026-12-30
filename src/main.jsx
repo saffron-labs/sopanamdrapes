@@ -7,7 +7,6 @@ import { loadLiveSite } from './lib/liveSite';
 import { applySite } from './data/site';
 import { previewSale } from './lib/festive';
 import { ShopProvider } from './context/ShopContext';
-import './styles/home.css';
 import './styles/motion.css';
 import './styles/product.css';
 import './styles/mobile.css';
@@ -23,6 +22,9 @@ import './styles/festive.css';
 import './styles/site-content.css';
 import './styles/trust.css';
 import './styles/festive-page.css';
+import './styles/checkout.css';
+import './styles/banner.css';
+import './styles/home-hero.css';
 
 /**
  * Where the site lives: '/sopanamdrapes' on GitHub Pages, '' on Vercel or locally.

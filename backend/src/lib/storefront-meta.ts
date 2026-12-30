@@ -16,13 +16,16 @@ function setMeta(html: string, re: RegExp, value: string): string {
   return html.replace(re, (_m, before: string, after: string) => `${before}${attr(value)}${after}`);
 }
 
-export function withPageMeta(html: string, c: SiteContent, page: string, origin: string): string {
+export type ProductMeta = { title: string; description: string; image?: string };
+
+export function withPageMeta(html: string, c: SiteContent, page: string, origin: string, product: ProductMeta | null = null): string {
   const p = PAGES[page] ?? {};
   const seo = p.seo ? c.seo.pages[p.seo] : undefined;
   const policy = p.policy ? c.policies[p.policy] : undefined;
-  const title = policy ? `${policy.title} · Sopanam Drapes` : seo?.title || 'Sopanam Drapes';
-  const description = seo?.description || c.seo.pages.home.description;
-  const image = /^https:/.test(c.seo.shareImage) ? c.seo.shareImage : `${origin}/${c.seo.shareImage.replace(/^\//, '')}`;
+  const title = product ? `${product.title} · Sopanam Drapes` : policy ? `${policy.title} · Sopanam Drapes` : seo?.title || 'Sopanam Drapes';
+  const description = product?.description || seo?.description || c.seo.pages.home.description;
+  const picture = product?.image || c.seo.shareImage;
+  const image = /^https:/.test(picture) ? picture : `${origin}/${picture.replace(/^\//, '')}`;
   let out = html.replace(/<title>[^<]*<\/title>/, `<title>${attr(title)}</title>`);
   out = setMeta(out, /(<meta name="description" content=")[^"]*(")/, description);
   out = setMeta(out, /(<meta property="og:title" content=")[^"]*(")/, title);

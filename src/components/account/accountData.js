@@ -1,4 +1,4 @@
-import { saree } from '../../data/catalog';
+import { saree } from '../../data/catalog.js';
 
 /** Order progress, in the order a parcel moves. */
 export const ORDER_STEPS = [
@@ -30,6 +30,14 @@ export function stepIndex(status) {
   return 0;
 }
 
+/** What the customer can still ask for: 'cancel' before it ships, 'return' while the return window is open, or null. The server checks again. */
+export function orderAsk(order, returnDays, now = Date.now()) {
+  if (!order.serverId) return null;
+  if (['pending_payment', 'placed', 'confirmed', 'packed'].includes(order.status)) return 'cancel';
+  if (order.status === 'delivered' && order.deliveredAt && now <= order.deliveredAt.getTime() + returnDays * 86400000) return 'return';
+  return null;
+}
+
 export const statusLabel = (status) => STATUS_LABEL[status] || 'Placed';
 export const statusTone = (status) => (stepIndex(status) === -1 ? 'off' : stepIndex(status) === 3 ? 'done' : 'live');
 
@@ -42,6 +50,8 @@ export function mergeOrders(serverOrders, localOrders) {
     at: new Date(o.createdAt),
     status: o.status,
     total: (o.totalPaise || 0) / 100,
+    deliveredAt: o.deliveredAt ? new Date(o.deliveredAt) : null,
+    paid: ['paid', 'partially_refunded'].includes(o.paymentStatus),
     count: o.itemCount || o.sarees?.length || 1,
     thumbs: (o.sarees || []).map((s) => s.productId).filter((id) => saree(id)),
     names: (o.sarees || []).map((s) => s.name),

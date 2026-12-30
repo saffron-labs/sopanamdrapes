@@ -1,5 +1,6 @@
 // Bulk saree upload: drafts made from dropped photos, Styling Room view slots, AI auto-fill,
 // the review queue (price + stock), CSV import and publishing.
+import { explain } from '@/lib/explain';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
@@ -289,7 +290,7 @@ export async function saveIntakeRows(db: Db, ctx: AdminCtx, edits: unknown[], re
   let changed = 0;
   for (const raw of edits) {
     const p = rowEdit.safeParse(raw);
-    if (!p.success) throw badRequest(`${(raw as { id?: string })?.id ?? 'Row'}: ${p.error.issues.map((i) => `${i.path.join('.')} ${i.message}`).join('; ')}`);
+    if (!p.success) throw badRequest(`${(raw as { id?: string })?.id ?? 'Row'}: ${explain(p.error)}`);
     const e = p.data;
     const did = await db.transaction(async (tx) => {
       const [cur] = await tx.select().from(sarees).where(eq(sarees.id, e.id)).for('update');

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { HOUSE_EDITS, ORN, SLOTS } from '../data/catalog';
+import { HOUSE_EDITS, ORN, RULES, SLOTS } from '../data/catalog';
 import { EDIT_EXCLUDE } from '../data/pages';
 import { setPageContext } from '../context/shopperContext';
 import { inr } from '../lib/format';
@@ -13,13 +13,13 @@ import { Footer } from '../components/layout/Footer';
 import { PageBanner } from '../components/collection/PageBanner';
 import { SITE } from '../data/site';
 
-const MAX_PRICE = 5500;
-const ALL = Object.values(ORN);
+/** The slider ends just above the dearest accessory in the shop. */
+const topPrice = () => Math.max(1000, Math.ceil(Math.max(0, ...Object.values(ORN).map((o) => o.eff)) / 500) * 500);
 
 export function OrnamentsPage() {
   const [types, setTypes] = useState(() => new Set());
   const [onOffer, setOnOffer] = useState(false);
-  const [maxPrice, setMaxPrice] = useState(MAX_PRICE);
+  const [maxPrice, setMaxPrice] = useState(topPrice);
   const [sort, setSort] = useState('featured');
   const [view, setView] = useState('grid');
 
@@ -28,12 +28,12 @@ export function OrnamentsPage() {
   function reset() {
     setTypes(new Set());
     setOnOffer(false);
-    setMaxPrice(MAX_PRICE);
+    setMaxPrice(topPrice());
     setSort('featured');
   }
 
   const list = sortList(
-    ALL.filter((o) => (!types.size || types.has(o.slot)) && (!onOffer || o.mrp > o.eff) && o.eff <= maxPrice),
+    Object.values(ORN).filter((o) => (!types.size || types.has(o.slot)) && (!onOffer || o.mrp > o.eff) && o.eff <= maxPrice),
     sort,
     (o) => o.eff
   );
@@ -68,13 +68,13 @@ export function OrnamentsPage() {
         </FilterCheck>
       </FilterGroup>
       <PriceRange
-        min={600}
-        max={MAX_PRICE}
-        step={200}
+        min={500}
+        max={topPrice()}
+        step={100}
         value={maxPrice}
         onChange={setMaxPrice}
         ariaLabel="Maximum accessory price"
-        rangeLabel="₹599 – ₹5,500+"
+        rangeLabel={`₹500 – ${inr(topPrice())}`}
         valueLabel={`Up to ${inr(maxPrice)}`}
       />
       <LotusArt />
@@ -90,7 +90,7 @@ export function OrnamentsPage() {
         crumb="Accessories"
         filterLabel="Filter accessories"
         title={SITE.collections.ornaments.title || 'Fine Accessories'}
-        sub={SITE.collections.ornaments.sub || '21 pieces across seven styles. Pair two or more with a saree in the Styling Room for 10% off.'}
+        sub={SITE.collections.ornaments.sub || `${Object.keys(ORN).length} pieces. Pair ${RULES.bundleMinPieces} or more with a saree in the Styling Room for ${RULES.bundlePercent}% off.`}
         count={`${list.length} ${list.length === 1 ? 'piece' : 'pieces'}`}
         sort={sort}
         onSort={setSort}

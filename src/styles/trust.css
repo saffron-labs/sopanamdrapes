@@ -32,10 +32,10 @@
 .dl-pin { align-items: center; background: var(--surface); }
 .dl-pin > span { flex: 1; }
 .dl-pin > span b { display: inline; }
-.dl-form { flex: 1; display: flex; gap: 8px; }
-.dl-form input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; font: 500 14px var(--body); background: #fff; color: var(--ink); }
+.dl-form { flex: 1; min-width: 0; display: flex; gap: 8px; }
+.dl-form input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 99px; font: 500 14px var(--body); background: #fff; color: var(--ink); }
 .dl-form input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.dl-form button, .dl-change { height: 36px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: var(--accent); font: 700 13.5px var(--body); cursor: pointer; }
+.dl-form button, .dl-change { flex: none; height: 36px; padding: 0 14px; border: 0; border-radius: 99px; background: transparent; color: var(--accent); font: 700 13.5px var(--body); cursor: pointer; }
 .dl-form button { background: var(--accent); color: var(--on-accent); }
 .dl-change:hover { text-decoration: underline; }
 .dl-err { margin: 0; padding: 0 14px 10px 46px; color: #b3261e; font-size: 12.5px; background: var(--surface); }

@@ -68,11 +68,25 @@ export function SakhiLauncher() {
   useEffect(() => {
     if (readString('sk-tease', 'session')) return;
     let hide;
-    const show = setTimeout(() => {
+    let show;
+    const go = () => {
+      // The bubble sits in the bottom right corner. While the shop's promises are there, wait for the shopper to scroll on.
+      const covered = [...document.querySelectorAll('[data-keep-clear]')].some((el) => {
+        const r = el.getBoundingClientRect();
+        return r.height > 0 && r.bottom > innerHeight - 190 && r.top < innerHeight;
+      });
+      if (covered) {
+        show = setTimeout(go, 2500);
+        return;
+      }
       setTease(true);
       writeString('sk-tease', '1', 'session');
-      hide = setTimeout(() => setTease(false), 7000);
-    }, 12000);
+      const away = () => setTease(false);
+      // Scrolling moves the page under the bubble, so it steps aside.
+      addEventListener('scroll', away, { once: true, passive: true });
+      hide = setTimeout(away, 7000);
+    };
+    show = setTimeout(go, 12000);
     return () => {
       clearTimeout(show);
       clearTimeout(hide);

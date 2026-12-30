@@ -85,22 +85,6 @@ h1, h2, h3, h4,
     color: var(--muted);
   }
 
-  /* ---------- Home hero: about 60% of the screen ---------- */
-  .home-page .slide picture { height: 62svh; min-height: 0; max-height: 520px; }
-  .home-page .banner .hl { font-size: 34px; }
-  .home-page .banner .btn {
-    padding: 12px 16px;
-    font-size: 12px;
-    letter-spacing: 0.12em;
-  }
-
-  /* ---------- Collection and ornaments page banners: a short strip ---------- */
-  body:not(.home-page) .banner .slide picture { height: 34svh; min-height: 220px; max-height: 300px; }
-  body:not(.home-page) .banner .hl { font-size: 28px; }
-  body:not(.home-page) .banner .lead { display: none; }
-  body:not(.home-page) .banner .cta { margin-top: 12px; }
-  body:not(.home-page) .banner .btn { padding: 10px 14px; font-size: 11.5px; }
-
   /* ---------- Trust strip: one row of chips that scroll sideways ---------- */
   .sd-promise-list {
     display: flex !important;

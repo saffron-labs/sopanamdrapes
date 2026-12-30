@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ORN, RULES, SLOT_LABEL, sareeSrc } from '../data/catalog';
+import { ORN, RULES, SLOT_LABEL, lowStock, sareeSrc, soldOut } from '../data/catalog';
 import { useShop } from '../context/ShopContext';
 import { setPageContext } from '../context/shopperContext';
 import { inr } from '../lib/format';
@@ -43,7 +43,8 @@ function Screen({ o, navigate, addOrnament, toast, slide, setSlide, more, setMor
   const off = o.mrp > o.eff ? Math.round((1 - o.eff / o.mrp) * 100) : 0;
   const pairs = pairings(o.id, 6);
   const room = pairs[0].to;
-  const desc = SLOT_NOTE[o.slot];
+  const desc = o.about || SLOT_NOTE[o.slot];
+  const out = soldOut(o);
 
   const share = async () => {
     const data = { title: o.name, url: location.href };
@@ -89,7 +90,7 @@ function Screen({ o, navigate, addOrnament, toast, slide, setSlide, more, setMor
       <section className="ph-sheet">
         <div className="ph-r1">
           <span className="ph-kick">{SLOT_LABEL[o.slot]}</span>
-          {off > 0 && <span className="ph-low">{off}% off</span>}
+          {out ? <span className="ph-low">Sold out</span> : lowStock(o) ? <span className="ph-low">Only {o.stock} left</span> : off > 0 && <span className="ph-low">{off}% off</span>}
         </div>
         <div className="ph-r2">
           <h1>{o.name}</h1>
@@ -125,7 +126,7 @@ function Screen({ o, navigate, addOrnament, toast, slide, setSlide, more, setMor
           <span className="ph-sakhi-i"><LogoMark /></span>
           <span>
             <b>Try it in the Styling Room</b>
-            <small>See this piece on a saree. Two or more take 10% off</small>
+            <small>See this piece on a saree. {RULES.bundleMinPieces} or more take {RULES.bundlePercent}% off</small>
           </span>
           <span aria-hidden="true">→</span>
         </Link>
@@ -136,8 +137,8 @@ function Screen({ o, navigate, addOrnament, toast, slide, setSlide, more, setMor
         <Link className="ph-ghost" to={room}>
           Pair with a saree
         </Link>
-        <button type="button" className="ph-solid" onClick={() => addOrnament(o.id)}>
-          {Ic.bag}Add to Bag
+        <button type="button" className="ph-solid" disabled={out} onClick={() => addOrnament(o.id)}>
+          {Ic.bag}{out ? 'Sold out' : 'Add to bag'}
         </button>
       </div>
     </main>

@@ -7,6 +7,8 @@
  */
 export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 export const googleEnabled = GOOGLE_CLIENT_ID !== '';
+/** Accounts (WhatsApp code, and Google when it is set up) exist wherever the API does: the unified build or a dev API. */
+export const accountsEnabled = googleEnabled || import.meta.env.VITE_ANALYTICS === 'on' || !!import.meta.env.VITE_API_BASE;
 const API = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '');
 
 let gsiPromise;
@@ -52,11 +54,16 @@ export const requestOtpCode = (phone) => post('/auth/otp/request', { phone });
 /** Checks the code and starts a session. Resolves to the customer. */
 export const verifyOtpCode = (phone, code) => post('/auth/otp/verify', { phone, code }).then((b) => b.customer);
 
-/** Profile extras for the account panel: { addresses, wishlist }. Never throws. */
+/** Profile extras for the account panel: { addresses }. Never throws. */
 export const fetchAccountDetails = () =>
   api('/me')
-    .then((b) => ({ addresses: b.addresses || [], wishlist: b.wishlist || [] }))
-    .catch(() => ({ addresses: [], wishlist: [] }));
+    .then((b) => ({ addresses: b.addresses || [] }))
+    .catch(() => ({ addresses: [] }));
+
+/** The account's favourites, or null when they could not be read (so nothing here is wiped by a bad connection). */
+export const fetchWishlist = () => api('/wishlist').then((b) => (Array.isArray(b) ? b : null)).catch(() => null);
+export const setWishOnAccount = (sareeId, on) =>
+  api('/wishlist', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sareeId, on }) }).catch(() => {});
 
 /** The customer's orders from the server, newest first. Never throws. */
 export const fetchAccountOrders = () => api('/orders').then((b) => (Array.isArray(b) ? b : b?.orders || b?.data || [])).catch(() => []);
@@ -68,3 +75,7 @@ export const deleteAddress = (id) => api(`/addresses/${id}`, { method: 'DELETE' 
 
 /** One order with its timeline and tracking number. */
 export const fetchOrderDetail = (id) => api(`/orders/${id}`);
+
+/** Asks the store to cancel or take back an order. Resolves to the order as it stands now; throws with the store's reason. */
+export const cancelOrder = (id, reason) => post(`/orders/${id}/cancel`, { reason });
+export const requestReturn = (id, reason) => post(`/orders/${id}/return`, { reason });

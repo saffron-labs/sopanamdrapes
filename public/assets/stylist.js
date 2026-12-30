@@ -199,10 +199,12 @@ function drapeTips(s,p){
   if(fin)t.push(fin);
   return t;
 }
+let silkOnly=false; // the shopper asked for silk: show nothing else until she asks for something new
+const isSilk=s=>/\bsilk\b/i.test(s.fabric);
 function recommend(p,opts){
   opts=opts||{};
   const exclude=opts.exclude||[];
-  const ranked=SAREES.filter(s=>!exclude.includes(s.id)&&s.stock>0).map(s=>{
+  const ranked=SAREES.filter(s=>!exclude.includes(s.id)&&s.stock>0&&(!silkOnly||isSilk(s))).map(s=>{
     const o=p.occasion?(OCC_FIT[p.occasion][s.id]||.3):.7,c=colorFit(s,p),b=bodyFit(s,p);
     let score=.48*o+.34*c.v+.18*b.v;
     if(p.budget&&s.eff>p.budget)score-=.6;
@@ -324,14 +326,15 @@ function lookCard(L,key){
 }
 let lookSeq=0;
 function showLooks(list,intro){
-  if(intro)say(intro);
+  const first=intro?say(intro):null;
   const wrap=document.createElement('div');wrap.className='looks';
   wrap.innerHTML=list.map(L=>lookCard(L,'L'+(++lookSeq))).join('');
   log.appendChild(wrap);
   if(ROOM&&list[0])toStage(list[0]);
   list.forEach(L=>{if(!shown.includes(L.s.id))shown.push(L.s.id)});
   history.push({role:'assistant',content:'[Showed looks: '+list.map(L=>L.s.name+' '+L.s.tone+' with '+Object.values(L.sel).map(id=>ORN[id][1]).join(', ')+' = '+inr(totals(L.s,L.sel).total)).join(' | ')+']'});
-  scrollDown();
+  // stay at the best match, the first look, not at the end of the list
+  requestAnimationFrame(()=>{log.scrollTop+=(first||wrap).getBoundingClientRect().top-log.getBoundingClientRect().top-12});
 }
 const sig=L=>L.s.id+':'+Object.values(L.sel).sort().join(',');
 
@@ -433,7 +436,9 @@ async function send(text,image){
   const ab=image?null:aboutHere(text||'');
   if(ab&&ab.cmd){const t0=typing();await wait(350);t0.remove();say(ab.text);chips(ab.chips||ctxQs());return}
   const local=parse(text||'');
-  const changed=applyProfile(local);
+  const changed=applyProfile(local),low=(text||'').toLowerCase();
+  const wantsSilk=/\bsilks?\b/.test(low)&&!/care|wash|clean|store|difference|versus|\bvs\b|what is|pure|real/.test(low);
+  if(wantsSilk)silkOnly=true;else if(changed||/chiffon|georgette|organza|cotton|kasavu|something else/.test(low))silkOnly=false;
   const t=typing();
   const ai=await askAI(text,image);
   t.remove();
@@ -443,7 +448,8 @@ async function send(text,image){
     const aiMsg=say(ai.reply,{noHistory:false});
     const pcs=(Array.isArray(ai.pieces)?ai.pieces:[]).filter(id=>ORN[id]).slice(0,7);
     if(pcs.length){const sb=subject();aiMsg.insertAdjacentHTML('beforeend',ornCards(pcs,sb&&sb.kind==='saree'?sb.s.id:''));lastPick=pcs[0];scrollDown()}
-    const ids=(ai.sarees||[]).filter(id=>S(id)).slice(0,3);
+    let ids=(ai.sarees||[]).filter(id=>S(id));if(wantsSilk&&ids.length)ids=ids.filter(id=>isSilk(S(id))).concat(SAREES.filter(s=>isSilk(s)&&!ids.includes(s.id)).map(s=>s.id));
+    ids=ids.slice(0,3);
     if(ids.length){
       const list=ids.map((id,i)=>{const s=S(id);const r={s,score:.8,c:colorFit(s,profile),b:bodyFit(s,profile)};
         r.score=.48*(profile.occasion?(OCC_FIT[profile.occasion][id]||.4):.75)+.34*r.c.v+.18*r.b.v;
@@ -461,6 +467,7 @@ async function send(text,image){
   if(faq&&!changed){say(faq,{src:'Answered on device'});chips(defaultChips());return}
   if(/cheaper|budget|less expensive|lower price/.test(text.toLowerCase())&&!local.budget){return cheaper()}
   if(/other|more options|different|something else/.test(text.toLowerCase())){return moreOptions()}
+  if(wantsSilk&&!changed)return styleNow('These are our silks, best match first. Tap an accessory to swap it.');
   if(changed||profile.occasion){
     const missing=['occasion','skinTone','heightCm'].filter(k=>profile[k]===undefined);
     if(missing.length&&!profile.occasion){say('Lovely. Tell me a little more and I will style you.');quiz={i:0};return nextStep()}
@@ -479,7 +486,7 @@ function cheaper(){
 }
 function moreOptions(){
   const list=recommend(profile,{exclude:shown.slice(-3),n:3});
-  if(!list.length){shown=[];return styleNow()}
+  if(!list.length){shown=[];silkOnly=false;return styleNow()}
   showLooks(list,'A few more directions you might love.');
   chips(['Go back to my best match','Make it cheaper','Lighter jewellery']);
 }
@@ -566,7 +573,7 @@ function renderBag(){
   if(!n){$('#bagItems').innerHTML='<div class="empty">Your bag is empty. Ask Sakhi for a look and add it here.</div>';$('#bagFoot').innerHTML='';return}
   $('#bagItems').innerHTML=bag.map((b,i)=>{const s=b.sid?S(b.sid):null;const img=s?`img/${s.id}.jpg`:`img/orn/${b.oid}-s.jpg`;const title=s?s.name+', '+s.tone:b.names[0];
     return `<div class="bi"><div><img src="${img}" alt=""></div><div><div class="t">${esc(title)}</div><div class="d">${esc((b.names||[]).join(', ')||'Saree only')}</div><div class="f"><span>${inr(b.total)}</span><button data-remove="${i}">Remove</button></div></div></div>`}).join('');
-  $('#bagFoot').innerHTML=`<div class="row total"><span>Subtotal</span><span>${inr(bag.reduce((a,b)=>a+b.total,0))}</span></div><button class="btn" style="width:100%;justify-content:center;margin-top:12px" data-checkout>Buy now →</button><p style="margin:8px 0 0;text-align:center;font-size:12px;color:var(--muted)">UPI, cards or cash on delivery. Ships in 24 hours.</p>`;
+  $('#bagFoot').innerHTML=`<div class="row total"><span>Subtotal</span><span>${inr(bag.reduce((a,b)=>a+b.total,0))}</span></div><button class="btn" style="width:100%;justify-content:center;margin-top:12px" data-checkout>Buy now →</button><p style="margin:8px 0 0;text-align:center;font-size:12px;color:var(--muted)">You choose how to pay at checkout.</p>`;
 }
 function openBag(o){$('#bag').hidden=!o;$('#scrim').hidden=!o}
 function notifyParent(){try{if(EMBED&&parent!==window)parent.postMessage({type:'sd-bag'},location.origin)}catch(e){}}
@@ -601,7 +608,7 @@ document.addEventListener('click',e=>{
   if(d.stage){toStage(looks[d.stage]);toast('On the stage');return}
   if(d.puton){act({set:{[ORN[d.puton][0]]:d.puton}});b.closest('.oc-row').querySelectorAll('[data-puton]').forEach(x=>{const on=x===b||(ORN[x.dataset.puton][0]!==ORN[d.puton][0]&&x.classList.contains('on'));x.classList.toggle('on',on);x.textContent=on?'On your look ✓':'Put it on'});return}
   if(d.addorn){const id=d.addorn;bag.push({kind:'orn',oid:id,names:[ORN[id][1]],total:ORN[id][2]});store.set('sd-bag',bag);renderBag();notifyParent();b.textContent='In your bag ✓';b.disabled=true;toast(ORN[id][1]+' added');return}
-  if(d.addlook){const L=looks[d.addlook],t=totals(L.s,L.sel);bag.push({sid:L.s.id,names:t.ids.map(id=>ORN[id][1]),total:t.total});store.set('sd-bag',bag);renderBag();if(ROOM){try{parent.postMessage({type:'sd-added'},location.origin)}catch(e){}}else{notifyParent();toast('Look added to your bag')}return}
+  if(d.addlook){const L=looks[d.addlook],t=totals(L.s,L.sel);bag.push({sid:L.s.id,oids:t.ids,names:t.ids.map(id=>ORN[id][1]),total:t.total});store.set('sd-bag',bag);renderBag();if(ROOM){try{parent.postMessage({type:'sd-added'},location.origin)}catch(e){}}else{notifyParent();toast('Look added to your bag')}return}
   if(d.save){const L=looks[d.save],k=sig(L),i=saved.findIndex(x=>x.key===k);
     if(i>=0){saved.splice(i,1);b.setAttribute('aria-pressed','false');b.setAttribute('aria-label','Save look')}else{const t=totals(L.s,L.sel);saved.unshift({key:k,sid:L.s.id,title:L.s.name+', '+L.s.tone,total:t.total,n:t.ids.length+1,sel:L.sel});b.setAttribute('aria-pressed','true');b.setAttribute('aria-label','Saved');toast('Saved to your profile')}
     store.set('sd-sakhi-saved',saved);renderProfile();return}
@@ -862,6 +869,7 @@ function showOrns(text,ids,sid){
 // Answers about accessories for the saree in view. Returns true when it handled the message.
 function ornAnswer(text){
   const t=text.toLowerCase(),sub=subject();
+  if(/blouse|neckline|sleeve/.test(t)&&!/jewel|ornament|accessor/.test(t)&&!slotIn(t).length)return false; // a blouse question is about the blouse
   const jewelQ=/jewel|ornament|accessor|earr?ing|necklac|bangle|ring|anklet|bracelet|waist|jhumk|chandbal|stud|choker|kada|payal|match|go(es)? with|goes|pair|suits?|best|recommend|which|what/.test(t);
   // a named ornament: "tell me about the jhumka", "is the polki choker heavy"
   const named=Object.keys(ORN).find(id=>{const n=ORN[id][1].toLowerCase().replace(/,.*$/,'');return t.includes(n)||n.split(' ').filter(w=>w.length>4&&!/(earrings|necklace|bangles|bracelet|anklet|pair|plated)/.test(w)).some(w=>t.includes(w))});

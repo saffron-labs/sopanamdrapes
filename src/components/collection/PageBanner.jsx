@@ -2,54 +2,17 @@ import { Link } from 'react-router-dom';
 import { SITE, builtInSrcSet } from '../../data/site';
 import { Headline } from '../../lib/richText';
 
-const Arrow = () => <span aria-hidden="true">→</span>;
-
 /**
- * Hero banner above each collection page. The photo and words come from the Site content page (SITE.collections);
- * the layout of each banner (which side the words sit on, light or dark text, its buttons) stays fixed here.
+ * Hero banner above each collection page. The photo and words come from the Site content page (SITE.collections).
+ * Every banner has the same layout (src/styles/banner.css): a small label and a headline of two lines at most, centred
+ * top to bottom. Only the side the words sit on, light or dark words, and the one button are set here.
  */
 const BANNERS = {
-  bridal: {
-    label: 'The Bridal House',
-    slide: 'on-light left no-shade',
-    tall: true,
-    cta: [
-      ['#collection', 'Shop the edit'],
-      ['#look', 'See the styled set', true],
-    ],
-  },
-  festive: {
-    label: 'Festive & celebrations',
-    slide: 'on-dark left',
-    cta: [
-      [
-        '#collection',
-        <>
-          Explore Festive Collection <Arrow />
-        </>,
-      ],
-    ],
-  },
-  parties: {
-    label: 'The Saree Collection',
-    slide: 'on-dark left',
-  },
-  everyday: {
-    label: 'Everyday & office',
-    slide: 'on-light right top',
-    cta: [
-      ['#collection', 'Shop the edit'],
-      ['#look', 'See the styled set', true],
-    ],
-  },
-  ornaments: {
-    label: 'Accessories',
-    slide: 'on-dark left strong',
-    cta: [
-      ['#collection', 'Shop accessories'],
-      ['/styling-room.html', 'Build a look', true],
-    ],
-  },
+  bridal: { label: 'The Bridal House', slide: 'on-light left' },
+  festive: { label: 'Festive & celebrations', slide: 'on-light right mustard' },
+  parties: { label: 'The Saree Collection', slide: 'on-dark left' },
+  everyday: { label: 'Everyday & office', slide: 'on-light right' },
+  ornaments: { label: 'Accessories', slide: 'on-dark left', button: ['#collection', 'Shop accessories'], link: ['/styling-room.html', 'Build a look'] },
 };
 
 export function PageBanner({ pageKey }) {
@@ -57,7 +20,7 @@ export function PageBanner({ pageKey }) {
   const c = SITE.collections[pageKey];
   if (!b || !c) return null;
   return (
-    <section className={`banner${b.tall ? '' : ' banner-short'}`} aria-label={b.label}>
+    <section className="banner banner-short" aria-label={b.label}>
       <div className="slides">
         <article className={`slide ${b.slide} is-active`}>
           <picture>
@@ -67,7 +30,7 @@ export function PageBanner({ pageKey }) {
               srcSet={builtInSrcSet(c.image)}
               sizes="100vw"
               width="2048"
-              height={b.tall ? 1152 : 720}
+              height="720"
               style={c.focus !== '50% 50%' ? { objectPosition: c.focus } : undefined}
               alt={c.alt}
             />
@@ -78,16 +41,14 @@ export function PageBanner({ pageKey }) {
               <Headline text={c.headline} />
             </h1>
             {c.lead && <p className="lead">{c.lead}</p>}
-            {b.cta && (
+            {b.button && (
               <div className="cta">
-                {b.cta.map(([to, label, ghost], i) => {
-                  const cls = ghost ? 'btn ghost' : 'btn';
-                  return (
-                    <Link key={i} className={cls} to={to}>
-                      {label}
-                    </Link>
-                  );
-                })}
+                <Link className="btn" to={b.button[0]}>
+                  {b.button[1]}
+                </Link>
+                <Link className="banner-link" to={b.link[0]}>
+                  {b.link[1]}
+                </Link>
               </div>
             )}
           </div>

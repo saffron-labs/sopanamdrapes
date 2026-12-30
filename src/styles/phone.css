@@ -154,9 +154,6 @@
   .home-page .slide picture,
   .home-page .banner .slide,
   body:not(.home-page) .banner .slide picture { border-radius: var(--m-radius); overflow: hidden; }
-  .home-page .banner .btn {
-    border-radius: 16px;
-  }
 
   /* ---------- Soft tiles for product photos ---------- */
   .card.catalog-card .art,
@@ -184,7 +181,6 @@
     box-shadow: 0 -10px 30px -12px rgba(58, 12, 22, 0.25);
   }
   .pdp-actions { border-top: 0; border-radius: 24px 24px 0 0; }
-  .pdp-actions .btn { border-radius: 16px; }
 }
 
 /* Sakhi's centre button and badges show the Sopanam S, not a sparkle. */

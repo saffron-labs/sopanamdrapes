@@ -1,3 +1,4 @@
+import { explain } from '@/lib/explain';
 import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Db } from '@/db/client';
@@ -102,7 +103,7 @@ export async function nextId(db: Db, kind: Kind): Promise<string> {
 export async function saveProduct(db: Db, ctx: AdminCtx, kind: Kind, raw: unknown, id?: string): Promise<string> {
   assertCan(ctx.role, 'catalog.write');
   const parsed = (kind === 'saree' ? sareeInput : ornamentInput).safeParse(raw);
-  if (!parsed.success) throw badRequest(parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '));
+  if (!parsed.success) throw badRequest(explain(parsed.error));
   const { mrpRupees, ...rest } = parsed.data;
   const values = { ...rest, mrpPaise: mrpRupees * 100, updatedAt: new Date() };
   const t = table(kind);

@@ -94,6 +94,12 @@ describe('public API', () => {
     expect(o2.status).toBe(200);
     expect((await o2.json()).order.id).toBe(order.id);
 
+    // An accessory on its own (no saree) can be priced too.
+    const solo = await call(quotePost, 'POST', '/api/v1/quote', { looks: [{ sareeId: null, ornamentIds: ['OR00007'], qty: 1 }], paymentMethod: 'cod' }, cookie);
+    expect(solo.status).toBe(200);
+    expect((await solo.json()).lines).toHaveLength(1);
+    expect((await call(quotePost, 'POST', '/api/v1/quote', { looks: [{ sareeId: null, ornamentIds: [], qty: 1 }], paymentMethod: 'cod' }, cookie)).status).toBe(400);
+
     const list = await (await call(ordersGet, 'GET', '/api/v1/orders', undefined, cookie)).json();
     expect(list).toHaveLength(1);
     const detail = await orderGet(new Request(`${ORIGIN}/x`, { headers: { cookie } }), ctxFor(order.id));

@@ -188,3 +188,15 @@
     background: #6e1b2b;
   }
 }
+
+/* Cancel or return, inside the order card */
+.acct-ask { margin-top: 14px; padding: 14px; border: 1px solid var(--acct-tile-line, var(--line)); border-radius: 14px; background: var(--acct-tile); }
+.acct-ask h5 { margin: 0 0 10px; font: 600 15px/1.3 var(--body); }
+.acct-ask label { display: block; margin-bottom: 10px; font: 500 13px/1.4 var(--body); }
+.acct-ask select, .acct-ask input { display: block; width: 100%; min-width: 0; height: 44px; margin-top: 6px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: #221316; font: 400 15px var(--body); }
+.acct-ask-err { margin: 0 0 8px; font: 500 13px/1.4 var(--body); color: var(--acct-gold-soft); }
+.bag .bag-out { color: var(--warning); font-weight: 600; }
+@media (max-width: 640px) {
+  #accountModal .acct-ask { background: #fff; border-color: #e6e1dc; }
+  #accountModal .acct-ask-err { color: #8a2b1c; }
+}

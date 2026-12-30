@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
-import { OPTS, ORN, SAREES, SHOTS, SLOT_LABEL, saree, sareeSrc, ornSrc } from '../data/catalog';
+import { OPTS, ORN, RULES, SAREES, SHOTS, SLOT_LABEL, saree, sareeSrc, ornSrc } from '../data/catalog';
 import { setPageContext } from '../context/shopperContext';
 import { useShop } from '../context/ShopContext';
 import { inr } from '../lib/format';
@@ -9,6 +9,7 @@ import { lookSaving, lookTotals } from '../lib/looks';
 import { useStyleLooks } from '../lib/liveLooks';
 import { flyImage, glideBox, useCountUp } from '../lib/motion';
 import { takeCarry } from '../lib/carry';
+import { isLookSaved, shareLook, toggleSavedLook } from '../lib/savedLooks';
 import { prefersReducedMotion } from '../lib/scroll';
 import { SareeImg } from '../components/cards/SareeImg';
 import { SAKHI_VERSION, sakhiUrl } from '../components/sakhi/sakhiUrl';
@@ -102,7 +103,8 @@ const isPhone = () => innerWidth <= 980;
 
 export function StylingRoomPage() {
   const [params] = useSearchParams();
-  const { wish, toggleWish, lead, openLead, addLook, reloadBag, afterAdd } = useShop();
+  const { toast, addLook, reloadBag, afterAdd, wish, toggleWish } = useShop();
+  const [, savedTick] = useState(0);
   const styleLooks = useStyleLooks();
 
   const [{ cur, sel }, setLook] = useState(() => lookFromUrl(params));
@@ -198,8 +200,9 @@ export function StylingRoomPage() {
   }
 
   function saveLook() {
-    const added = toggleWish(s.id);
-    if (added && !lead) openLead('send');
+    const saved = toggleSavedLook(s, sel);
+    savedTick((n) => n + 1);
+    toast(saved ? 'Look saved. It is in My Account, under Saved looks' : 'Look removed from your saved looks');
   }
 
   function openSakhiTab() {
@@ -423,27 +426,27 @@ export function StylingRoomPage() {
             </div>
 
             <div className="studio-side-foot" id="sideFoot">
-              <button className="btn studio-save" type="button" aria-pressed={wish.has(s.id)} onClick={saveLook}>
+              <button className="btn studio-save" type="button" aria-pressed={isLookSaved(s.id, sel)} onClick={saveLook}>
                 <Icon>
                   <path d="M7 4h10v16l-5-3.5L7 20z" />
                 </Icon>
                 <span className="off">Save look</span>
                 <span className="on">Look saved</span>
               </button>
-              <button className="studio-share" type="button" onClick={() => openLead('send')}>
+              <button className="studio-share" type="button" onClick={() => shareLook(s, sel)}>
                 <Icon>
                   <circle cx="6" cy="12" r="2.2" />
                   <circle cx="17" cy="6" r="2.2" />
                   <circle cx="17" cy="18" r="2.2" />
                   <path d="M8 11l7-4M8 13l7 4" />
                 </Icon>
-                Send look to WhatsApp
+                Share look on WhatsApp
               </button>
             </div>
           </aside>
 
           <div className={`studio-stage${activeView === 'look' ? ' has-board' : ''}`} id="stage" ref={stageRef}>
-            <div className={`studio-photo${zoom ? ' is-close' : ''}${activeView === 'look' ? ' is-back' : ''}`} id="stageArt">
+            <div className={`studio-photo${shot === 'model' ? ' is-full' : ''}${zoom ? ' is-close' : ''}${activeView === 'look' ? ' is-back' : ''}`} id="stageArt" style={{ '--shot': `url("${new URL(sareeSrc(s.id), document.baseURI).href}")` }}>
               {shot === 'model' ? (
                 <SareeImg key={`${s.id}|model`} id={s.id} alt={`${s.name}, ${s.tone}, worn by a model`} />
               ) : (
@@ -483,7 +486,7 @@ export function StylingRoomPage() {
                     </div>
                   </div>
                   <div className="sb-foot">
-                    <span>{saving ? `You save ${inr(saving)}` : 'Two or more accessories take 10% off'}</span>
+                    <span>{saving ? `You save ${inr(saving)}` : `${RULES.bundleMinPieces} or more accessories take ${RULES.bundlePercent}% off`}</span>
                     <b>{inr(shownTotal)}</b>
                     <button className="btn" type="button" onClick={add}>
                       Add look to bag
@@ -589,7 +592,7 @@ export function StylingRoomPage() {
                 <div className="studio-block-h">
                   <div>
                     <h2 id="touchTitle">{tabDef[0] === 'more' ? 'Anklets, bracelets and waistbands' : tabDef[1]}</h2>
-                    <p id="touchSub">{t.ids.length >= 2 ? '10% off your accessories is applied' : 'Two or more accessories take 10% off'}</p>
+                    <p id="touchSub">{t.ids.length >= RULES.bundleMinPieces ? `${RULES.bundlePercent}% off your accessories is applied` : `${RULES.bundleMinPieces} or more accessories take ${RULES.bundlePercent}% off`}</p>
                   </div>
                 </div>
                 <div className="studio-orns" id="slots" ref={slotsRef}>

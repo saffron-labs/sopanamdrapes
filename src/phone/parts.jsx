@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { soldOut } from '../data/catalog';
 import { useShop } from '../context/ShopContext';
 import { inr } from '../lib/format';
 import { offText } from '../lib/festive';
@@ -78,13 +79,14 @@ export function Heart({ id, name }) {
 
 /** Soft grey tile with photo, heart and tag; name and price below. */
 export function PhoneCard({ s }) {
+  const { addSareeOnly } = useShop();
   const tag = TAGS[s.id];
   return (
     <Link className="ph-card" to={`/saree.html?id=${s.id}`}>
       <div className="ph-tile">
         <SareeImg id={s.id} alt={`${s.name}, ${s.tone}`} />
         <Heart id={s.id} name={s.name} />
-        {s.fest ? <span className="ph-tag fest">{offText(s)}</span> : tag && <span className="ph-tag">{tag}</span>}
+        {soldOut(s) ? <span className="ph-tag out">Sold out</span> : s.fest ? <span className="ph-tag fest">{offText(s)}</span> : tag && <span className="ph-tag">{tag}</span>}
         <RatingBadge id={s.id} className="on-photo" />
       </div>
       <div className="ph-name">{s.name}</div>
@@ -94,15 +96,28 @@ export function PhoneCard({ s }) {
           <b>{inr(s.eff)}</b>
           {s.disc > 0 && <s>{inr(s.mrp)}</s>}
         </div>
-        <span className="ph-go" aria-hidden="true">↗</span>
+        {!soldOut(s) && (
+          <button
+            type="button"
+            className="ph-go"
+            aria-label={`Add the ${s.name} to your bag`}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              addSareeOnly(s.id);
+            }}
+          >
+            +
+          </button>
+        )}
       </div>
     </Link>
   );
 }
 
 const FOOT = [
-  ['Shop', [['/bridal.html', 'The Bridal House'], ['/festive.html', 'Festive & Celebrations'], ['/occasions.html', 'Occasions & Parties'], ['/everyday.html', 'Everyday & Office'], ['/accessories.html', 'Fine Accessories']]],
-  ['Explore', [['/styling-room.html', 'Styling Room'], ['/#heritage', 'Our Heritage']]],
+  ['Shop', [['/bridal.html', 'The Bridal House'], ['/festive.html', 'Festive & Celebrations'], ['/occasions.html', 'All sarees'], ['/occasions.html?occasion=parties', 'Occasions & Parties'], ['/everyday.html', 'Everyday & Office'], ['/accessories.html', 'Fine Accessories']]],
+  ['Explore', [['/styling-room.html', 'Styling Room']]],
 ];
 
 /** Short footer for phones: collapsed link groups, one contact row, copyright. */

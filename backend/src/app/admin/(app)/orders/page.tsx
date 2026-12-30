@@ -32,14 +32,14 @@ export default async function Orders({ searchParams }: { searchParams: SP }) {
       </form>
       <div className="card tablewrap">
         {r.rows.length === 0 ? <Empty>{f.status || f.payment || f.q ? <>No orders match these filters. <a href="/admin/orders">Clear the filters</a> to see everything.</> : 'No orders yet. They will show up here as soon as a customer checks out.'}</Empty> : (
-          <table>
+          <table className="stack">
             <thead><tr><th>Order</th><th>Placed</th><th>Customer</th><th>Status</th><th>Payment</th><th className="r">Total</th></tr></thead>
             <tbody>{r.rows.map((o) => (
               <tr key={o.id}>
-                <td><Link href={`/admin/orders/${o.id}`}>{o.number}</Link></td><td>{when(o.createdAt)}</td>
-                <td>{o.address.name}<div className="sub">{o.contactPhone} · {o.address.city}</div></td>
-                <td><Badge v={o.status} /></td><td><Badge v={o.paymentStatus} /> <span className="sub">{o.paymentMethod === 'cod' ? 'COD' : 'Online'}</span></td>
-                <td className="r">{inr(o.totalPaise)}</td>
+                <td><Link href={`/admin/orders/${o.id}`}>{o.number}</Link></td><td data-l="Placed">{when(o.createdAt)}</td>
+                <td data-l="Customer">{o.address.name}<div className="sub">{o.contactPhone} · {o.address.city}</div></td>
+                <td data-l="Status"><Badge v={o.status} /></td><td data-l="Payment"><Badge v={o.paymentStatus} /> <span className="sub">{o.paymentMethod === 'cod' ? 'COD' : 'Online'}</span></td>
+                <td className="r" data-l="Total">{inr(o.totalPaise)}</td>
               </tr>))}</tbody>
           </table>)}
         <Pager base={base} page={r.page} pages={r.pages} />

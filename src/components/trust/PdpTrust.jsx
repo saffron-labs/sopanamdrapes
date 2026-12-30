@@ -73,7 +73,7 @@ export function DeliveryBox() {
         <Truck />
         <span aria-live="polite">
           {pin ? (
-            <><b>Delivery by {shortDate(e.to)}</b><small>Usually {shortDate(e.from)} to {shortDate(e.to)}. Insured, with tracking on WhatsApp</small></>
+            <><b>Delivery by {shortDate(e.to)}</b><small>Usually {shortDate(e.from)} to {shortDate(e.to)}. Insured, with a tracking number in your account</small></>
           ) : (
             <><b>Delivered in {e.min}–{e.max} days</b><small>Enter your pincode for a delivery date. Kerala orders arrive sooner</small></>
           )}
@@ -100,7 +100,7 @@ export function TrustPills() {
   const pills = [];
   if (RULES.returnWindowDays > 0) pills.push({ key: 'return', title: `${RULES.returnWindowDays}-Day Return`, sub: 'Unworn, tags on', href: '/returns.html' });
   if (RULES.codEnabled) pills.push({ key: 'cod', title: 'Cash on Delivery', sub: RULES.codLimitPaise ? `On orders up to ${inr(RULES.codLimitPaise / 100)}` : 'Available', href: '/shipping.html' });
-  pills.push({ key: 'secure', title: 'Secure payments', sub: 'UPI and cards', href: '/privacy.html' });
+  if (RULES.onlinePayments) pills.push({ key: 'secure', title: 'Secure payments', sub: 'UPI and cards', href: '/privacy.html' });
   const wa = waLink('Hello Sopanam Drapes, I have a question about a saree');
   pills.push({ key: 'help', title: 'WhatsApp help', sub: SITE.contact.hours ? SITE.contact.hours.replace(/\s*IST$/, '') : 'Talk to our store', href: wa || undefined, ext: true });
   return (

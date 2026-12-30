@@ -1,3 +1,4 @@
+import { explain } from '@/lib/explain';
 import { z } from 'zod';
 import type { Db } from '@/db/client';
 import { audit, type AdminCtx } from '@/lib/audit';
@@ -29,7 +30,7 @@ const input = z.object({ enabled: z.array(z.enum(COURIERS)).min(1, 'Keep at leas
 export async function savePartners(db: Db, ctx: AdminCtx, raw: { enabled: string[]; defaultCourier: string }) {
   assertCan(ctx.role, 'settings.write');
   const p = input.safeParse(raw);
-  if (!p.success) throw badRequest(p.error.issues.map((i) => i.message).join('; '));
+  if (!p.success) throw badRequest(explain(p.error));
   if (!p.data.enabled.includes(p.data.defaultCourier)) throw badRequest('The default courier must be switched on');
   const { before, after } = await saveSettings(db, { couriersEnabled: p.data.enabled, defaultCourier: p.data.defaultCourier }, ctx.email);
   await audit(db, ctx, 'delivery.partners', 'settings', '', { enabled: before.couriersEnabled, default: before.defaultCourier }, { enabled: after.couriersEnabled, default: after.defaultCourier });

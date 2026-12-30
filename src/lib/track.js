@@ -62,8 +62,8 @@ export function startHeartbeat() {
 }
 
 /** Phone numbers are sent only when a visitor types one into a form. */
-export function submitLead({ name, phone, via, converted, valuePaise }) {
+export function submitLead({ name, phone, via }) {
   if (!active || !/^[6-9]\d{9}$/.test(phone || '')) return;
   const { vid } = ids();
-  send('/api/v1/lead', { name: (name || '').slice(0, 80), phone, via: via || 'hold', vid, converted: converted || undefined, valuePaise: valuePaise || undefined });
+  send('/api/v1/lead', { name: (name || '').slice(0, 80), phone, via: via || 'hold', vid });
 }

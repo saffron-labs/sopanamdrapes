@@ -11,7 +11,7 @@ import { FestiveDecor } from '../components/festive/Festive';
 const OCCASIONS = [
   ['Bridal', '/bridal.html', 'edit-bridal'],
   ['Festive', '/festive.html', 'edit-festive'],
-  ['Parties', '/occasions.html', 'edit-parties'],
+  ['Parties', '/occasions.html?occasion=parties', 'edit-parties'],
   ['Everyday', '/everyday.html', 'edit-everyday'],
   ['Accessories', '/accessories.html', 'edit-ornaments'],
   ['Styling Room', '/styling-room.html', 'edit-celebrations'],
@@ -82,7 +82,7 @@ export function PhoneHome() {
 
       <div className="ph-sec">
         <h2>Shop by occasion</h2>
-        <Link to="/festive.html">See all</Link>
+        <Link to="/occasions.html">See all</Link>
       </div>
       <div className="ph-cats">
         {OCCASIONS.map(([name, to, img]) => (
@@ -95,7 +95,7 @@ export function PhoneHome() {
 
       <div className="ph-sec">
         <h2>Trending now</h2>
-        <Link to="/festive.html">See all</Link>
+        <Link to="/occasions.html">See all</Link>
       </div>
       <div className="ph-grid">
         {trending.map((s) => (

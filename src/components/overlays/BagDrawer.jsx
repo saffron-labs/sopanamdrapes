@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useShop } from '../../context/ShopContext';
+import { RULES } from '../../data/catalog';
 import { inr } from '../../lib/format';
 import { describeItem } from './BagLine';
 import { RatingBadge } from '../trust/Rating';
@@ -12,7 +13,7 @@ function Upsell({ bag }) {
     return (
       <Link className="bag-upsell" to={`/styling-room.html?style=${bare.sid}`}>
         <b>Complete this saree</b>
-        <span>Pick its accessories in the Styling Room. Two or more pieces: 10% off.</span>
+        <span>Pick its accessories in the Styling Room. {RULES.bundleMinPieces} or more pieces: {RULES.bundlePercent}% off.</span>
         <i aria-hidden="true">→</i>
       </Link>
     );
@@ -67,6 +68,7 @@ export function BagDrawer() {
                   <div className="t">{d.title}</div>
                   <RatingBadge id={d.id} className="in-bag" />
                   <div className="d">{d.detail}</div>
+                  {d.out && <div className="d bag-out">Sold out for now. Remove it to order the rest.</div>}
                   <div className="f">
                     <span>{inr(item.total)}</span>
                     <button type="button" onClick={() => removeItem(i)}>
@@ -90,7 +92,7 @@ export function BagDrawer() {
             <button className="btn bag-go" type="button" onClick={openCheckout}>
               Buy now <span aria-hidden="true">→</span>
             </button>
-            <p className="bag-fine">UPI, cards or cash on delivery. Ships in 24 hours.</p>
+            <p className="bag-fine">{RULES.onlinePayments ? 'UPI, cards or cash on delivery.' : 'Cash on delivery.'} Ships within {RULES.delivery.dispatchDays} working {RULES.delivery.dispatchDays === 1 ? 'day' : 'days'}.</p>
           </>
         )}
       </div>

@@ -128,8 +128,9 @@ export function ProductWizard({ action, steps, summary, hidden, draftKey, clearD
         <span className="sub">Step {i + 1} of {steps.length}</span>
         <span className="actions">
           {editing && canWrite && i !== last ? <button className="btn ghost" type="submit">{submitLabel}</button> : null}
-          {i < last ? <button type="button" className="btn" onClick={() => go(i + 1)}>Next</button>
-            : canWrite ? <button className="btn" type="submit">{submitLabel}</button> : null}
+          {/* The keys keep these two buttons apart: reused, the press on Next would also submit the form. */}
+          {i < last ? <button key="next" type="button" className="btn" onClick={() => go(i + 1)}>Next</button>
+            : canWrite ? <button key="submit" className="btn" type="submit">{submitLabel}</button> : null}
         </span>
       </div>
     </form>

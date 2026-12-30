@@ -2,7 +2,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { db } from '@/db/client';
 import { getLiveSite } from '@/lib/site-content';
-import { withPageMeta } from '@/lib/storefront-meta';
+import { withPageMeta, type ProductMeta } from '@/lib/storefront-meta';
+import { shareProduct } from '@/services/catalogue';
 import { STOREFRONT_SHELL } from '@/generated/storefront-shell';
 
 export const dynamic = 'force-dynamic';
@@ -27,12 +28,17 @@ async function shell(origin: string): Promise<string> {
 
 export async function GET(req: Request, { params }: { params: Promise<{ page: string }> }) {
   const { page } = await params;
-  const origin = new URL(req.url).origin;
+  const { origin, searchParams } = new URL(req.url);
   const html = await shell(origin).catch(() => '');
   if (!html) return Response.redirect(`${origin}/index.html`, 302);
   try {
-    const content = await getLiveSite(db());
-    return new Response(withPageMeta(html, content, page, origin), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=0, s-maxage=30, stale-while-revalidate=120' } });
+    // A saree or accessory shared on WhatsApp shows its own name, price and photo.
+    const id = searchParams.get('id') ?? '';
+    const [content, product] = await Promise.all([
+      getLiveSite(db()),
+      page === 'saree.html' || page === 'accessory.html' ? shareProduct(db(), id).catch((): ProductMeta | null => null) : null,
+    ]);
+    return new Response(withPageMeta(html, content, page, origin, product), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=0, s-maxage=30, stale-while-revalidate=120' } });
   } catch (e) {
     console.error('[storefront page] content unavailable, serving the plain shell', e);
     return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });

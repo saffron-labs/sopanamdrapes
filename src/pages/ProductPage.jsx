@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { track } from '../lib/track';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ORN, RULES, SAREES, SHOTS, SLOT_LABEL, WORLDS, saree as findSaree } from '../data/catalog';
+import { ORN, RULES, SAREES, SHOTS, SLOT_LABEL, WORLDS, lowStock, soldOut, saree as findSaree } from '../data/catalog';
 import { useShop } from '../context/ShopContext';
 import { setPageContext } from '../context/shopperContext';
 import { inr } from '../lib/format';
@@ -18,7 +18,7 @@ import { NotFoundPage } from './NotFoundPage';
 import { waLink } from '../data/site';
 
 /** One line on the weave, by the catalogue's weave key. */
-export const WEAVE_NOTE = {
+const WEAVE_NOTE = {
   zari: 'A rich zari border and pallu, with fine buttas scattered across the body.',
   temple: 'Classic temple border and a heavy contrast pallu, woven to hold its shape all day.',
   floral: 'Soft printed florals on a fluid drape that falls easily and stays light.',
@@ -26,6 +26,9 @@ export const WEAVE_NOTE = {
   thin: 'A clean, narrow border that keeps the look easy and quietly elegant.',
   kasavu: 'The traditional gold kasavu border on soft ivory, made for festive mornings.',
 };
+
+/** What the owner wrote about the saree, else one line on its weave. */
+export const sareeAbout = (s) => s.about || WEAVE_NOTE[s.weave] || 'A versatile drape, chosen in Fort Kochi and ready to wear.';
 
 const CARE = (fabric) =>
   /silk|organza|georgette|chiffon/i.test(fabric)
@@ -69,8 +72,8 @@ function CompleteTheLook({ s }) {
   if (!ids.length) return null;
   const pieces = ids.map((id) => ORN[id]).filter(Boolean);
   const ornTotal = pieces.reduce((sum, o) => sum + o.eff, 0);
-  // Same rule as the Styling Room: two or more ornaments take 10% off the jewellery.
-  const save = pieces.length >= 2 ? Math.round(ornTotal * 0.1) : 0;
+  // Same rule as the Styling Room (lookTotals).
+  const save = pieces.length >= RULES.bundleMinPieces ? Math.round((ornTotal * RULES.bundlePercent) / 100) : 0;
   const total = s.eff + ornTotal - save;
   const to = `/styling-room.html?style=${s.id}`;
 
@@ -153,13 +156,13 @@ export function ProductPage() {
   if (!s) return <NotFoundPage />;
 
   const worlds = WORLDS.filter((w) => s.worlds.includes(w.key));
-  const lowStock = s.stock <= 15;
+  const out = soldOut(s);
 
   return (
     <main id="mainContent" className="pdp" data-ctx={`saree:${s.id}`}>
       <div className="wrap">
         <div className="subpage-crumbs pdp-crumbs">
-          <Link to="/">Home</Link> / <Link to="/#collection">Sarees</Link> / <span>{s.name}</span>
+          <Link to="/">Home</Link> / <Link to="/occasions.html">Sarees</Link> / <span>{s.name}</span>
         </div>
 
         <div className="pdp-main">
@@ -181,17 +184,10 @@ export function ProductPage() {
               )}
             </div>
             <p className="pdp-tax">Inclusive of all taxes</p>
-
-            <p className="pdp-lede">{WEAVE_NOTE[s.weave] || 'A versatile drape, chosen in Fort Kochi and ready to wear.'}</p>
-
-            {lowStock && <p className="pdp-stock">Only {s.stock} left in stock</p>}
-
-            <DeliveryBox />
-            <TrustPills />
-
+            {out ? <p className="pdp-stock">Sold out for now</p> : lowStock(s) && <p className="pdp-stock">Only {s.stock} left in stock</p>}
             <div className="pdp-actions">
-              <button className="btn pdp-buy" type="button" onClick={() => addSareeOnly(s.id)}>
-                Add to bag<span className="pdp-bar-price"> · {inr(s.eff)}</span>
+              <button className="btn pdp-buy" type="button" disabled={out} onClick={() => addSareeOnly(s.id)}>
+                {out ? 'Sold out' : 'Add to bag'}<span className="pdp-bar-price"> · {inr(s.eff)}</span>
               </button>
               <Link
                 className="btn ghost pdp-style"
@@ -202,15 +198,31 @@ export function ProductPage() {
               </Link>
             </div>
 
+            <p className="pdp-lede">{sareeAbout(s)}</p>
+            {s.highlights?.length > 0 && (
+              <ul className="pdp-points">
+                {s.highlights.map((h) => (
+                  <li key={h}>{h}</li>
+                ))}
+              </ul>
+            )}
+
+            <DeliveryBox />
+            <TrustPills />
+
             <dl className="pdp-specs">
-              <div>
-                <dt>Fabric</dt>
-                <dd>{s.fabric}</dd>
-              </div>
-              <div>
-                <dt>Colour</dt>
-                <dd>{s.tone}</dd>
-              </div>
+              {s.fabric && (
+                <div>
+                  <dt>Fabric</dt>
+                  <dd>{s.fabric}</dd>
+                </div>
+              )}
+              {s.tone && (
+                <div>
+                  <dt>Colour</dt>
+                  <dd>{s.tone}</dd>
+                </div>
+              )}
               <div>
                 <dt>Blouse</dt>
                 <dd>{s.blouse}</dd>
