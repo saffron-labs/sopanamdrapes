@@ -20,7 +20,8 @@ const BANNERS = {
   },
   festive: {
     label: 'Festive & celebrations',
-    slide: 'on-dark left',
+    // The woman sits on the left of this photo and the mustard wall on the right is empty: dark words go there.
+    slide: 'on-light right mustard no-shade',
     cta: [
       [
         '#collection',
