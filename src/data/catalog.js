@@ -260,6 +260,10 @@ export const RULES = {
   bundleMinPieces: 2,
   delivery: { dispatchDays: 2, kerala: [2, 4], india: [4, 8] },
   reviewsOpen: true,
+  /** What is set up on the server. The static copy of the site has no server and keeps its browser-only order. */
+  onlinePayments: true,
+  phoneSignIn: true,
+  checkoutOpen: true,
 };
 
 /** Star ratings from approved, verified-buyer reviews: { SA00001: { avg: 4.3, count: 12 } }. Empty until real reviews exist. */

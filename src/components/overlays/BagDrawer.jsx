@@ -91,7 +91,7 @@ export function BagDrawer() {
             <button className="btn bag-go" type="button" onClick={openCheckout}>
               Buy now <span aria-hidden="true">→</span>
             </button>
-            <p className="bag-fine">UPI, cards or cash on delivery. Ships in 24 hours.</p>
+            <p className="bag-fine">{RULES.onlinePayments ? 'UPI, cards or cash on delivery.' : 'Cash on delivery.'} Ships within {RULES.delivery.dispatchDays} working {RULES.delivery.dispatchDays === 1 ? 'day' : 'days'}.</p>
           </>
         )}
       </div>

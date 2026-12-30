@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { GOOGLE_CLIENT_ID, googleEnabled, loadGsi, requestOtpCode, verifyOtpCode } from '../../lib/googleAuth';
+import { RULES } from '../../data/catalog';
+import { waLink } from '../../data/site';
 import { useShop } from '../../context/ShopContext';
 import { WhatsAppGlyph } from './glyphs';
 
@@ -45,7 +47,7 @@ export function GoogleButton({ onCredential }) {
   return (
     <div className="acct-google">
       <div ref={box} className="acct-google-slot" />
-      {failed && <p className="acct-note">Google sign-in could not load. Check your connection, or use WhatsApp below.</p>}
+      {failed && <p className="acct-note">Google sign-in could not load. Check your connection{RULES.phoneSignIn ? ', or use WhatsApp below' : ' and refresh the page'}.</p>}
     </div>
   );
 }
@@ -209,13 +211,30 @@ export function SignInCard() {
       <h3 id="acctSignInTitle" className="sr-only">
         Sign in or create your account
       </h3>
-      {googleEnabled && <GoogleButton onCredential={signInWithGoogle} />}
-      {googleEnabled && (
+      <SignInOptions onGoogle={signInWithGoogle} onPhone={signedIn} defaultPhone={lead?.phone} />
+    </div>
+  );
+}
+
+/** Whatever is set up: Google, a WhatsApp code, or both. With neither, the store takes the order on WhatsApp. */
+export function SignInOptions({ onGoogle, onPhone, defaultPhone, startOpen }) {
+  if (!googleEnabled && !RULES.phoneSignIn) {
+    const link = waLink('Hi Sopanam Drapes, I would like to order');
+    return (
+      <p className="acct-note">
+        Sign-in is being set up.{link && <> <a href={link} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a> and we will help you order.</>}
+      </p>
+    );
+  }
+  return (
+    <>
+      {googleEnabled && <GoogleButton onCredential={onGoogle} />}
+      {googleEnabled && RULES.phoneSignIn && (
         <div className="acct-or" aria-hidden="true">
           <span>or</span>
         </div>
       )}
-      <WhatsAppSignIn onDone={signedIn} defaultPhone={lead?.phone} />
-    </div>
+      {RULES.phoneSignIn && <WhatsAppSignIn onDone={onPhone} defaultPhone={defaultPhone} startOpen={startOpen} />}
+    </>
   );
 }

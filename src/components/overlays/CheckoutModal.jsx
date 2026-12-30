@@ -7,10 +7,9 @@ import { DepotOrderButton } from './DepotOrderButton';
 import { Journey } from './Journey';
 import { waLink } from '../../data/site';
 import { estimate, shortDate } from '../../lib/delivery';
-import { googleEnabled } from '../../lib/googleAuth';
-import { GoogleButton, WhatsAppSignIn } from '../account/SignInCard';
+import { SignInOptions } from '../account/SignInCard';
 import {
-  STATES, addressId, createOrder, dropUnpaidOrder, lineTotals, newKey, payOnline, quoteBag, savedAddresses, serverCheckout, stateForPin, verifyPayment,
+  CheckoutError, STATES, addressId, createOrder, dropUnpaidOrder, lineTotals, newKey, payOnline, quoteBag, savedAddresses, serverCheckout, stateForPin, verifyPayment,
 } from '../../lib/checkout';
 
 const newOrderId = () => 'SD-2026-' + Math.floor(1000 + Math.random() * 9000);
@@ -137,21 +136,21 @@ function Confirmation({ order, onViewOrders }) {
       <div className="checkmark-circle">✓</div>
       <h2>Order placed</h2>
       <p className="lead-confirm">
-        Thank you, {customer.name.split(' ')[0]}. {paymentLine(order)}. Updates will come to +91 {customer.phone} on WhatsApp.
+        Thank you, {customer.name.split(' ')[0]}. {paymentLine(order)}. We will use +91 {customer.phone} for your delivery.
       </p>
       <div className="order-ref-pill">{id}</div>
       <ol className="co-next">
         <li>
-          <b>Today</b>
+          <b>Next</b>
           <span>Your pieces are checked and packed.</span>
         </li>
         <li>
-          <b>Within 24 hours</b>
-          <span>Your parcel leaves our store and we send the tracking link.</span>
+          <b>Within {RULES.delivery.dispatchDays} working {RULES.delivery.dispatchDays === 1 ? 'day' : 'days'}</b>
+          <span>Your parcel leaves our store. The tracking number shows under My orders.</span>
         </li>
         <li>
           <b>Delivery</b>
-          <span>At your door in 4–6 business days{payVal === 'cod' ? ', pay in cash on arrival' : ''}.</span>
+          <span>At your door {order.estDelivery ? `in ${order.estDelivery}` : 'soon after'}{payVal === 'cod' ? ', pay in cash on arrival' : ''}.</span>
         </li>
       </ol>
       <div className="co-total">
@@ -162,7 +161,7 @@ function Confirmation({ order, onViewOrders }) {
       </div>
       <div className="confirm-actions">
         <a className="btn co-wa" href={waLink(waText) || undefined} target="_blank" rel="noopener noreferrer">
-          Get updates on WhatsApp
+          Message us on WhatsApp
         </a>
         <button className="btn ghost" type="button" onClick={onViewOrders}>
           View my orders
@@ -178,14 +177,10 @@ function SignInStep({ phone }) {
   return (
     <div className="checkout-step co-signin acct">
       <h4>Sign in to place your order</h4>
-      <p className="co-lede">We send a one-time code to your WhatsApp. Your order and its updates stay with that number.</p>
-      {googleEnabled && <GoogleButton onCredential={signInWithGoogle} />}
-      {googleEnabled && (
-        <div className="acct-or" aria-hidden="true">
-          <span>or</span>
-        </div>
-      )}
-      <WhatsAppSignIn onDone={signedIn} defaultPhone={phone} startOpen />
+      <p className="co-lede">
+        {RULES.phoneSignIn ? 'We send a one-time code to your WhatsApp. Your order stays with that number.' : 'Your order is saved in your account, so you can follow it any time.'}
+      </p>
+      <SignInOptions onGoogle={signInWithGoogle} onPhone={signedIn} defaultPhone={phone} startOpen />
     </div>
   );
 }
@@ -195,7 +190,13 @@ export function CheckoutModal() {
   const open = overlay === 'checkout';
   const live = serverCheckout;
   const [form, setForm] = useState(EMPTY_FORM);
-  const [pay, setPay] = useState('upi');
+  // The server says whether online payment is set up. Until it is, UPI and cards stay visible as coming soon.
+  const onlineOk = !live || RULES.onlinePayments;
+  const [pay, setPay] = useState(onlineOk ? 'upi' : 'cod');
+  /** promo: the code in use; promoDraft: what is typed in the box. */
+  const [promo, setPromo] = useState('');
+  const [promoDraft, setPromoDraft] = useState('');
+  const [promoErr, setPromoErr] = useState('');
   const [placed, setPlaced] = useState(null);
   const [quote, setQuote] = useState(null);
   const [quoteErr, setQuoteErr] = useState('');
@@ -255,11 +256,17 @@ export function CheckoutModal() {
     if (!open || !live || !bag.length || placed) return;
     let gone = false;
     setQuoteErr('');
-    quoteBag(bag, serverMethod(pay))
+    quoteBag(bag, serverMethod(pay), promo)
       .then((q) => !gone && setQuote(q))
       .catch((e) => {
         if (gone) return;
-        if (pay === 'cod' && e.status === 422) {
+        if (promo && e.code === 'invalid_promo') {
+          // Say why under the box and price the bag without it.
+          setPromoErr(e.message);
+          setPromo('');
+          return;
+        }
+        if (pay === 'cod' && e.status === 422 && onlineOk) {
           // Over the COD limit (or COD switched off): the server's message says why.
           toast(e.message);
           setPay('upi');
@@ -272,25 +279,31 @@ export function CheckoutModal() {
       gone = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, live, bagKey, pay, placed]);
+  }, [open, live, bagKey, pay, placed, promo]);
 
   // An unpaid order belongs to one bag and one way of paying. If either changes, let it go.
   const unpaidFor = useRef('');
   useEffect(() => {
-    const sig = bagKey + pay;
+    const sig = bagKey + pay + promo;
     if (unpaid.current && unpaidFor.current !== sig) {
       dropUnpaidOrder(unpaid.current.order.id);
       unpaid.current = null;
       idemKey.current = newKey();
       setNotice('');
     }
-  }, [bagKey, pay]);
+  }, [bagKey, pay, promo]);
 
+  const cannotPayText = RULES.codEnabled
+    ? `Cash on delivery is available for orders up to ${inr(RULES.codLimitPaise / 100)}, and online payment is coming soon. Message us on WhatsApp for bigger orders`
+    : 'Online payment is coming soon. Message us on WhatsApp to order';
   const bagTotal = bag.reduce((sum, b) => sum + b.total, 0);
   const total = quote ? Math.round(quote.totalPaise / 100) : bagTotal;
   // COD is offered only up to the store's limit. The online price decides, since a COD fee may be added on top.
   const codLimit = RULES.codLimitPaise ? RULES.codLimitPaise / 100 : Infinity;
-  const codOk = RULES.codEnabled && (pay === 'cod' ? true : total <= codLimit);
+  const overLimit = total > codLimit;
+  const codOk = RULES.codEnabled && (pay === 'cod' && onlineOk ? true : !overLimit);
+  /** Nothing can be chosen: the store has no online payment yet and this order is too big for cash. */
+  const cannotPay = live && !onlineOk && !codOk;
   const methods = PAY_METHODS.filter(([v]) => v !== 'cod' || RULES.codEnabled);
 
   const digits = { phone: 10, pin: 6 };
@@ -368,6 +381,7 @@ export function CheckoutModal() {
   async function startLiveOrder() {
     setNotice('');
     if (!account) { toast('Sign in to place your order'); return; }
+    if (cannotPay) { toast(cannotPayText); return; }
     const f = validate();
     if (!f) return;
     if (quoteErr) { toast(quoteErr); return; }
@@ -393,15 +407,22 @@ export function CheckoutModal() {
         setBusy('Saving your order…');
         const id = await addressId(f);
         const note = f.needBy ? `Needed by ${new Date(f.needBy).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}` : undefined;
-        const r = await createOrder({ bag, paymentMethod: serverMethod(pay), addressId: id, note }, idemKey.current);
+        const r = await createOrder({ bag, paymentMethod: serverMethod(pay), addressId: id, note, promoCode: promo }, idemKey.current);
+        if (r.order.status === 'cancelled') {
+          // Never show a finished order as placed. The next press makes a new one.
+          idemKey.current = newKey();
+          throw new CheckoutError('That order was cancelled. Your bag is still here. Press the button to order again', 'conflict', 409);
+        }
         if (r.order.paymentMethod === 'cod') return done(r.order, null);
         if (!r.payment) {
-          // A retry of an order that was already paid (the key matched): nothing left to pay.
-          return done(r.order, r.order.status === 'pending_payment' ? 'processing' : 'paid');
+          // Only the server's word counts: "paid" means Razorpay confirmed the money.
+          if (r.order.paid) return done(r.order, 'paid');
+          idemKey.current = newKey();
+          throw new CheckoutError('We could not start the payment. You have not been charged. Please press the button again', 'payment_failed', 402);
         }
         step = { order: r.order, payment: r.payment };
         unpaid.current = step;
-        unpaidFor.current = bagKey + pay;
+        unpaidFor.current = bagKey + pay + promo;
       }
 
       setBusy('Waiting for payment…');
@@ -417,11 +438,12 @@ export function CheckoutModal() {
     } catch (e) {
       setBusy('');
       setNotice(e.message);
-      if (e.code === 'out_of_stock' || e.code === 'invalid_promo' || e.code === 'unprocessable') {
+      if (e.code === 'invalid_promo') { setPromoErr(e.message); setPromo(''); }
+      if (['out_of_stock', 'invalid_promo', 'unprocessable', 'payment_failed', 'not_found', 'internal'].includes(e.code)) {
         // The order did not go through: start clean and re-price.
         unpaid.current = null;
         idemKey.current = newKey();
-        quoteBag(bag, serverMethod(pay)).then(setQuote).catch(() => {});
+        quoteBag(bag, serverMethod(pay), e.code === 'invalid_promo' ? '' : promo).then(setQuote).catch(() => {});
       }
     }
   }
@@ -435,6 +457,9 @@ export function CheckoutModal() {
     setPlaced(order);
     setForm(EMPTY_FORM);
     setQuote(null);
+    setPromo('');
+    setPromoDraft('');
+    setPromoErr('');
     stateTouched.current = false;
     toast(`Order ${order.id} placed`);
   }
@@ -459,7 +484,7 @@ export function CheckoutModal() {
           <form id="checkoutForm" className="checkout-form" onSubmit={submit} noValidate hidden={!!placed}>
             {!needsSignIn && (
               <>
-                <p className="co-lede">In stock and ready to ship. Orders placed today leave our store within 24 hours.</p>
+                <p className="co-lede">In stock and ready to ship. Orders leave our store within {RULES.delivery.dispatchDays} working {RULES.delivery.dispatchDays === 1 ? 'day' : 'days'}.</p>
                 <div className="checkout-step">
                   <h4>Your details</h4>
                   <div className="form-grid">
@@ -513,12 +538,13 @@ export function CheckoutModal() {
                   <h4>How you&apos;d like to pay</h4>
                   <div className="payment-methods">
                     {methods.map(([value, title, desc]) => {
-                      const off = value === 'cod' && !codOk;
+                      const soon = value !== 'cod' && !onlineOk;
+                      const off = soon || (value === 'cod' && !codOk);
                       return (
                         <label key={value} className={`payment-opt${pay === value ? ' active' : ''}${off ? ' off' : ''}`} aria-disabled={off || undefined}>
                           <input type="radio" name="payMethod" value={value} checked={pay === value} disabled={off || !!busy} onChange={() => setPay(value)} />
                           <span className="pay-title">{title}</span>
-                          <span className="pay-desc">{off ? `For orders up to ${inr(codLimit)}` : desc}</span>
+                          <span className="pay-desc">{soon ? 'Coming soon' : off ? `For orders up to ${inr(codLimit)}` : desc}</span>
                         </label>
                       );
                     })}
@@ -526,8 +552,49 @@ export function CheckoutModal() {
                 </div>
               </>
             )}
+            {live && !needsSignIn && (
+              <div className="co-promo">
+                {promo && quote?.promoCode ? (
+                  <p>
+                    Code <b>{quote.promoCode}</b> applied.{' '}
+                    <button type="button" className="link-btn" onClick={() => { setPromo(''); setPromoDraft(''); }}>
+                      Remove
+                    </button>
+                  </p>
+                ) : (
+                  <>
+                    <label htmlFor="shipPromo">
+                      Promo code <span className="co-opt">optional</span>
+                    </label>
+                    <div className="co-promo-row">
+                      <input
+                        id="shipPromo"
+                        type="text"
+                        autoComplete="off"
+                        autoCapitalize="characters"
+                        maxLength={24}
+                        value={promoDraft}
+                        aria-invalid={!!promoErr}
+                        aria-describedby={promoErr ? 'promoErr' : undefined}
+                        onChange={(e) => { setPromoDraft(e.target.value.toUpperCase()); setPromoErr(''); }}
+                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setPromoErr(''); setPromo(promoDraft.trim()); } }}
+                      />
+                      <button type="button" className="btn ghost" disabled={!promoDraft.trim() || !!busy} onClick={() => { setPromoErr(''); setPromo(promoDraft.trim()); }}>
+                        Apply
+                      </button>
+                    </div>
+                    {promoErr && <small id="promoErr" className="co-promo-err" role="alert">{promoErr}</small>}
+                  </>
+                )}
+              </div>
+            )}
             <Summary bag={bag} quote={live ? quote : null} />
-            {quoteErr && (
+            {cannotPay && !needsSignIn && (
+              <p className="co-alert" role="alert">
+                {cannotPayText}.
+              </p>
+            )}
+            {quoteErr && !cannotPay && (
               <p className="co-alert" role="alert">
                 {quoteErr}
               </p>
@@ -545,12 +612,12 @@ export function CheckoutModal() {
                   pressRef={pressVan}
                   label={label}
                   doneLabel="Order placed"
-                  doneMessage="Order placed. Updates will be sent to your WhatsApp number."
+                  doneMessage="Order placed. You can follow it under My orders."
                   onBeforeOrder={beforeOrder}
                   onDone={finishOrder}
                 />
                 <p className="co-fine" aria-live="polite">
-                  {pay === 'cod' ? 'Order updates are sent to your WhatsApp number.' : live ? 'You pay securely through Razorpay. Order updates come on WhatsApp.' : 'Order updates are sent to your WhatsApp number.'}
+                  {pay === 'cod' ? 'Pay in cash when your parcel arrives.' : live ? 'You pay securely through Razorpay.' : 'We message you to complete the payment.'}
                 </p>
               </div>
             )}

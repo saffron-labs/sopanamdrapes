@@ -35,3 +35,11 @@
 .checkout-modal .payment-opt.off:hover {
   border-color: var(--line);
 }
+
+/* Promo code: a small box above the summary. */
+.co-promo { margin: 4px 0 16px; font-size: 14px; }
+.co-promo label { display: block; margin-bottom: 6px; font-weight: 600; }
+.co-promo-row { display: flex; gap: 8px; }
+.co-promo-row input { flex: 1; min-width: 0; text-transform: uppercase; }
+.co-promo-row .btn { flex: none; padding: 10px 18px; }
+.co-promo-err { display: block; margin-top: 6px; color: var(--warning); }

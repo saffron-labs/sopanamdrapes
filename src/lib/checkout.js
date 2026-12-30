@@ -60,7 +60,7 @@ export function bagToLooks(bag) {
 }
 
 /** Server price for the bag: { lines, subtotalPaise, bundleDiscountPaise, shippingPaise, codFeePaise, totalPaise, stockIssues, ... }. */
-export const quoteBag = async (bag, paymentMethod) => call('/quote', { body: { looks: bagToLooks(bag), paymentMethod } });
+export const quoteBag = async (bag, paymentMethod, promoCode) => call('/quote', { body: { looks: bagToLooks(bag), paymentMethod, ...(promoCode ? { promoCode } : {}) } });
 
 /** What each bag line costs after the server's look discount, in paise, by bag index. */
 export function lineTotals(quote) {
@@ -85,8 +85,8 @@ export async function addressId(form) {
 }
 
 /** Places the order. The same key on a retry returns the same order instead of a second one. */
-export const createOrder = async ({ bag, paymentMethod, addressId: id, note }, key) =>
-  call('/orders', { body: { looks: bagToLooks(bag), paymentMethod, addressId: id, ...(note ? { note } : {}) }, headers: { 'idempotency-key': key } });
+export const createOrder = async ({ bag, paymentMethod, addressId: id, note, promoCode }, key) =>
+  call('/orders', { body: { looks: bagToLooks(bag), paymentMethod, addressId: id, ...(note ? { note } : {}), ...(promoCode ? { promoCode } : {}) }, headers: { 'idempotency-key': key } });
 
 export const verifyPayment = (body) => call('/payments/verify', { body });
 

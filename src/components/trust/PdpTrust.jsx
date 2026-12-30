@@ -73,7 +73,7 @@ export function DeliveryBox() {
         <Truck />
         <span aria-live="polite">
           {pin ? (
-            <><b>Delivery by {shortDate(e.to)}</b><small>Usually {shortDate(e.from)} to {shortDate(e.to)}. Insured, with tracking on WhatsApp</small></>
+            <><b>Delivery by {shortDate(e.to)}</b><small>Usually {shortDate(e.from)} to {shortDate(e.to)}. Insured, with a tracking number in your account</small></>
           ) : (
             <><b>Delivered in {e.min}–{e.max} days</b><small>Enter your pincode for a delivery date. Kerala orders arrive sooner</small></>
           )}

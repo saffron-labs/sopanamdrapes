@@ -1,5 +1,6 @@
 {
   "framework": "nextjs",
   "buildCommand": "bash ../scripts/build-unified.sh",
-  "regions": ["bom1"]
+  "regions": ["bom1"],
+  "crons": [{ "path": "/api/v1/cron/maintenance", "schedule": "30 21 * * *" }]
 }

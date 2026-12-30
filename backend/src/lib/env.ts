@@ -16,7 +16,8 @@ const schema = z.object({
   RAZORPAY_KEY_SECRET: z.string().optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
   GOOGLE_CLIENT_ID: z.string().optional(),
-  OTP_DRIVER: z.enum(['console', 'msg91', 'whatsapp']).default('console'),
+  /** 'off': no phone codes; customers sign in with Google. */
+  OTP_DRIVER: z.enum(['console', 'msg91', 'whatsapp', 'off']).default('console'),
   MSG91_AUTH_KEY: z.string().optional(),
   MSG91_TEMPLATE_ID: z.string().optional(),
   WHATSAPP_TOKEN: z.string().optional(),
@@ -57,8 +58,10 @@ export function env(): Env {
     if (!e.DATABASE_URL) missing.push('DATABASE_URL');
     if (!e.DATA_ENC_KEY) missing.push('DATA_ENC_KEY');
     if (!e.CRON_SECRET) missing.push('CRON_SECRET');
-    if (!e.RAZORPAY_KEY_ID || !e.RAZORPAY_KEY_SECRET || !e.RAZORPAY_WEBHOOK_SECRET) missing.push('RAZORPAY_*');
-    if (e.OTP_DRIVER === 'console') missing.push('OTP_DRIVER (console is dev-only)');
+    // Online payment is optional (cash on delivery only until Razorpay is ready), but never half set up.
+    const rz = [e.RAZORPAY_KEY_ID, e.RAZORPAY_KEY_SECRET, e.RAZORPAY_WEBHOOK_SECRET].filter(Boolean).length;
+    if (rz > 0 && rz < 3) missing.push('RAZORPAY_* (set all three, or none)');
+    if (e.OTP_DRIVER === 'console') missing.push('OTP_DRIVER (console is dev-only; use off for Google sign-in only)');
     if (!e.TRUST_PROXY) missing.push('TRUST_PROXY=1 (needed behind Vercel so rate limits see the real client IP)');
     if (e.STORAGE_DRIVER !== 'supabase' || !e.SUPABASE_URL || !e.SUPABASE_SERVICE_ROLE_KEY) missing.push('STORAGE_DRIVER=supabase + SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY (server disk is not permanent)');
     if (e.SESSION_PEPPER.startsWith('change-me')) missing.push('SESSION_PEPPER (still the example value)');
@@ -67,6 +70,20 @@ export function env(): Env {
   }
   cached = e;
   return e;
+}
+
+/** Online payment is on only with a full set of real-looking keys, so placeholders in the settings keep it off. */
+export function onlinePaymentsReady(): boolean {
+  const e = env();
+  return /^rzp_(test|live)_/.test(e.RAZORPAY_KEY_ID ?? '') && !!e.RAZORPAY_KEY_SECRET && !!e.RAZORPAY_WEBHOOK_SECRET;
+}
+
+/** Whether a phone code can really be sent. The console driver only counts on a developer's machine. */
+export function otpReady(): boolean {
+  const e = env();
+  if (e.OTP_DRIVER === 'msg91') return !!e.MSG91_AUTH_KEY && !!e.MSG91_TEMPLATE_ID;
+  if (e.OTP_DRIVER === 'whatsapp') return !!e.WHATSAPP_TOKEN && !!e.WHATSAPP_PHONE_NUMBER_ID && !!e.WHATSAPP_OTP_TEMPLATE;
+  return e.OTP_DRIVER === 'console' && e.NODE_ENV !== 'production';
 }
 
 export function resetEnvCache() {

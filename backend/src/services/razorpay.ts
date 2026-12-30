@@ -23,11 +23,16 @@ class HttpRazorpay implements RazorpayClient {
   private async call<T>(method: string, path: string, body?: unknown): Promise<T> {
     const { RAZORPAY_KEY_ID: id, RAZORPAY_KEY_SECRET: secret } = env();
     if (!id || !secret) throw new ApiError('internal', 'Payments are not configured');
-    const res = await fetch(`https://api.razorpay.com/v1${path}`, {
+    const request = fetch(`https://api.razorpay.com/v1${path}`, {
       method,
       headers: { Authorization: 'Basic ' + Buffer.from(`${id}:${secret}`).toString('base64'), 'Content-Type': 'application/json' },
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(12_000),
+    });
+    // A refund that times out may still have happened, so its caller must see the raw error (services/refunds.ts).
+    const res = path.endsWith('/refund') ? await request : await request.catch((e) => {
+      console.error('[razorpay]', method, path, e);
+      throw new ApiError('payment_failed', 'We could not reach the payment provider. You have not been charged. Please try again in a minute');
     });
     const text = await res.text();
     if (!res.ok) {

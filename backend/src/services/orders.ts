@@ -11,7 +11,7 @@ import { loadCatalogueForPricing } from './catalogue';
 import { notifyOrderPlaced } from './notify';
 import { sendOrderStage } from './whatsapp';
 import { razorpay } from './razorpay';
-import { env } from '@/lib/env';
+import { env, onlinePaymentsReady } from '@/lib/env';
 import { rowsOf } from '@/lib/sql-rows';
 import { background } from '@/lib/background';
 
@@ -147,14 +147,20 @@ export type CreateOrderInput = {
 };
 
 export type CheckoutResult = {
-  order: { id: string; number: string; status: OrderStatus; totalPaise: number; paymentMethod: 'online' | 'cod' };
+  /** `paid` is the only thing that may be shown as "payment received". */
+  order: { id: string; number: string; status: OrderStatus; totalPaise: number; paymentMethod: 'online' | 'cod'; paid: boolean };
   payment: null | { keyId: string; razorpayOrderId: string; amountPaise: number; currency: 'INR' };
   reused: boolean;
 };
 
+const startingAgain = () => conflict('Your last try is still being set up. Please wait a few seconds and press the button again');
+
 export async function createOrder(db: Db, input: CreateOrderInput): Promise<CheckoutResult> {
   const settings = await getSettings(db, { fresh: true });
   if (!settings.checkoutOpen) throw new ApiError('unprocessable', 'Orders are paused for a short while. Please try again soon');
+  if (input.paymentMethod === 'online' && !onlinePaymentsReady()) throw new ApiError('unprocessable', 'Online payment is coming soon. Please choose cash on delivery');
+  // Unpaid orders whose time is up give their stock back before this one asks for it, whatever the scheduler does.
+  await expireStaleOrders(db).catch((e) => console.error('[orders] expire', e));
 
   if (input.idempotencyKey) {
     const existing = await findByIdempotency(db, input.customer.id, input.idempotencyKey);
@@ -234,7 +240,7 @@ export async function createOrder(db: Db, input: CreateOrderInput): Promise<Chec
 
   if (input.paymentMethod === 'cod') {
     background('notify', () => notifyOrderPlaced(db, created.id));
-    return { order: { ...created, paymentMethod: 'cod' }, payment: null, reused: false };
+    return { order: { ...created, paymentMethod: 'cod', paid: false }, payment: null, reused: false };
   }
 
   // Online: create the Razorpay order OUTSIDE the transaction (no network call while holding row locks).
@@ -244,7 +250,7 @@ export async function createOrder(db: Db, input: CreateOrderInput): Promise<Chec
       await tx.update(orders).set({ razorpayOrderId: rz.id, updatedAt: new Date() }).where(eq(orders.id, created.id));
       await tx.insert(payments).values({ orderId: created.id, provider: 'razorpay', providerOrderId: rz.id, amountPaise: created.totalPaise, status: 'created' });
     });
-    return { order: { ...created, paymentMethod: 'online' }, payment: { keyId: env().RAZORPAY_KEY_ID ?? '', razorpayOrderId: rz.id, amountPaise: created.totalPaise, currency: 'INR' }, reused: false };
+    return { order: { ...created, paymentMethod: 'online', paid: false }, payment: { keyId: env().RAZORPAY_KEY_ID ?? '', razorpayOrderId: rz.id, amountPaise: created.totalPaise, currency: 'INR' }, reused: false };
   } catch (e) {
     await cancelInternal(db, created.id, { type: 'system' }, 'Could not start payment', 'cancel').catch((err) => console.error('[orders] compensation failed', err));
     throw e;
@@ -256,14 +262,28 @@ function isUniqueViolation(e: unknown): boolean {
   return code === '23505';
 }
 
+/**
+ * The order an earlier press with this key made, or null when a new one should be made. A cancelled order (payment could
+ * not start, time ran out, dropped by the shopper) is finished: it gives up its key, so the next press starts afresh
+ * instead of handing back a dead order that looks placed.
+ */
 async function findByIdempotency(db: Db, customerId: string, key: string): Promise<CheckoutResult | null> {
-  const [o] = await db.select().from(orders).where(and(eq(orders.customerId, customerId), eq(orders.idempotencyKey, key)));
+  const mine = and(eq(orders.customerId, customerId), eq(orders.idempotencyKey, key));
+  const [o] = await db.select().from(orders).where(mine);
   if (!o) return null;
-  const order = { id: o.id, number: o.number, status: o.status, totalPaise: o.totalPaise, paymentMethod: o.paymentMethod };
-  const pending = o.status === 'pending_payment' && o.razorpayOrderId;
+  if (o.status === 'cancelled') {
+    await db.update(orders).set({ idempotencyKey: null, updatedAt: new Date() }).where(and(eq(orders.id, o.id), eq(orders.status, 'cancelled')));
+    return null;
+  }
+  // The first press is still asking Razorpay for its payment window: there is nothing to pay with yet, and nothing is paid.
+  if (o.status === 'pending_payment' && !o.razorpayOrderId) throw startingAgain();
+  const order = {
+    id: o.id, number: o.number, status: o.status, totalPaise: o.totalPaise, paymentMethod: o.paymentMethod,
+    paid: o.paymentMethod === 'online' && o.status !== 'pending_payment' && ['paid', 'partially_refunded'].includes(o.paymentStatus),
+  };
   return {
     order, reused: true,
-    payment: pending ? { keyId: env().RAZORPAY_KEY_ID ?? '', razorpayOrderId: o.razorpayOrderId as string, amountPaise: o.totalPaise, currency: 'INR' } : null,
+    payment: o.status === 'pending_payment' ? { keyId: env().RAZORPAY_KEY_ID ?? '', razorpayOrderId: o.razorpayOrderId as string, amountPaise: o.totalPaise, currency: 'INR' } : null,
   };
 }
 
@@ -318,10 +338,11 @@ async function cancelInternal(db: Db, orderId: string, actor: Actor, note: strin
 
     await releaseStock(tx, o.id, stockReason, actor);
     await releasePromo(tx, o.id);
-    const wasPaid = o.paymentStatus === 'paid';
+    // Money we still hold, all of it or what is left after a part refund, goes back.
+    const wasPaid = o.paymentStatus === 'paid' || o.paymentStatus === 'partially_refunded';
     await tx.update(orders).set({
       status: 'cancelled', cancelledAt: new Date(), cancelReason: note.slice(0, 300), reservedUntil: null, updatedAt: new Date(),
-      paymentStatus: wasPaid ? 'refund_pending' : o.paymentMethod === 'online' ? 'failed' : 'unpaid',
+      paymentStatus: wasPaid ? 'refund_pending' : ['refunded', 'refund_pending'].includes(o.paymentStatus) ? o.paymentStatus : o.paymentMethod === 'online' ? 'failed' : 'unpaid',
     }).where(eq(orders.id, o.id));
     await logEvent(tx, o.id, o.status, 'cancelled', actor, note);
     return { wasPaid, id: o.id, prev: o.status };

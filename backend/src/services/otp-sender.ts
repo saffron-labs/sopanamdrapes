@@ -14,6 +14,10 @@ const consoleSender: OtpSender = async (phone, code) => {
   console.info(`[otp:dev] ${phone} -> ${code}`);
 };
 
+const offSender: OtpSender = async () => {
+  throw new ApiError('unprocessable', 'Phone codes are not available yet. Please continue with Google');
+};
+
 const msg91Sender: OtpSender = async (phone, code) => {
   const { MSG91_AUTH_KEY: key, MSG91_TEMPLATE_ID: tpl } = env();
   if (!key || !tpl) throw new Error('MSG91 is not configured');
@@ -52,7 +56,7 @@ export function setOtpSender(s: OtpSender | undefined) {
 }
 
 export async function sendOtp(phone: string, code: string): Promise<void> {
-  const send = override ?? { console: consoleSender, msg91: msg91Sender, whatsapp: whatsappSender }[env().OTP_DRIVER];
+  const send = override ?? { console: consoleSender, msg91: msg91Sender, whatsapp: whatsappSender, off: offSender }[env().OTP_DRIVER];
   try {
     await send(phone, code);
   } catch (e) {
