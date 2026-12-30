@@ -38,7 +38,7 @@
 
 /* An open panel: the page behind it does not scroll, and does not jump when the scrollbar goes. */
 html.sd-lock { overflow: hidden; }
-html.sd-lock body { padding-right: var(--sd-bar, 0px); }
+html.sd-lock body { padding-right: calc(max(16px, env(safe-area-inset-right, 0px)) + var(--sd-bar, 0px)); }
 
 /* Payment choices: the name over its hint, in the middle of the row. */
 .checkout-modal .payment-opt .pay-words { display: block; min-width: 0; }
