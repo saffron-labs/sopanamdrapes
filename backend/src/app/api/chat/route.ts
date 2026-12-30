@@ -2,6 +2,7 @@
 // Calls Vercel AI Gateway's OpenAI-compatible endpoint. Auth: AI_GATEWAY_API_KEY if set, otherwise the
 // deployment's OIDC token. If anything fails the page falls back to its on-device stylist, so errors stay quiet.
 import { db } from '@/db/client';
+import { sakhiAiOn } from '@/lib/env';
 import { ApiError } from '@/lib/errors';
 import { errorResponse, json, readTextCapped } from '@/lib/http';
 import { enforceRateLimit } from '@/lib/rate-limit';
@@ -105,6 +106,7 @@ async function callAi(target: AiTarget, messages: ReturnType<typeof toGatewayMes
 }
 
 export async function GET(req?: Request): Promise<Response> {
+  if (!sakhiAiOn()) return json({ ok: true, provider: 'off' }, 200, NO_STORE);
   const target = aiTarget();
   const info = { ok: true, model: target?.model ?? SAKHI_MODEL, provider: target?.provider ?? 'none' };
   // /api/chat?check=1 sends one tiny test question, so a set-up problem shows without digging in logs.
@@ -121,6 +123,7 @@ export async function GET(req?: Request): Promise<Response> {
 export async function POST(req: Request): Promise<Response> {
   try {
     if (!isTrustedOrigin(req.headers)) throw new ApiError('forbidden', 'Request blocked');
+    if (!sakhiAiOn()) return json({ error: 'ai-off' }, 503, NO_STORE); // the simple Sakhi: no AI call at all
     await enforceRateLimit(db(), `api:chat:${clientIp(req.headers)}`, 40, 600);
 
     const target = aiTarget(req.headers.get('x-vercel-oidc-token'));

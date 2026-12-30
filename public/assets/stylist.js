@@ -1,11 +1,13 @@
 /* Sakhi, the Sopanam Drapes stylist.
+   The simple version is on by default: greeting, details, suggestions, ready-made questions, and no AI call at all.
+   The AI version below comes back when the server says so (SAKHI_AI=on, sent as rules.sakhiAi).
    Works in two layers: an on-device styling engine (always on, instant) and the AI stylist at /api/chat
    for open questions. If the AI is unreachable, the engine answers on its own. */
 (function(){
 'use strict';
 const $=s=>document.querySelector(s), inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const qs=new URLSearchParams(location.search), EMBED=qs.get('embed')==='1', FROM=qs.get('from')||'', ROOM=qs.get('room')==='1';
+const qs=new URLSearchParams(location.search), EMBED=qs.get('embed')==='1', FROM=qs.get('from')||'', ROOM=qs.get('room')==='1', ITEM=/^(SA|OR)\d{5}$/.test(qs.get('item')||'')?qs.get('item'):'';
 let stage='';
 const roomUrl=L=>'styling-room.html?style='+L.s.id+'&sel='+Object.values(L.sel).filter(Boolean).join(',');
 function toStage(L){try{parent.postMessage({type:'sd-look',sid:L.s.id,sel:L.sel},location.origin)}catch(e){}}
@@ -41,20 +43,51 @@ const S=id=>SAREES.find(s=>s.id===id);
 // The sarees above are the ones Sakhi knows how to style. The owner can take one off sale or change its price in the
 // admin, so she reads the live catalogue and suggests only what can be bought. With no answer (the demo has no server)
 // every saree counts, and nothing is promised about online payment.
-let onSaleIds=null, onlinePay=false;
+let onSaleIds=null, onlinePay=false, aiOn=false, shopDown=false;
+const SHOPRULES={bundlePercent:10,bundleMinPieces:2,returnWindowDays:7,codEnabled:true,codLimitPaise:0,delivery:null};
+const CONTACT={email:'hi@sopanamdrapes.com',phone:'+91 99623 56655'};
+const waHref=()=>'https://wa.me/'+CONTACT.phone.replace(/\D/g,'');
 const onSale=s=>!!s&&(!onSaleIds||onSaleIds.has(s.id));
 const SHOP=()=>SAREES.filter(onSale);
-const shopReady=API[0]!=='/'?Promise.resolve():(async()=>{
-  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),4000);
+const BLOUSE={stitched:'Stitched blouse',unstitched:'Unstitched blouse piece',none:'Saree only, pair any blouse'};
+const upload=u=>typeof u==='string'&&/^https?:\/\//.test(u)?u:null;
+const PHOTO=(s,v)=>s.photos&&(s.photos[v||'main']||(s.own?s.photos.main:null))||(s.own?'img/bg-lotus-motif.png':`img/${s.id}${v?'-'+v:''}.jpg`);
+const SHOTS=s=>['close','back','pallu','detail'].filter(v=>!s.own||s.photos[v]);
+const OPIC=id=>ORN[id]&&ORN[id][3]&&ORN[id][3].img||(/^OR000(0\d|1\d|2[01])$/.test(id)?`img/orn/${id}-s.jpg`:'img/bg-lotus-motif.png');
+const PAGE=id=>(id[0]==='S'?'saree':'accessory')+'.html?id='+id;
+const TOP=EMBED?' target="_top"':'';
+// What a fabric is like, from the name the owner typed. Nothing is guessed when it is empty.
+const KIND=f=>/kan(j|ch)|banaras|benaras/i.test(f)?'heavy':/chiffon|georgette|crepe/i.test(f)?'fluid':/organza|cotton|kasavu|linen/i.test(f)?'crisp':/silk/i.test(f)?'medium':'';
+const HUE=t=>[[/wine|burgundy/i,'wine'],[/maroon|red|crimson/i,'maroon'],[/green|emerald/i,'emerald'],[/peach|coral|pink|blush/i,'peach'],[/blue|navy/i,'blue'],[/mustard|gold|yellow/i,'mustard'],[/ivory|white|cream/i,'ivory'],[/rust|orange|brown/i,'rust']].reduce((a,[re,k])=>a||(re.test(t)?k:null),null);
+async function loadShop(){
+  shopDown=false;
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),6000);
   try{
     const r=await fetch('/api/v1/catalog',{credentials:'omit',signal:ctl.signal});
     const d=r.ok?await r.json():null;
-    if(!d||!Array.isArray(d.sarees))return;
+    if(!d||!Array.isArray(d.sarees)){shopDown=true;return}
+    const R=d.rules||{};
+    for(const k in SHOPRULES)if(R[k]!==undefined)SHOPRULES[k]=R[k];
+    onlinePay=!!R.onlinePayments;aiOn=R.sakhiAi===true;
+    if(d.support){if(d.support.email)CONTACT.email=d.support.email;if(d.support.phone)CONTACT.phone=d.support.phone}
+    (d.ornaments||[]).forEach(x=>{if(!SLOT_LABEL[x.slot])return;
+      ORN[x.id]=[x.slot,x.name,x.pricePaise/100,{img:upload((x.images||[])[0]),material:x.material||'',highlights:x.highlights||[],stock:!!x.inStock}];
+      if(!ORN_INFO[x.id])ORN_INFO[x.id]=[2,'gold',(x.highlights||[])[0]||'']});
+    if(Array.isArray(d.ornaments))SLOTS.forEach(([k])=>SLOT_OPTS[k]=d.ornaments.filter(x=>x.slot===k&&x.inStock).map(x=>x.id));
     onSaleIds=new Set(d.sarees.map(x=>x.id));
-    d.sarees.forEach(x=>{const s=S(x.id);if(!s)return;s.mrp=x.mrpPaise/100;s.eff=x.pricePaise/100;s.stock=x.inStock?(x.left||s.stock||1):0});
-    onlinePay=!!(d.rules&&d.rules.onlinePayments);
-  }catch(e){}finally{clearTimeout(to)}
-})();
+    d.sarees.forEach(x=>{
+      let s=S(x.id);const f=String(x.fabric||'').trim().replace(/^kan(j|ch)[a-z]*(v|p)[a-z]*m( (pure )?silk)?$/i,'Kanjivaram silk');
+      if(!s){s={id:x.id,own:true,hex:'#e9e1d6',feel:KIND(f),border:''};SAREES.push(s)}
+      const v=x.views||{};
+      Object.assign(s,{name:x.name,tone:x.colour||'',fabric:f,mrp:x.mrpPaise/100,eff:x.pricePaise/100,stock:x.inStock?(x.left||99):0,blouse:BLOUSE[x.blouseType]||BLOUSE.unstitched,worlds:(x.worlds||[]).map(w=>w==='celebrations'?'festive':w==='parties'?'occasions':w),tags:(x.tags||[]).join(' ').toLowerCase(),
+        photos:{main:upload(v.model)||upload((x.images||[])[0]),close:upload(v.close),back:upload(v.back),pallu:upload(v.pallu),detail:upload(v.detail)}});
+      const look={};((d.defaultLooks||{})[x.id]||[]).forEach(o=>{if(ORN[o])look[ORN[o][0]]=o});
+      if(s.own||Object.keys(look).length)s.combo=look;
+      if(s.own){s.col=HUE(s.tone);for(const o in OCC_FIT)OCC_FIT[o][s.id]=inGroup(s,o)?.9:.4;NOTES[s.id]=noteFor(s)}
+    });
+  }catch(e){shopDown=true}finally{clearTimeout(to)}
+}
+let shopReady=Promise.resolve();
 
 /* ---------- styling knowledge ---------- */
 const TONES=[
@@ -147,23 +180,24 @@ function bodyFit(s,p){
     else if(s.feel==='heavy'){v-=.06;why='A heavy silk on a petite frame looks best with slim pleats, a pleated pallu and a small heel.'}
     else if(s.border==='slim'){v+=.06;why='The slim border keeps the line long on a petite frame.'}
   }else if(h>=168){
-    if(s.border==='wide'||s.feel==='heavy'){v+=.1;why='Your height carries a wide border and a full, open pallu beautifully.'}
+    if(s.border==='wide'||s.feel==='heavy'){v+=.1;why=s.own?'Your height carries a rich silk and a full, open pallu beautifully.':'Your height carries a wide border and a full, open pallu beautifully.'}
     else why='At your height you can wear the pallu open and long.';
   }
   if(b==='curvy'||b==='plus'){
     if(s.feel==='fluid'){v+=.1;why='Fluid '+s.fabric.toLowerCase()+' follows your shape softly instead of adding volume.'}
     else if(s.feel==='crisp'){v-=.1;why=why||'Crisp '+s.fabric.toLowerCase()+' holds volume, so keep the pleats narrow and the pallu pinned.'}
   }else if(b==='slim'||b==='petite'&&!h){
-    if(s.feel==='crisp'||s.feel==='heavy'){v+=.08;why=why||s.fabric+' adds body and structure to a slim frame.'}
+    if(s.feel==='crisp'||s.feel==='heavy'){v+=.08;why=why||(s.fabric||'This saree')+' adds body and structure to a slim frame.'}
   }
   return {v:Math.max(0,Math.min(1,v)),why};
 }
 function colorFit(s,p){
   const fav=Array.isArray(p.colours)&&p.colours.includes(s.col)?.06:0; // colours picked in My Account > Style profile
-  if(!p.skinTone)return {v:Math.min(1,.85+fav),why:null};
-  const t=COLOR_FIT[s.col];let v=(t[p.skinTone]||.85)+fav;
+  const t=COLOR_FIT[s.col];
+  if(!p.skinTone||!t)return {v:Math.min(1,.85+fav),why:null};
+  let v=(t[p.skinTone]||.85)+fav;
   if(p.undertone==='warm')v+=t.warm;if(p.undertone==='cool')v+=t.cool;
-  return {v:Math.max(0,Math.min(1,v)),why:COLOR_WHY[s.col](p.skinTone)};
+  return {v:Math.max(0,Math.min(1,v)),why:s.own?null:COLOR_WHY[s.col](p.skinTone)};
 }
 function pickOrnaments(s,p,overrideSlots){
   const occ=p.occasion||'festival';
@@ -181,23 +215,25 @@ function pickOrnaments(s,p,overrideSlots){
   useSlots.forEach(k=>{
     let id=set[k]||s.combo[k]||null;
     if(!id){id={necklace:'OR00001',bangles:'OR00004',earrings:'OR00009',ring:'OR00010',anklet:'OR00015',bracelet:'OR00016',waistband:'OR00019'}[k]}
+    if(!SLOT_OPTS[k].includes(id)&&SLOT_OPTS[k].length===0)return;
     if(k==='necklace'&&style!=='pearl'&&(s.col==='emerald'||s.col==='blue')&&!p.jewellery&&occ!=='bride')id=s.combo.necklace||id;
+    if(!SLOT_OPTS[k].includes(id))id=SLOT_OPTS[k][0]; // sold out or taken off sale
     out[k]=id;
   });
   if(style==='oxidised'&&useSlots.includes('necklace')&&!set.necklace)delete out.necklace;
   return {sel:out,style};
 }
 function totals(s,sel){
-  const ids=Object.values(sel),sum=ids.reduce((a,id)=>a+ORN[id][2],0),save=ids.length>=2?Math.round(sum*.10):0;
+  const ids=Object.values(sel),sum=ids.reduce((a,id)=>a+ORN[id][2],0),save=ids.length>=SHOPRULES.bundleMinPieces?Math.round(sum*SHOPRULES.bundlePercent/100):0;
   return {ids,sum,save,total:s.eff+sum-save,mrpSave:s.mrp-s.eff};
 }
-function fitBudget(s,sel,budget){
+function fitBudget(s,sel,budget,keep){
   if(!budget)return {sel,trimmed:[]};
   const order=['waistband','bracelet','anklet','ring','necklace','bangles','earrings'];
   const out={...sel},trimmed=[];
-  for(const k of order){if(totals(s,out).total<=budget)break;if(out[k]){trimmed.push(SLOT_LABEL[k].toLowerCase());delete out[k]}}
+  for(const k of order){if(totals(s,out).total<=budget)break;if(out[k]&&out[k]!==keep){trimmed.push(SLOT_LABEL[k].toLowerCase());delete out[k]}}
   // try a cheaper option per slot before giving up
-  if(totals(s,out).total>budget){Object.keys(out).forEach(k=>{const cheap=SLOT_OPTS[k].slice().sort((a,b)=>ORN[a][2]-ORN[b][2])[0];out[k]=cheap})}
+  if(!keep&&totals(s,out).total>budget){Object.keys(out).forEach(k=>{const cheap=SLOT_OPTS[k].slice().sort((a,b)=>ORN[a][2]-ORN[b][2])[0];out[k]=cheap})}
   return {sel:out,trimmed};
 }
 function drapeTips(s,p){
@@ -232,15 +268,18 @@ function recommend(p,opts){
   }).sort((a,b)=>b.score-a.score);
   return ranked.slice(0,opts.n||3).map((r,i)=>buildLook(r,p,i));
 }
-function buildLook(r,p,i,forcedSel){
+function buildLook(r,p,i,forcedSel,keep){
   const s=r.s;let {sel,style}=pickOrnaments(s,p);
   if(forcedSel)sel=forcedSel;
-  const fb=fitBudget(s,sel,p.budget);sel=fb.sel;
+  if(keep)sel={...sel,[ORN[keep][0]]:keep};
+  const fb=fitBudget(s,sel,p.budget,keep);sel=fb.sel;
   const why=[];
   if(r.c.why)why.push(r.c.why);
-  if(p.occasion){const o=OCC_FIT[p.occasion][s.id]||0;why.push(o>=.9?occWhy(s,p.occasion):o>=.7?'Right for '+OCC_LABEL[p.occasion].toLowerCase()+': dressy without trying too hard.':'A lighter take on '+OCC_LABEL[p.occasion].toLowerCase()+'.')}
+  if(p.occasion&&!aiOn)why.push(groupWhy(s,p.occasion));
+  else if(p.occasion){const o=OCC_FIT[p.occasion][s.id]||0;why.push(o>=.9?occWhy(s,p.occasion):o>=.7?'Right for '+OCC_LABEL[p.occasion].toLowerCase()+': dressy without trying too hard.':'A lighter take on '+OCC_LABEL[p.occasion].toLowerCase()+'.')}
   if(r.b.why)why.push(r.b.why);
-  if(why.length<2)why.push(s.fabric+', '+s.tone.toLowerCase()+'. '+(s.feel==='heavy'?'A saree you will keep for years.':'Easy to carry through a long day.'));
+  if(why.length<2&&s.own)why.push(NOTES[s.id].one);
+  else if(why.length<2)why.push(s.fabric+', '+s.tone.toLowerCase()+'. '+(s.feel==='heavy'?'A saree you will keep for years.':'Easy to carry through a long day.'));
   const match=Math.round(Math.min(98,62+r.score*36));
   const notes=[];
   if(fb.trimmed.length)notes.push('Kept to your budget by leaving out the '+fb.trimmed.join(', ')+'.');
@@ -313,39 +352,41 @@ function lookCard(L,key){
   const s=L.s,t=totals(s,L.sel);
   looks[key]=L;
   const pieces=SLOTS.filter(([k])=>L.sel[k]).map(([k,l])=>{const id=L.sel[k],o=ORN[id];
-    return `<button class="lk-pc" data-swap="${key}|${k}" title="${esc(o[1])} · ${inr(o[2])}. Tap to try another ${l.toLowerCase()}" aria-label="${esc(o[1])}, ${l}, ${inr(o[2])}. Tap to swap"><img src="img/orn/${id}-s.jpg" alt="" loading="lazy"></button>`}).join('');
+    return `<button class="lk-pc" data-swap="${key}|${k}" title="${esc(o[1])} · ${inr(o[2])}. Tap to try another ${l.toLowerCase()}" aria-label="${esc(o[1])}, ${l}, ${inr(o[2])}. Tap to swap"><img src="${esc(OPIC(id))}" alt="" loading="lazy"></button>`}).join('');
   const isSaved=saved.some(x=>x.key===sig(L));
   const saving=t.save+t.mrpSave;
   return `<article class="lk" data-key="${key}">
-   <div class="lk-ph"><img src="img/${s.id}.jpg" alt="${esc(s.name+', '+s.tone)}" loading="lazy">${L.rank===0?'<span class="lk-badge">Best match</span>':''}</div>
+   <div class="lk-ph"><a href="${PAGE(s.id)}"${TOP} tabindex="-1" aria-hidden="true"><img src="${esc(PHOTO(s))}" alt="" loading="lazy"></a>${L.near?'<span class="lk-badge near">Nearest</span>':L.rank===0?'<span class="lk-badge">Best match</span>':''}</div>
    <div class="lk-head">
-    <div class="lk-meta"><span class="lk-score">${L.match}% match</span>${s.stock<=14?`<span class="lk-low">Only ${s.stock} left</span>`:''}</div>
-    <h4>${esc(s.name)}</h4>
-    <p class="lk-tone">${esc(s.tone)} · ${esc(s.fabric)}</p>
+    <div class="lk-meta">${aiOn?`<span class="lk-score">${L.match}% match</span>`:''}${s.stock<=14?`<span class="lk-low">Only ${s.stock} left</span>`:''}</div>
+    <h4><a href="${PAGE(s.id)}"${TOP}>${esc(s.name)}</a></h4>
+    <p class="lk-tone">${esc([s.tone,s.fabric].filter(Boolean).join(' · '))}</p>
     <p class="lk-why">${esc(L.why[0]||'')}</p>
-    <div class="lk-views" role="group" aria-label="More photos of this saree">${[['','Full view'],...[['close','Close-up'],['back','Back'],['pallu','Pallu'],['detail','The weave']]].map(([k,l],i)=>`<button data-lkview="${key}|${k}" aria-pressed="${i===0}" title="${l}" aria-label="${l}"><img src="img/${s.id}${k?'-'+k:''}.jpg" alt="" loading="lazy"></button>`).join('')}</div>
+    <div class="lk-views"${SHOTS(s).length?'':' hidden'} role="group" aria-label="More photos of this saree">${[['','Full view'],...[['close','Close-up'],['back','Back'],['pallu','Pallu'],['detail','The weave']].filter(x=>SHOTS(s).includes(x[0]))].map(([k,l],i)=>`<button data-lkview="${key}|${k}" aria-pressed="${i===0}" title="${l}" aria-label="${l}"><img src="${esc(PHOTO(s,k))}" alt="" loading="lazy"></button>`).join('')}</div>
    </div>
    <div class="lk-rest">
     ${pieces?`<div class="lk-orn"><span>Styled with</span><div class="lk-pcs">${pieces}</div></div>`:''}
-    <div class="lk-price"><b>${inr(t.total)}</b><span>full look${t.ids.length?' · '+(t.ids.length+1)+' pieces':''}</span>${saving?`<em>Save ${inr(saving)}</em>`:''}</div>
+    <div class="lk-price"><b>${inr(t.total)}</b><span>${t.ids.length?'full look · '+(t.ids.length+1)+' pieces':'saree only'}</span>${saving?`<em>Save ${inr(saving)}</em>`:''}</div>
     <div class="lk-acts">
-     ${ROOM?`<button class="btn lk-add" data-stage="${key}">See it on the stage</button>`:`<a class="btn lk-add" href="${roomUrl(L)}" target="${EMBED?'_top':'_self'}">Open in the Styling Room</a>`}
+     ${ROOM?`<button class="btn lk-add" data-stage="${key}">See it on the stage</button>`:aiOn?`<a class="btn lk-add" href="${roomUrl(L)}" target="${EMBED?'_top':'_self'}">Open in the Styling Room</a>`:`<a class="btn lk-add" href="${PAGE(s.id)}"${TOP}>See this saree</a>`}
      <button class="lk-ic" data-addlook="${key}" aria-label="Add look to bag" title="Add look to bag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8.5h13l-1 11h-11z"/><path d="M9 8.5V7a3 3 0 016 0v1.5"/></svg></button>
      <button class="lk-ic" data-save="${key}" aria-pressed="${isSaved}" aria-label="${isSaved?'Saved':'Save look'}" title="Save look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0112 7.4 4.3 4.3 0 0119.5 10c0 5.6-7.5 10-7.5 10z"/></svg></button>
      <button class="lk-ic" data-share="${key}" aria-label="Share on WhatsApp" title="Share on WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/></svg></button>
     </div>
+    ${aiOn||ROOM?'':`<a class="lk-link" href="${roomUrl(L)}"${TOP}>Try it in the Styling Room</a>`}
     <details class="lk-more"><summary>Why it suits you &amp; how to wear it</summary>
      <div class="lk-more-in">
       <h5>Why it suits you</h5><ul>${L.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
       <h5>How to wear it</h5><ul>${L.tips.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
-      <h5>Price</h5><ul><li>Saree ${inr(s.eff)}${s.mrp>s.eff?' (was '+inr(s.mrp)+')':''} · ${esc(s.blouse)}</li>${t.ids.map(id=>`<li>${esc(ORN[id][1])} ${inr(ORN[id][2])}</li>`).join('')}${t.save?'<li>10% off accessories when bought as a look</li>':''}${L.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
+      <h5>Price</h5><ul><li>Saree ${inr(s.eff)}${s.mrp>s.eff?' (was '+inr(s.mrp)+')':''} · ${esc(s.blouse)}</li>${t.ids.map(id=>`<li>${esc(ORN[id][1])} ${inr(ORN[id][2])}</li>`).join('')}${t.save?'<li>'+SHOPRULES.bundlePercent+'% off accessories when bought as a look</li>':''}${L.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
      </div>
     </details>
    </div></article>`;
 }
-let lookSeq=0;
+let lookSeq=0,topPick=null;
 function showLooks(list,intro){
   const first=intro?say(intro):null;
+  topPick=list[0].s;
   const wrap=document.createElement('div');wrap.className='looks';
   wrap.innerHTML=list.map(L=>lookCard(L,'L'+(++lookSeq))).join('');
   log.appendChild(wrap);
@@ -366,22 +407,25 @@ function startQuiz(fromStep){
 function curStep(){return log.querySelector('.step.live')}
 function nextStep(force){
   if(!quiz)return;
-  while(!force&&quiz.i<quiz.steps.length&&!quiz.single&&profile[quiz.steps[quiz.i]]!==undefined)quiz.i++;
-  if(quiz.i>=quiz.steps.length){quiz=null;return styleNow()}
+  while(!force&&aiOn&&quiz.i<quiz.steps.length&&!quiz.single&&profile[quiz.steps[quiz.i]]!==undefined)quiz.i++;
+  if(quiz.i>=quiz.steps.length){quiz=null;return aiOn?styleNow():suggest()}
   renderStep(quiz.steps[quiz.i]);
 }
 function stepShell(title,note,body,skip){
   const old=curStep();if(old)old.remove();
   const n=quiz?quiz.steps.length:1,i=quiz?quiz.i:0,single=!quiz||quiz.single;
   const d=document.createElement('div');d.className='step live';
-  d.innerHTML=`<div class="step-top">${single?'<span class="step-count">Update your details</span>':`<button class="step-back" data-back="1" ${i===0?'disabled':''} aria-label="Previous question"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button><span class="step-count">${i+1} of ${n}</span><span class="step-bar" aria-hidden="true"><i style="width:${Math.round((i+1)/n*100)}%"></i></span>`}${skip||single?`<button class="step-skip" data-skip="1">${single?'Cancel':'Skip'}</button>`:''}</div>
+  d.innerHTML=`<div class="step-top">${single?'<span class="step-count">Update your details</span>':`<button class="step-back" data-back="1" ${i===0?'disabled':''} aria-label="Previous question"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button><span class="step-count">${i+1} of ${n}</span><span class="step-bar" aria-hidden="true"><i style="width:${Math.round((i+1)/n*100)}%"></i></span>`}${single&&!aiOn&&profile[quiz.steps[0]]?'<button class="step-skip" data-clear="1">Clear</button>':''}${skip||single?`<button class="step-skip" data-skip="1">${single?'Cancel':'Skip'}</button>`:''}</div>
   <h3>${title}</h3>${note?`<p class="q-note">${note}</p>`:''}${body}`;
+  const v=quiz?profile[quiz.steps[quiz.i]]:undefined;if(v!==undefined&&v!==null)d.querySelectorAll('[data-ans]').forEach(b=>{if(b.dataset.ans.split('|')[1]===String(v))b.setAttribute('aria-pressed','true')});
+  stepAt=Date.now();
   log.appendChild(d);scrollDown();return d;
 }
+let stepAt=0;
 function renderStep(k){
   chips([]);
   if(k==='occasion')stepShell('What are you dressing for?','',`<div class="opts g2">${OCC.map(o=>`<button class="opt" data-ans="occasion|${o.k}">${o.label}<small>${o.note}</small></button>`).join('')}</div>`);
-  if(k==='skinTone')stepShell('Which is closest to your skin tone?','So I pick shades that make yours glow.',`<div class="tones">${TONES.map(t=>`<button class="tone" data-ans="skinTone|${t.k}"><span style="background:${t.hex}"></span>${t.label}</button>`).join('')}</div><button class="step-alt" data-photo="skin"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.5"/><circle cx="12" cy="12.5" r="3.4"/></svg>Not sure? Read it from a selfie</button>`,true);
+  if(k==='skinTone')stepShell('Which is closest to your skin tone?','So I pick shades that make yours glow.',`<div class="tones">${TONES.map(t=>`<button class="tone" data-ans="skinTone|${t.k}"><span style="background:${t.hex}"></span>${t.label}</button>`).join('')}</div><button class="step-alt" data-photo="skin"${aiOn?'':' hidden'}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.5"/><circle cx="12" cy="12.5" r="3.4"/></svg>Not sure? Read it from a selfie</button>`,true);
   if(k==='undertone')stepShell('Gold or silver: which looks better on you?','',`<div class="opts g3"><button class="opt" data-ans="undertone|warm">Gold<small>Warm</small></button><button class="opt" data-ans="undertone|cool">Silver<small>Cool</small></button><button class="opt" data-ans="undertone|neutral">Both<small>Neutral</small></button></div>`,true);
   if(k==='heightCm'){const v=profile.heightCm||160;const d=stepShell('How tall are you?','It decides the border width and how to wear the pallu.',`<div class="height"><output>${fmtH(v)}</output><input type="range" min="140" max="190" step="1" value="${v}" aria-label="Height in centimetres"><div class="scale"><span>4′7″</span><span>5′3″</span><span>6′3″</span></div></div><button class="btn step-go" data-hset="x">Continue</button>`,true);
     const r=d.querySelector('input[type=range]');r.addEventListener('input',()=>{d.querySelector('output').textContent=fmtH(+r.value)});d._range=r;}
@@ -401,6 +445,7 @@ function labelFor(k,v){
   return v;
 }
 function answer(k,v,el){
+  if(!aiOn)return answerSimple(k,v,el);
   const step=el&&el.closest('.step');if(step)step.remove();
   if(v===null){if(!(quiz&&quiz.single)){profile[k]=null;me('Skip')}}else{profile[k]=v;me(labelFor(k,v))}
   saveProfile();
@@ -423,6 +468,7 @@ async function styleNow(intro){
 
 /* ---------- AI ---------- */
 async function askAI(text,image){
+  if(!aiOn)return null;
   const payload={messages:history.slice(-14),profile,page:FROM,shown,stage,context:describeHere()};
   const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),20000);
   try{
@@ -444,6 +490,7 @@ function applyProfile(up){
 
 /* ---------- main send ---------- */
 async function send(text,image){
+  if(!aiOn)return;
   text=text.trim();if(!text&&!image)return;
   hideHello();
   quiz=null;chips([]);
@@ -515,6 +562,142 @@ function moreOptions(){
   chips(['Go back to my best match','Make it cheaper','Lighter jewellery']);
 }
 
+/* ---------- the simple version: greeting, details, suggestions, ready-made questions ---------- */
+const hasDetails=()=>Object.keys(profile).some(k=>profile[k]);
+const GROUPS={bride:['bridal'],'wedding-guest':['occasions','bridal'],'onam-vishu':['festive'],festival:['festive'],party:['occasions'],temple:['festive'],office:['everyday'],everyday:['everyday']};
+const GROUP_LABEL={bridal:'bridal',festive:'festive',occasions:'occasions',everyday:'everyday'};
+/** Did the owner put this saree in the group for the occasion? The demo has no groups, so the built-in fit counts there. */
+function inGroup(s,occ){
+  if(!s.worlds)return (OCC_FIT[occ][s.id]||0)>=.7;
+  return (GROUPS[occ]||[]).some(g=>s.worlds.includes(g));
+}
+function groupWhy(s,occ){
+  if(!s.worlds)return 'Right for '+OCC_LABEL[occ].toLowerCase()+'.';
+  const g=(GROUPS[occ]||[]).find(x=>s.worlds.includes(x));
+  return g?`From the shop’s ${GROUP_LABEL[g]} sarees.`:`The nearest I have for ${OCC_LABEL[occ].toLowerCase().replace(/^my /,'your ')}.`;
+}
+/** What Sakhi may say about a saree the owner added: only what the fabric he typed tells. */
+function noteFor(s){
+  const k={heavy:'holds crisp pleats and suits a big day',fluid:'is light and falls close to the body',crisp:'is light and holds its shape',medium:'drapes softly and is easy to carry'}[s.feel];
+  const one=s.fabric&&k?s.fabric.replace(/^./,c=>c.toUpperCase())+' '+k+'.':'Open its page for all the photos and details.';
+  return {one,feel:one,drape:'',blouse:'',back:'',pallu:'',weave:one,care:'',best:'special days',jewel:''};
+}
+function helloSimple(back){
+  const sub=subject(),d=document.createElement('div');d.className='sk-hello';
+  const last=[profile.occasion&&OCC_LABEL[profile.occasion],profile.skinTone&&TONE(profile.skinTone)&&TONE(profile.skinTone).label.toLowerCase()+' skin',profile.heightCm&&fmtH(profile.heightCm).split(' · ')[0],profile.budget&&'under '+inr(profile.budget)].filter(Boolean).join(', ');
+  const piece=sub?(sub.kind==='orn'?ORN[sub.id][1]:sub.s.name):'';
+  d.innerHTML=`<span class="hello-ic" aria-hidden="true"><i class="sk-mark"></i></span><h1>${back?'Welcome back to Sopanam':'Welcome to Sopanam'}</h1>
+   <p>${piece?`You’re looking at <b>${esc(piece)}</b>. `:''}${back?`I still have your drape details${last?': '+esc(last):''}.`:'To help you find your drape, please share your drape details.'}</p>
+   <div class="hello-go">${back?'<button class="btn" type="button" data-start="use">Show my suggestions</button><button class="btn ghost" type="button" data-start="change">Change my details</button>':'<button class="btn" type="button" data-start="new">Share my drape details</button>'}</div>`;
+  log.appendChild(d);$('#starters').innerHTML='';$('.sk-chat').classList.add('is-empty');
+}
+let resume=null;
+function editDetail(k){
+  const was=curStep();if(was)was.remove();
+  if(quiz&&!quiz.single)resume=quiz;
+  hideHello();chips([]);startQuiz(k);
+}
+function answerSimple(k,v,el,clear){
+  const step=el&&el.closest('.step');if(step)step.remove();
+  const single=quiz&&quiz.single;
+  if(single){
+    quiz=null;
+    if(v===null&&!clear){ // left without a change
+      if(resume){quiz=resume;resume=null;return nextStep()}
+      if(topPick)return renderQs();
+      log.innerHTML='';return greet(false)}
+    profile[k]=v;me(v===null?`Clear my ${ROW_LABEL[k].toLowerCase()}`:`${ROW_LABEL[k]}: ${labelFor(k,v)}`);saveProfile();
+    if(resume){quiz=resume;resume=null;return nextStep()}
+    return suggest('Updated. Here is what fits now.')}
+  profile[k]=v;me(v===null?'Skip':labelFor(k,v));saveProfile();
+  if(quiz){quiz.i++;nextStep()}
+}
+const ROW_LABEL={occasion:'Occasion',skinTone:'Skin tone',undertone:'Undertone',heightCm:'Height',build:'Build',jewellery:'Jewellery',budget:'Budget'};
+/** Sarees on sale, those that fit everything first, then the nearest. `keep` is an accessory every look must hold. */
+function pickSarees(p,skip,keep){
+  const extra=keep?ORN[keep][2]:0,first=subject()&&subject().kind==='saree'?subject().s.id:'';
+  const all=SHOP().filter(s=>s.stock>0&&!skip.includes(s.id)).map(s=>{
+    const fitOcc=!p.occasion||inGroup(s,p.occasion),inBudget=!p.budget||s.eff+extra<=p.budget,c=colorFit(s,p),b=bodyFit(s,p);
+    const tag=p.occasion==='onam-vishu'&&/onam|vishu|thiruvathira/.test(s.tags||'')||p.occasion==='festival'&&/deepavali|diwali|christmas|perunnal|eid/.test(s.tags||'');
+    const o=p.occasion?(fitOcc?.8:.3)+(tag?.2:0)+(s.own?0:.1*(OCC_FIT[p.occasion][s.id]||0)):.7;
+    return {s,c,b,fitOcc,inBudget,exact:fitOcc&&inBudget,score:.5*o+.32*c.v+.18*b.v+(s.id===first?.5:0)}}).sort((x,y)=>y.score-x.score);
+  const exact=all.filter(r=>r.exact);
+  let near=all.filter(r=>!r.exact&&r.inBudget);
+  if(!exact.length&&!near.length)near=all.sort((x,y)=>x.s.eff-y.s.eff);
+  return {exact,near,over:!!p.budget&&all.length>0&&!all.some(r=>r.inBudget)};
+}
+const LINKS=()=>`<div class="sk-links"><a class="chip" href="occasions.html"${TOP}>See all sarees</a><a class="chip" href="${esc(waHref())}" target="_blank" rel="noopener">WhatsApp the shop</a></div>`;
+async function suggest(intro,others){
+  chips([]);hideHello();
+  const t=typing();await Promise.all([wait(500),shopReady]);t.remove();
+  if(aiOn)return styleNow();
+  if(shopDown){say('I can’t open the shop’s list just now, so I have nothing to suggest yet.').insertAdjacentHTML('beforeend',LINKS());
+    $('#chips').innerHTML='<button class="chip" type="button" data-retry="1">Try again</button>';return}
+  const sub=subject(),keep=sub&&sub.kind==='orn'&&SLOT_OPTS[ORN[sub.id][0]].includes(sub.id)?sub.id:null;
+  if(!others)shown=[];
+  let pick=pickSarees(profile,shown,keep),again='';
+  if(others&&!pick.exact.length&&!pick.near.length){shown=[];pick=pickSarees(profile,shown,keep);again='That was everything in the shop, so here is the first set again.'}
+  const rows=pick.exact.slice(0,3);const n=rows.length;rows.push(...pick.near.slice(0,3-n));
+  if(!rows.length){
+    const ids=['necklace','earrings','bangles'].map(k=>SLOT_OPTS[k][0]).filter(Boolean);
+    if(ids.length){say('No saree is on sale just now. These accessories are.').insertAdjacentHTML('beforeend',ornCards(ids,'')+LINKS())}
+    else say('Nothing is on sale in the shop just now. Please message us and we will help you.').insertAdjacentHTML('beforeend',LINKS());
+    return renderQs()}
+  const list=rows.map((r,i)=>{const L=buildLook(r,profile,i,null,keep);L.near=!r.exact;L.notes=L.notes.filter(x=>!/^This saree alone/.test(x));return L});
+  let line=again||intro||'Here is what I found for you.';
+  if(pick.over)line=`Nothing in the shop is under ${inr(profile.budget)}${keep?' with this piece':''} today. These are the lowest priced.`;
+  else if(!n&&others)line=again||'No other saree fits all your details. These are the nearest.';
+  else if(!n)line='Nothing in the shop fits all your details today. These are the nearest.';
+  else if(n<rows.length)line+=n===1?' One saree fits all your details, and the rest are the nearest.':` ${n===2?'Two':'Three'} sarees fit all your details, and the last is the nearest.`;
+  if(keep)line+=` Each look has the ${ORN[keep][1]}.`;
+  if(sub&&sub.kind==='saree'&&!sub.room&&!others&&list[0].s.id!==sub.s.id)line+=sub.s.stock>0?` The ${sub.s.name} doesn’t fit all your details, so closer ones come first.`:` The ${sub.s.name} is sold out.`;
+  showLooks(list,line);
+  const ids=selIds(list[0].sel);
+  if(ids.length){const d=document.createElement('div');d.className='m bot';d.innerHTML=md(`Accessories in the first look, if you want them on their own:`)+ornCards(ids,list[0].s.own?'':list[0].s.id);log.appendChild(d)}
+  renderQs();
+}
+/* Ready-made questions. Every answer comes from the shop's own list and rules, or from its published policies. */
+let asked=[],qsOpen=false;
+const ASK_US=()=>`Please ask our stylist on WhatsApp at **${CONTACT.phone}**.`;
+const careOf=f=>/silk|organza|georgette|chiffon/i.test(f)?'Dry clean only. Store folded in muslin, away from direct sunlight, and refold every few months.':f?'Gentle hand wash in cold water, or dry clean. Dry in shade and iron on low heat.':'';
+const pieceLine=id=>{const x=ORN[id][3]||{};const bits=[x.material].concat(x.highlights||[]).filter(Boolean);return bits.length?`**${ORN[id][1]}**: ${bits.join(', ')}.`:''};
+function readyQs(){
+  const sub=subject(),orn=sub&&sub.kind==='orn'?sub.id:null,s=sub&&sub.kind==='saree'?sub.s:topPick,R=SHOPRULES,out=[];
+  if(orn){
+    out.push(['gold','Is it real gold?',()=>`${pieceLine(orn)||`The page for the ${ORN[orn][1]} doesn’t list its material yet.`} That is all its page says. To be sure about the metal, ${ASK_US().replace(/^P/,'p')}`]);
+    out.push(['onecare','How do I look after it?',()=>'Keep dry and store in the pouch it comes in. Put it on after perfume and powder, and wipe with a soft cloth after wearing.']);
+  }
+  if(s){
+    out.push(['blouse','What blouse comes with it?',()=>`**${s.name}**: ${/^Stitched/.test(s.blouse)?'comes with a stitched blouse.':/^Unstitched/.test(s.blouse)?'comes with an unstitched blouse piece, for your tailor.':'comes as the saree only, so any blouse of yours works.'}\n\n${drapeTips(s,profile)[1].replace(/^The stitched blouse works; for a sharper fit consider /,'Another cut to try: ').replace(/^Pair it with /,'Try ')}`]);
+    out.push(['drape','How do I drape it?',()=>`For **${s.name}**: ${drapeTips(s,profile)[0]}\n\nTuck the plain end in at the navel and go round once. Make 5 to 7 pleats, tuck them in slightly left of centre, go round once more, and bring the pallu over your left shoulder.`]);
+    out.push(['pieces','Which accessories go with it?',()=>{const ids=['necklace','earrings','bangles'].map(k=>rankSlot(s,k)[0]).filter(Boolean);return ids.length?[`With **${s.name}** I would wear these.`,ids]:'No accessories are on sale just now.'}]);
+    out.push(['care','How do I care for it?',()=>s.fabric?`**${s.name}**: ${careOf(s.fabric)}`:`The page for **${s.name}** doesn’t list its fabric yet. ${ASK_US()}`]);
+    if(profile.occasion)out.push(['occ','Is it right for my occasion?',()=>{const l=OCC_LABEL[profile.occasion].toLowerCase().replace(/^my /,'your ').replace('i am','you are');return inGroup(s,profile.occasion)?`Yes. **${s.name}** is one of the shop’s ${GROUP_LABEL[(GROUPS[profile.occasion]||[]).find(g=>(s.worlds||[]).includes(g))]||'own'} sarees, so it suits ${l}.`:`**${s.name}** isn’t in the shop’s group for ${l}. It is the nearest I have, so please look at its photos first.`}]);
+  }
+  out.push(['pay','How can I pay?',()=>`${onlinePay?'You can pay online by UPI or card'+(R.codEnabled?', or choose cash on delivery':''):R.codEnabled?'You can pay by **cash on delivery**. UPI and cards are coming soon':'Online payment is coming soon. '+ASK_US().replace(/\.$/,'')}.${R.codEnabled&&R.codLimitPaise?` Cash on delivery is for orders up to **${inr(R.codLimitPaise/100)}**.`:''}`]);
+  out.push(['when','When will it reach me?',()=>{const d=R.delivery;return d?`We send orders within **${d.dispatchDays} working ${d.dispatchDays===1?'day':'days'}**. After that it takes ${d.kerala[0]} to ${d.kerala[1]} working days in Kerala and ${d.india[0]} to ${d.india[1]} in the rest of India. Checkout shows any delivery charge before you order.`:'We deliver across India. Checkout shows any delivery charge before you order.'}]);
+  out.push(['return','Can I return it?',()=>R.returnWindowDays>0?`Yes, within **${R.returnWindowDays} days of delivery**, if it is unworn, unwashed and unaltered, with all tags and the original packing. Blouses stitched to your measurements and final sale pieces can’t be returned.\n\nAsk from My orders or on WhatsApp. Refunds take 5 to 7 working days after our check, and cash orders are refunded by bank transfer.`:`Returns are closed just now. ${ASK_US()}`]);
+  out.push(['cancel','Can I cancel an order?',()=>'Yes, free of charge from My orders, until it is shipped.']);
+  if(R.bundlePercent>0)out.push(['save','Do I save on a full look?',()=>`Yes. With ${R.bundleMinPieces} or more accessories in a look, the accessories are **${R.bundlePercent}% off**.`]);
+  if(s&&!orn)out.push(['metal','Are the accessories real gold?',()=>{const ids=selIds((Object.values(looks).filter(L=>L.s.id===s.id).pop()||{}).sel).slice(0,4).map(pieceLine).filter(Boolean);return `${ids.length?'This is what their pages say.\n\n'+ids.join('\n')+'\n\n':''}To be sure about the metal, ${ASK_US().replace(/^P/,'p')}`}]);
+  out.push(['human','Talk to the shop',()=>`WhatsApp **${CONTACT.phone}** or write to **${CONTACT.email}**.`]);
+  return out;
+}
+function renderQs(){
+  const all=readyQs(),left=all.filter(x=>!asked.includes(x[0])).concat(all.filter(x=>asked.includes(x[0])));
+  const show=qsOpen?left:left.slice(0,4);
+  $('#chips').innerHTML=`<p class="qs-h">Tap a question</p>${show.map(([id,q])=>`<button class="chip" type="button" data-q="${id}">${esc(q)}</button>`).join('')}<button class="chip more" type="button" data-moreq="1" aria-expanded="${qsOpen}">${qsOpen?'Fewer questions':'More questions'}</button>
+   <span class="qs-row"><button class="sk-link" type="button" data-others="1">Show other sarees</button><button class="sk-link" type="button" data-ctxedit="1">Change my details</button></span>`;
+}
+function askReady(id){
+  const x=readyQs().find(q=>q[0]===id);if(!x)return;
+  if(!asked.includes(id))asked.push(id);
+  me(x[1]);const a=x[2]();
+  const d=say(Array.isArray(a)?a[0]:a);if(Array.isArray(a))d.insertAdjacentHTML('beforeend',ornCards(a[1],''));
+  if(id==='human')d.insertAdjacentHTML('beforeend',LINKS());
+  qsOpen=false;renderQs();scrollDown();
+}
+
 /* ---------- photo: skin tone from a selfie ---------- */
 const pm={mode:null,sample:null};
 function openPhoto(mode){
@@ -583,19 +766,19 @@ function renderCtx(){
 function renderProfile(){
   renderCtx();
   const rows=[['occasion','Occasion'],['skinTone','Skin tone'],['undertone','Undertone'],['heightCm','Height'],['build','Build'],['jewellery','Jewellery'],['budget','Budget']];
-  $('#prof').innerHTML=rows.map(([k,l])=>{const v=profile[k];let txt=v===undefined||v===null||v===''?'<span style="color:var(--muted)">Not set</span>':esc(labelFor(k,v));
+  $('#prof').innerHTML=rows.map(([k,l])=>{const v=profile[k],set=v!==undefined&&v!==null&&v!=='';let txt=!set?'<span style="color:var(--muted)">Not set</span>':esc(labelFor(k,v));
     if(k==='skinTone'&&v)txt=`<span><span class="sw" style="background:${TONE(v).hex}"></span>${txt}</span>`;
-    return `<div><dt>${l}</dt><dd>${txt}<button data-edit="${k}" aria-label="${v?'Change':'Add'} ${l.toLowerCase()}">${v?'Edit':'Add'}</button></dd></div>`}).join('');
-  $('#saved').innerHTML=saved.length?saved.map((x,i)=>`<div class="sl"><img src="img/${x.sid}.jpg" alt=""><div>${esc(x.title)}<small>${inr(x.total)} · ${x.n} pieces</small></div><button data-unsave="${i}">Remove</button></div>`).join(''):'<p class="none">Save a look and it will wait for you here.</p>';
+    return `<div data-row="${k}"><dt>${l}</dt><dd><span class="pv">${txt}</span><button type="button" data-edit="${k}" aria-label="${set?'Change':'Add'} ${l.toLowerCase()}">${set?'Edit':'Add'}</button></dd></div>`}).join('');
+  $('#saved').innerHTML=saved.length?saved.map((x,i)=>`<div class="sl"><img src="${esc(S(x.sid)?PHOTO(S(x.sid)):'img/bg-lotus-motif.png')}" alt=""><div>${esc(x.title)}<small>${inr(x.total)} · ${x.n} pieces</small></div><button data-unsave="${i}">Remove</button></div>`).join(''):'<p class="none">Save a look and it will wait for you here.</p>';
 }
-function toggleSide(o){const side=$('#skSide');side.classList.toggle('open',o);const pb=$('#profileBtn');if(pb)pb.setAttribute('aria-expanded',o);const sc=$('#sideScrim');if(sc)sc.hidden=!o}
+function toggleSide(o){const side=$('#skSide');side.classList.toggle('open',o);const pb=$('#profileBtn');if(pb)pb.setAttribute('aria-expanded',o);const sc=$('#sideScrim');if(sc)sc.hidden=!o;const x=$(o?'#sideCloseBtn':'#profileBtn');if(x&&(o||side.contains(document.activeElement)))x.focus({preventScroll:true})}
 
 /* ---------- bag ---------- */
 function renderBag(){
   const n=bag.length,c=$('#bagCount');c.textContent=n;c.hidden=!n;
   $('#bagSub').textContent=n?n+(n===1?' item':' items'):'';
   if(!n){$('#bagItems').innerHTML='<div class="empty">Your bag is empty. Ask Sakhi for a look and add it here.</div>';$('#bagFoot').innerHTML='';return}
-  $('#bagItems').innerHTML=bag.map((b,i)=>{const s=b.sid?S(b.sid):null;const img=s?`img/${s.id}.jpg`:`img/orn/${b.oid}-s.jpg`;const title=s?s.name+', '+s.tone:b.names[0];
+  $('#bagItems').innerHTML=bag.map((b,i)=>{const s=b.sid?S(b.sid):null;const img=s?PHOTO(s):b.oid?OPIC(b.oid):'img/bg-lotus-motif.png';const title=s?[s.name,s.tone].filter(Boolean).join(', '):(b.names||['Saree'])[0];
     return `<div class="bi"><div><img src="${img}" alt=""></div><div><div class="t">${esc(title)}</div><div class="d">${esc((b.names||[]).join(', ')||'Saree only')}</div><div class="f"><span>${inr(b.total)}</span><button data-remove="${i}">Remove</button></div></div></div>`}).join('');
   $('#bagFoot').innerHTML=`<div class="row total"><span>Subtotal</span><span>${inr(bag.reduce((a,b)=>a+b.total,0))}</span></div><button class="btn" style="width:100%;justify-content:center;margin-top:12px" data-checkout>Buy now →</button><p style="margin:8px 0 0;text-align:center;font-size:12px;color:var(--muted)">You choose how to pay at checkout.</p>`;
 }
@@ -605,14 +788,21 @@ function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTi
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;
+  let b=e.target.closest('button');if(!b){const row=e.target.closest('[data-row]');if(!row)return;b=row.querySelector('button')}
   const d=b.dataset;
   if((d.chip||d.photo)&&b.closest('.sk-hello,.sk-starters'))hideHello();
+  if((d.ans||d.hset||d.skip)&&!aiOn&&Date.now()-stepAt<300)return; // the second half of a double tap
   if(d.ans){const [k,v]=d.ans.split('|');answer(k,k==='budget'?+v:v===''&&k==='jewellery'?'':v,b);return}
   if(d.skip){if(!quiz){curStep()&&curStep().remove();return}const k=quiz.steps[quiz.i];answer(k,null,b);return}
   if(d.back){if(quiz&&quiz.i>0){quiz.i--;const m=[...log.querySelectorAll('.m.me')].pop();if(m)m.remove();nextStep(true)}return}
   if(d.ctxedit){toggleSide(true);return}
   if(d.hset){const step=b.closest('.step');answer('heightCm',+step._range.value,b);return}
+  if(d.clear){const k=quiz&&quiz.steps[quiz.i];if(k)answerSimple(k,null,b,true);return}
+  if(d.start){hideHello();if(d.start==='use'){me('Show my suggestions');return suggest()}me(d.start==='change'?'Change my details':'Here are my drape details');return startQuiz()}
+  if(d.q){return askReady(d.q)}
+  if(d.moreq){qsOpen=!qsOpen;return renderQs()}
+  if(d.others){me('Show me others');return suggest('',true)}
+  if(d.retry){shopReady=loadShop();me('Try again');return suggest()}
   if(d.photo){openPhoto(d.photo);return}
   if(d.chip){const c=d.chip;
     if(c==='Find my look'){chips([]);me('Style my look');startQuiz();return}
@@ -628,25 +818,26 @@ document.addEventListener('click',e=>{
   if(d.swap){const [key,slot]=d.swap.split('|');const L=looks[key];if(!L)return;const opts=SLOT_OPTS[slot];const next=opts[(opts.indexOf(L.sel[slot])+1)%opts.length];L.sel={...L.sel,[slot]:next};
     const card=b.closest('.lk');const tmp=document.createElement('div');tmp.innerHTML=lookCard(L,key);card.replaceWith(tmp.firstElementChild);if(ROOM)toStage(L);return}
   if(d.lkview!==undefined){const [key,v]=d.lkview.split('|');const L=looks[key];if(!L)return;const card=b.closest('.lk');card.querySelectorAll('[data-lkview]').forEach(x=>x.setAttribute('aria-pressed',x===b));
-    if(ROOM){try{parent.postMessage({type:'sd-view',sid:L.s.id,sel:L.sel,view:v||'model'},location.origin)}catch(e){}}else{card.querySelector('.lk-ph img').src='img/'+L.s.id+(v?'-'+v:'')+'.jpg'}return}
+    if(ROOM){try{parent.postMessage({type:'sd-view',sid:L.s.id,sel:L.sel,view:v||'model'},location.origin)}catch(e){}}else{card.querySelector('.lk-ph img').src=PHOTO(L.s,v)}return}
   if(d.stage){toStage(looks[d.stage]);toast('On the stage');return}
   if(d.puton){act({set:{[ORN[d.puton][0]]:d.puton}});b.closest('.oc-row').querySelectorAll('[data-puton]').forEach(x=>{const on=x===b||(ORN[x.dataset.puton][0]!==ORN[d.puton][0]&&x.classList.contains('on'));x.classList.toggle('on',on);x.textContent=on?'On your look ✓':'Put it on'});return}
   if(d.addorn){const id=d.addorn;bag.push({kind:'orn',oid:id,names:[ORN[id][1]],total:ORN[id][2]});store.set('sd-bag',bag);renderBag();notifyParent();b.textContent='In your bag ✓';b.disabled=true;toast(ORN[id][1]+' added');return}
   if(d.addlook){const L=looks[d.addlook],t=totals(L.s,L.sel);bag.push({sid:L.s.id,oids:t.ids,names:t.ids.map(id=>ORN[id][1]),total:t.total});store.set('sd-bag',bag);renderBag();if(ROOM){try{parent.postMessage({type:'sd-added'},location.origin)}catch(e){}}else{notifyParent();toast('Look added to your bag')}return}
   if(d.save){const L=looks[d.save],k=sig(L),i=saved.findIndex(x=>x.key===k);
-    if(i>=0){saved.splice(i,1);b.setAttribute('aria-pressed','false');b.setAttribute('aria-label','Save look')}else{const t=totals(L.s,L.sel);saved.unshift({key:k,sid:L.s.id,title:L.s.name+', '+L.s.tone,total:t.total,n:t.ids.length+1,sel:L.sel});b.setAttribute('aria-pressed','true');b.setAttribute('aria-label','Saved');toast('Saved to your profile')}
+    if(i>=0){saved.splice(i,1);b.setAttribute('aria-pressed','false');b.setAttribute('aria-label','Save look')}else{const t=totals(L.s,L.sel);saved.unshift({key:k,sid:L.s.id,title:[L.s.name,L.s.tone].filter(Boolean).join(', '),total:t.total,n:t.ids.length+1,sel:L.sel});b.setAttribute('aria-pressed','true');b.setAttribute('aria-label','Saved');toast('Saved to your profile')}
     store.set('sd-sakhi-saved',saved);renderProfile();return}
-  if(d.share){const L=looks[d.share],t=totals(L.s,L.sel);const txt=`My look from Sopanam Drapes, styled by Sakhi:\n${L.s.name}, ${L.s.tone} (${inr(L.s.eff)})\n${t.ids.map(id=>'+ '+ORN[id][1]).join('\n')}\nFull look: ${inr(t.total)}\n${new URL('styling-room.html?style='+L.s.id,location.href).href.replace(/embed=1&?/,'')}`;window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener');return}
+  if(d.share){const L=looks[d.share],t=totals(L.s,L.sel);const txt=`My look from Sopanam Drapes, styled by Sakhi:\n${[L.s.name,L.s.tone].filter(Boolean).join(', ')} (${inr(L.s.eff)})\n${t.ids.map(id=>'+ '+ORN[id][1]).join('\n')}\nFull look: ${inr(t.total)}\n${new URL('styling-room.html?style='+L.s.id,location.href).href.replace(/embed=1&?/,'')}`;window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener');return}
+  if(d.edit&&!aiOn){toggleSide(false);return editDetail(d.edit)}
   if(d.edit){toggleSide(false);me('Change my '+d.edit.replace('Cm','').replace(/([A-Z])/g,' $1').toLowerCase());startQuiz(d.edit);return}
   if(d.unsave){saved.splice(+d.unsave,1);store.set('sd-sakhi-saved',saved);renderProfile();return}
   if(d.remove){bag.splice(+d.remove,1);store.set('sd-bag',bag);renderBag();notifyParent();return}
   if('checkout' in d){if(EMBED&&parent!==window){try{parent.postMessage({type:'sd-checkout'},location.origin)}catch(e){}}else location.href='index.html?checkout=1';return}
   if(d.mode){pm.mode=d.mode;$('#pmFile').click();return}
   switch(b.id){
-    case 'restartBtn':case 'newChatBtn':if(b.id==='restartBtn'){b.style.setProperty('--spin',(parseFloat(b.style.getPropertyValue('--spin'))||0)+360+'deg')}toggleSide(false);if(confirmRestart())restart();return;
+    case 'restartBtn':case 'newChatBtn':if(b.id==='restartBtn'){b.style.setProperty('--spin',(parseFloat(b.style.getPropertyValue('--spin'))||0)+360+'deg')}toggleSide(false);if(confirmRestart())restart(b.id==='newChatBtn'&&!aiOn);return;
     case 'menuSideBtn':toggleSide(true);return;
     case 'sideCloseBtn':toggleSide(false);return;
-    case 'restyleBtn':toggleSide(false);me('Restyle me');return styleNow();
+    case 'restyleBtn':toggleSide(false);if(!aiOn){hideHello();quiz=null;const st=curStep();if(st)st.remove();if(!hasDetails()){me('Here are my drape details');return startQuiz()}me('Restyle with my details');return suggest()}me('Restyle me');return styleNow();
     case 'profileBtn':toggleSide(!$('#skSide').classList.contains('open'));return;
     case 'pmCancel':closePhoto();return;
     case 'bagBtn':openBag(true);return;
@@ -673,7 +864,7 @@ const typer={on:false,hold:false,i:0,timer:0};
   const t=$('#msg'),form=$('#form'),base=t.getAttribute('placeholder');
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   let i=0,n=0,dir=1;
-  function idle(){return !t.value&&document.activeElement!==t&&document.visibilityState==='visible'&&$('.sk-chat').classList.contains('is-empty')}
+  function idle(){return aiOn&&!t.value&&document.activeElement!==t&&document.visibilityState==='visible'&&$('.sk-chat').classList.contains('is-empty')}
   function tick(){
     clearTimeout(typer.timer);
     if(!idle()){t.setAttribute('placeholder',base);form.classList.remove('typing','hold');if(typer.on&&!t.value)$('#sendBtn').disabled=true;typer.on=typer.hold=false;typer.timer=setTimeout(tick,800);return}
@@ -701,6 +892,7 @@ const BRIDAL_SET={...S('SA00002').combo};
 try{if(!ROOM){const c=JSON.parse(sessionStorage.getItem('sd-ctx')||'null');if(c&&Date.now()-c.at<30*60e3&&(!FROM||c.page===FROM))here=c}}catch(e){}
 const short=s=>s.name.replace(/ Saree$/,'');
 function subject(){
+  if(!aiOn&&!ROOM)return ITEM&&onSaleIds&&onSale(S(ITEM))?{kind:'saree',s:S(ITEM),sel:S(ITEM).combo}:ITEM&&onSaleIds&&ORN[ITEM]&&ORN[ITEM][3]?{kind:'orn',id:ITEM}:null;
   if(!here)return null;
   if(here.stage&&S(here.stage.sid))return {kind:'saree',s:S(here.stage.sid),sel:here.stage.sel||{},view:here.stage.view||'model',room:true};
   if(here.focus&&here.focus.kind==='saree'&&S(here.focus.id))return {kind:'saree',s:S(here.focus.id),sel:S(here.focus.id).combo};
@@ -743,9 +935,9 @@ function ctxQs(){
   return [];
 }
 function hereLine(){
-  const sub=subject();if(!sub)return here&&here.label&&here.section!=='hero'?{t:'Looking at',v:here.label.replace(/^the /,'').replace(/^./,c=>c.toUpperCase())}:null;
-  if(sub.kind==='orn')return {t:'Looking at',v:ORN[sub.id][1],img:`img/orn/${sub.id}-s.jpg`};
-  return {t:sub.room?'On the stage':sub.lead?'This page’s look':'Looking at',v:sub.s.name+(sub.room&&sub.view!=='model'?' · '+(VIEW_LABEL[sub.view]||''):''),img:`img/${sub.s.id}${sub.room&&sub.view&&!/model|look/.test(sub.view)?'-'+sub.view:''}.jpg`};
+  const sub=subject();if(!sub&&!aiOn)return null;if(!sub)return here&&here.label&&here.section!=='hero'?{t:'Looking at',v:here.label.replace(/^the /,'').replace(/^./,c=>c.toUpperCase())}:null;
+  if(sub.kind==='orn')return {t:'Looking at',v:ORN[sub.id][1],img:OPIC(sub.id)};
+  return {t:sub.room?'On the stage':sub.lead?'This page’s look':'Looking at',v:sub.s.name+(sub.room&&sub.view!=='model'?' · '+(VIEW_LABEL[sub.view]||''):''),img:PHOTO(sub.s,sub.room&&sub.view&&!/model|look/.test(sub.view)?sub.view:'')};
 }
 function renderHere(){
   let el=$('#here');
@@ -753,7 +945,7 @@ function renderHere(){
   const h=hereLine();el.hidden=!h;if(!h)return;
   el.innerHTML=`${h.img?`<img src="${h.img}" alt="">`:''}<span><small>${esc(h.t)}</small>${esc(h.v)}</span>`;
   const st=$('#starters');
-  if(st&&$('.sk-chat').classList.contains('is-empty')){const q=ctxQs();st.querySelectorAll('.starter.q').forEach(b=>b.remove());st.insertAdjacentHTML('beforeend',(q.length?q:['What suits dusky skin?','Kanjivaram vs Banarasi?','How do I care for silk?']).map(x=>`<button class="starter q" data-chip="${esc(x)}" type="button">${esc(x)}</button>`).join(''));
+  if(aiOn&&st&&$('.sk-chat').classList.contains('is-empty')){const q=ctxQs();st.querySelectorAll('.starter.q').forEach(b=>b.remove());st.insertAdjacentHTML('beforeend',(q.length?q:['What suits dusky skin?','Kanjivaram vs Banarasi?','How do I care for silk?']).map(x=>`<button class="starter q" data-chip="${esc(x)}" type="button">${esc(x)}</button>`).join(''));
     const p=log.querySelector('.sk-hello p'),hh=hereHello();if(p&&hh)p.textContent=hh}
 }
 function hereHello(){const sub=subject();if(!sub)return '';
@@ -775,7 +967,7 @@ function occVerdict(s,occ){
 function glowier(s,lead){const x=SHOP().filter(x=>x.id!==s.id).sort((a,b)=>colorFit(b,profile).v-colorFit(a,profile).v)[0];return x?lead+x.name+'.':''}
 function aboutHere(text){
   const t=text.toLowerCase(),sub=subject();
-  const named=SHOP().find(s=>t.includes(s.fabric.toLowerCase().split(' ')[0])&&!/ vs |versus|difference|compare/.test(t));
+  const named=SHOP().find(s=>s.fabric&&t.includes(s.fabric.toLowerCase().split(' ')[0])&&!/ vs |versus|difference|compare/.test(t));
   const s=(named&&(!sub||sub.kind!=='saree'||sub.s.id!==named.id)&&/this|it\b/.test(t)===false)?named:(sub&&sub.kind==='saree'?sub.s:named);
   const room=!!(sub&&sub.room);
   // stage commands in the Styling Room
@@ -882,10 +1074,10 @@ function ornWhy(s,id){
 function ornCards(ids,sid){
   const sub=subject(),room=!!(sub&&sub.room),sel=room?sub.sel:{};
   return `<div class="oc-row">${ids.map((id,i)=>{const o=ORN[id],on=room&&sel[o[0]]===id,s=S(sid);
-    return `<div class="oc${i===0?' top':''}">
-      <img src="img/orn/${id}-s.jpg" alt="" loading="lazy">
-      ${i===0?'<span class="oc-pick">My pick</span>':''}
-      <b>${esc(o[1])}</b><span class="oc-p">${inr(o[2])}</span>
+    return `<div class="oc${i===0&&aiOn?' top':''}">
+      <img src="${esc(OPIC(id))}" alt="" loading="lazy">
+      ${i===0&&aiOn?'<span class="oc-pick">My pick</span>':''}
+      <b>${aiOn?esc(o[1]):`<a href="${PAGE(id)}"${TOP}>${esc(o[1])}</a>`}</b><span class="oc-p">${inr(o[2])}</span>
       <small>${esc(ORN_INFO[id][2])}</small>
       ${s&&ornWhy(s,id)?`<small class="oc-why">${esc(ornWhy(s,id))}</small>`:''}
       ${room?`<button class="oc-go${on?' on':''}" data-puton="${id}" type="button">${on?'On your look ✓':'Put it on'}</button>`
@@ -925,7 +1117,7 @@ function ornAnswer(text){
 let lastPick=null,lastSet=null;
 
 function stageNote(){
-  const sub=subject();if(!sub||!sub.room)return;
+  const sub=subject();if(!sub||!sub.room||!aiOn)return;
   const sid=sub.s.id;if(sid===stageSid)return;const first=stageSid===null;stageSid=sid;
   if(first||noted[sid])return;
   if($('.sk-chat').classList.contains('is-empty'))return;
@@ -945,8 +1137,9 @@ addEventListener('message',e=>{
 /* ---------- start ---------- */
 const OPENERS={bridal:'Planning a wedding look? I can style the full seven-piece bridal set around your skin tone and height.',festive:'Getting ready for Onam or Vishu? Tell me a little about you and I will style a kasavu look that suits you.',celebrations:'Deepavali, Christmas or Perunnal? Let me find the evening saree that suits you best.',occasions:'Going to a party or reception? I will find something light, dressy and right for you.',everyday:'Looking for something for work or everyday? I will keep it comfortable and smart.',ornaments:'Choosing accessories? Tell me the saree and the occasion, and I will style the pieces for you.'};
 const OCC_FROM={bridal:'bride',festive:'onam-vishu',celebrations:'festival',occasions:'party',everyday:'office'};
-function restart(){
-  log.innerHTML='';history=[];shown=[];looks={};quiz=null;
+function restart(keep){
+  log.innerHTML='';history=[];shown=[];looks={};quiz=null;resume=null;topPick=null;asked=[];qsOpen=false;
+  if(keep)return greet(false);
   profile={};store.set('sd-sakhi-profile',profile);renderProfile();greet(true);
 }
 const HELLO={bridal:'Planning your wedding look? I will style the full bridal set around you.',festive:'Getting ready for Onam or Vishu? Let me style a kasavu look for you.',celebrations:'Deepavali, Christmas or Perunnal? I will find your evening saree.',occasions:'Party or reception? I will find something light, dressy and right for you.',everyday:'Something for work or everyday? I will keep it comfortable and smart.',ornaments:'Choosing accessories? Tell me the saree and occasion and I will style them.'};
@@ -954,6 +1147,7 @@ const I_SPARK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.9 
 const I_FACE='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9 14.5c.8.9 1.8 1.4 3 1.4s2.2-.5 3-1.4"/><path d="M9.2 10h.01M14.8 10h.01" stroke-width="2.4" stroke-linecap="round"/></svg>';
 function hideHello(){const h=log.querySelector('.sk-hello');if(h)h.remove();const st=$('#starters');if(st)st.innerHTML='';const c=$('.sk-chat');if(c)c.classList.remove('is-empty')}
 function hello(back){
+  if(!aiOn)return helloSimple(back);
   const d=document.createElement('div');d.className='sk-hello';
   const summary=[profile.occasion&&OCC_LABEL[profile.occasion],profile.skinTone&&TONE(profile.skinTone)&&TONE(profile.skinTone).label.toLowerCase()+' skin'].filter(Boolean).join(', ');
   d.innerHTML=`<span class="hello-ic" aria-hidden="true"><i class="sk-mark"></i></span><h1>${back?'Welcome back':'What are we dressing for?'}</h1>
@@ -969,7 +1163,7 @@ function hello(back){
 }
 function greet(fresh){
   const back=!fresh&&Object.keys(profile).some(k=>profile[k]);
-  if(!back&&OCC_FROM[FROM]&&!profile.occasion){profile.occasion=OCC_FROM[FROM];saveProfile()}
+  if(aiOn&&!back&&OCC_FROM[FROM]&&!profile.occasion){profile.occasion=OCC_FROM[FROM];saveProfile()}
   hello(back);chips([]);
   history.push({role:'assistant',content:back?'Welcome back. Shall I restyle you, or is there something new?':"Hello, I'm Sakhi, your Sopanam stylist. I can style a complete look or answer anything about sarees."});
 }
@@ -980,5 +1174,12 @@ document.body.classList.add('sk-page');
 {const sc=document.createElement('div');sc.id='sideScrim';sc.className='sk-side-scrim';sc.hidden=true;sc.addEventListener('click',()=>toggleSide(false));document.body.appendChild(sc)}
 function setHH(){const h=document.querySelector('.site-head');document.documentElement.style.setProperty('--hh',(EMBED||!h?0:h.getBoundingClientRect().height)+'px')}
 setHH();addEventListener('resize',setHH);
+document.documentElement.classList.add('simple');
 renderProfile();renderBag();greet(false);renderHere();
+if(API[0]==='/')shopReady=loadShop().then(()=>{
+  renderProfile();renderBag();renderHere();
+  document.documentElement.classList.toggle('simple',!aiOn);
+  // The greeting names the piece in view once the shop's list is here. Nothing she has started is touched.
+  if($('.sk-chat').classList.contains('is-empty')){log.innerHTML='';history=[];greet(false);renderHere()}
+});
 })();

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET, POST } from '@/app/api/chat/route';
+import { db } from '@/db/client';
 import { sarees } from '@/db/schema';
+import { getPublicCatalogue } from '@/services/catalogue';
 import { resetEnvCache } from '@/lib/env';
 import { SAKHI_SYSTEM, sakhiSystem } from '@/services/sakhi';
 import { eq } from 'drizzle-orm';
@@ -40,6 +42,23 @@ describe('Sakhi /api/chat', () => {
     expect(sent.messages[0].content).toContain('You are Sakhi');
     expect(sent.messages[0].content).toContain('On the home page');
     expect(sent.messages.at(-1)).toEqual({ role: 'user', content: 'Onam look?' });
+  });
+
+  it('makes no AI call while the switch is off, even with a key set', async () => {
+    process.env.SAKHI_AI = '';
+    process.env.GEMINI_API_KEY = 'gem-key';
+    resetEnvCache();
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const r = await post({ messages: [{ role: 'user', content: 'hi', image: 'data:image/jpeg;base64,xx' }] });
+    expect(r.status).toBe(503);
+    expect(await r.json()).toEqual({ error: 'ai-off' });
+    expect(await (await GET(new Request(`${ORIGIN}/api/chat?check=1`))).json()).toEqual({ ok: true, provider: 'off' });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect((await getPublicCatalogue(await freshDb())).rules.sakhiAi).toBe(true); // freshDb switches it back on
+    process.env.SAKHI_AI = '';
+    resetEnvCache();
+    expect((await getPublicCatalogue(db())).rules.sakhiAi).toBe(false);
   });
 
   it('blocks other sites', async () => {

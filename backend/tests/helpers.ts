@@ -19,6 +19,7 @@ export function testEnv() {
     DATA_ENC_KEY: Buffer.alloc(32, 7).toString('base64'),
     CRON_SECRET: 'cron-secret-cron-secret',
     ONLINE_PAYMENTS: 'on',
+    SAKHI_AI: 'on',
     RAZORPAY_KEY_ID: 'rzp_test_key',
     RAZORPAY_KEY_SECRET: 'rzp_test_secret',
     RAZORPAY_WEBHOOK_SECRET: 'whsec_test',
