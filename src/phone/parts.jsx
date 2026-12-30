@@ -79,6 +79,7 @@ export function Heart({ id, name }) {
 
 /** Soft grey tile with photo, heart and tag; name and price below. */
 export function PhoneCard({ s }) {
+  const { addSareeOnly } = useShop();
   const tag = TAGS[s.id];
   return (
     <Link className="ph-card" to={`/saree.html?id=${s.id}`}>
@@ -95,15 +96,28 @@ export function PhoneCard({ s }) {
           <b>{inr(s.eff)}</b>
           {s.disc > 0 && <s>{inr(s.mrp)}</s>}
         </div>
-        <span className="ph-go" aria-hidden="true">↗</span>
+        {!soldOut(s) && (
+          <button
+            type="button"
+            className="ph-go"
+            aria-label={`Add the ${s.name} to your bag`}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              addSareeOnly(s.id);
+            }}
+          >
+            +
+          </button>
+        )}
       </div>
     </Link>
   );
 }
 
 const FOOT = [
-  ['Shop', [['/bridal.html', 'The Bridal House'], ['/festive.html', 'Festive & Celebrations'], ['/occasions.html', 'Occasions & Parties'], ['/everyday.html', 'Everyday & Office'], ['/accessories.html', 'Fine Accessories']]],
-  ['Explore', [['/styling-room.html', 'Styling Room'], ['/#heritage', 'Our Heritage']]],
+  ['Shop', [['/bridal.html', 'The Bridal House'], ['/festive.html', 'Festive & Celebrations'], ['/occasions.html', 'All sarees'], ['/occasions.html?occasion=parties', 'Occasions & Parties'], ['/everyday.html', 'Everyday & Office'], ['/accessories.html', 'Fine Accessories']]],
+  ['Explore', [['/styling-room.html', 'Styling Room']]],
 ];
 
 /** Short footer for phones: collapsed link groups, one contact row, copyright. */

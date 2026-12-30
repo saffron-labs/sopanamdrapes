@@ -38,16 +38,16 @@
 .card.catalog-card.card-a .wish-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .card-a .card-copy { padding: 12px 8px 4px; gap: 2px; min-width: 0; }
 .card.catalog-card.card-a h3 { font-size: 15.5px; font-weight: 700; letter-spacing: -0.01em; }
-.card.catalog-card.card-a .meta { font-size: 13px; font-weight: 600; color: #a09593; }
-.card-a .card-desc { margin: 3px 0 12px; font-size: 12px; font-weight: 500; color: #a09593; }
+.card.catalog-card.card-a .meta { font-size: 13px; font-weight: 600; color: var(--soft); }
+.card-a .card-desc { margin: 3px 0 12px; font-size: 12px; font-weight: 500; color: var(--soft); }
 .card-a .card-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .card.catalog-card.card-a .price {
   margin: 0; gap: 6px; flex-direction: column-reverse; align-items: flex-start;
   background: var(--tint); border-radius: 99px; padding: 0 13px; line-height: 1.1;
-  height: 40px; justify-content: center;
+  height: 44px; justify-content: center;
 }
 .card.catalog-card.card-a .price b { font-family: var(--body); font-size: 14px; font-weight: 700; }
-.card.catalog-card.card-a .price s { font-size: 10.5px; margin-bottom: -4px; }
+.card.catalog-card.card-a .price s { font-size: 10.5px; margin-bottom: 0; line-height: 1; }
 .card.catalog-card.card-a .price:not(:has(s)) { flex-direction: row; align-items: center; }
 .card-a .card-go {
   display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
@@ -59,11 +59,14 @@
 .card-a .card-go span {
   width: 24px; height: 24px; border-radius: 50%;
   background: var(--on-accent); color: var(--accent);
-  display: grid; place-items: center; font-size: 13px;
+  display: grid; place-items: center; flex: none; font-size: 15px; line-height: 1;
 }
 .card-a .card-go:hover { background: var(--accent-hover); transform: translateY(-1px); }
+.card-a .card-go:disabled { background: var(--tint); color: var(--soft); padding: 9px 14px; cursor: default; transform: none; }
+/* The quieter second choice under it. */
+.card-a .card-style { display: block; width: 100%; padding: 10px 0 6px; background: none; border: 0; font: 600 13px var(--body); text-align: center; text-decoration: none; color: var(--accent); cursor: pointer; }
+.card-a .card-style:hover { text-decoration: underline; text-underline-offset: 3px; }
 .card.catalog-card.card-a .actions { margin-top: 0; }
-.card-a .catalog-quick { padding: 9px 0 5px; margin-top: 0; }
 
 /* Phones: two across, so the pill button shrinks to a round arrow and the bag icon stays on the photo. */
 @media (max-width: 600px) {
@@ -86,10 +89,11 @@
   .grid.orn,
   #picks,
   #more.catalog-grid.grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-  .card.catalog-card.card-a .price { padding: 0 11px; height: 34px; }
+  .card.catalog-card.card-a .price { padding: 0 11px; height: 42px; }
   .card-a .card-foot .card-go span { flex: none; }
   .card.catalog-card.card-a .price b { font-size: 13px; }
   .card-a .card-go { padding: 0; font-size: 0; gap: 0; background: none; }
+  .card-a .card-go:disabled { padding: 8px 12px; font-size: 12px; background: var(--tint); }
   .card-a .card-go span { width: 34px; height: 34px; background: var(--accent); color: var(--on-accent); font-size: 15px; }
   .card-a .card-badge { font-size: 10px; padding: 4px 9px; top: 8px; left: 8px; }
   .card.catalog-card.card-a .wish-btn { top: 6px; right: 6px; }
@@ -120,13 +124,13 @@
 .ph .ph-card .ph-tile { border-radius: 16px; }
 .ph .ph-card .ph-hb { border-radius: 50%; color: var(--accent); }
 .ph .ph-card .ph-name { margin: 9px 6px 0; font-size: 13.5px; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
-.ph .ph-card .ph-sub { margin: 1px 6px 0; font-size: 11.5px; font-weight: 600; color: #a09593; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph .ph-card .ph-sub { margin: 1px 6px 0; font-size: 11.5px; font-weight: 600; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ph .ph-card .ph-foot2 { margin: 8px 0 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.ph .ph-card .ph-price { flex-direction: column-reverse; align-items: flex-start; gap: 2px; background: var(--tint); border-radius: 99px; padding: 0 12px; height: 38px; justify-content: center; line-height: 1; min-width: 0; }
+.ph .ph-card .ph-price { flex-direction: column-reverse; align-items: flex-start; gap: 5px; background: var(--tint); border-radius: 99px; padding: 0 14px; height: 44px; justify-content: center; line-height: 1; min-width: 0; }
 .ph .ph-card .ph-price:not(:has(s)) { flex-direction: row; align-items: center; }
 .ph .ph-card .ph-price b { font-size: 13px; font-weight: 700; }
-.ph .ph-card .ph-price s { font-size: 10px; margin: 0; }
-.ph .ph-card .ph-go { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-size: 15px; }
+.ph .ph-card .ph-price s { font-size: 11px; margin: 0; }
+.ph .ph-card .ph-go { flex: none; width: 38px; height: 38px; padding: 0 0 2px; border: 0; border-radius: 50%; line-height: 1; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-size: 22px; font-weight: 500; }
 .ph .ph-card .ph-add { border-radius: 50%; }
 :root[data-theme="dark"] .ph .ph-card { background: var(--surface); }
 :root[data-theme="dark"] .ph .ph-card .ph-price { background: rgba(255, 255, 255, 0.07); }
@@ -145,16 +149,16 @@
 .saree-plate.card-a .saree-plate-art { border-radius: 19px; }
 .saree-plate.card-a .saree-plate-info { padding: 12px 8px 4px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .saree-plate.card-a .plate-title { font-family: var(--body); font-size: 15.5px; font-weight: 700; letter-spacing: -0.01em; }
-.saree-plate.card-a .plate-tone { font-size: 13px; font-weight: 600; color: #a09593; margin-bottom: 10px; }
+.saree-plate.card-a .plate-tone { font-size: 13px; font-weight: 600; color: var(--soft); margin-bottom: 10px; }
 .saree-plate.card-a .plate-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .saree-plate.card-a .plate-hover-add { border-radius: 99px; padding: 8px 14px; }
 .plate-price, .pdp-pill {
   display: flex; flex-direction: column-reverse; align-items: flex-start; justify-content: center;
-  background: var(--tint); border-radius: 99px; padding: 0 13px; height: 40px; line-height: 1.1;
+  background: var(--tint); border-radius: 99px; padding: 0 13px; height: 44px; gap: 5px; line-height: 1.1;
   font-family: var(--body);
 }
 .saree-plate.card-a .plate-price b, .pdp-pill b { font-family: var(--body); font-size: 14px; font-weight: 700; }
-.saree-plate.card-a .plate-price s, .pdp-pill s { font-size: 10.5px; margin: 0 0 -4px; color: var(--muted); }
+.saree-plate.card-a .plate-price s, .pdp-pill s { font-size: 10.5px; line-height: 1; margin: 0; color: var(--muted); }
 .saree-plate.card-a .plate-price:not(:has(s)), .pdp-pill:not(:has(s)) { flex-direction: row; align-items: center; }
 
 .pdp-look-piece {
@@ -175,7 +179,7 @@
 .pdp-related-card:hover { transform: translateY(-3px); box-shadow: 0 22px 40px -14px rgba(34, 19, 22, 0.28), 0 2px 6px rgba(34, 19, 22, 0.05); }
 .pdp-related-art { position: relative; border-radius: 19px; margin-bottom: 4px; }
 .pdp-related-card strong { font-family: var(--body); font-size: 15.5px; font-weight: 700; letter-spacing: -0.01em; margin: 8px 8px 0; }
-.pdp-related-meta { margin: 0 8px; font-size: 13px; font-weight: 600; color: #a09593; }
+.pdp-related-meta { margin: 0 8px; font-size: 13px; font-weight: 600; color: var(--soft); }
 .pdp-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 10px 4px 4px 4px; }
 .pdp-go { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-size: 15px; }
 .pdp-related-art .card-badge { position: absolute; top: 10px; left: 10px; z-index: 2; background: rgba(34, 19, 22, 0.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #fff; font: 600 11px var(--body); padding: 5px 11px; border-radius: 99px; }
@@ -206,7 +210,7 @@
 .saree-reel { padding-block: 14px 48px; margin-block: -14px -32px; }
 
 /* ---------- List view (≡ toggle on catalogue pages) ----------
-   One full-width row per item: photo | name, colour and fabric, blouse note | price, Style it, "or add the saree only".
+   One full-width row per item: photo | name, colour and fabric, blouse note | price, Add to bag, Style it.
    .card-copy is unwrapped (display: contents) so its parts can sit in the row's own columns.
    Needs .catalog-main in the selector to beat the wide-screen auto-fill rule in site.css. */
 .catalog-main .catalog-grid.grid.is-list,
@@ -235,7 +239,7 @@
   grid-column: 3; grid-row: 3; align-self: start;
   margin: 8px 0 0; display: flex; justify-content: flex-end;
 }
-.catalog-grid.is-list .card-a .catalog-quick { width: auto; padding: 4px 2px; text-align: right; }
+.catalog-grid.is-list .card-a .card-style { width: auto; padding: 4px 14px; text-align: right; }
 .catalog-grid.is-list .card-a .card-go { padding: 8px 8px 8px 18px; font-size: 13.5px; }
 .catalog-grid.is-list .card-a .card-go span { width: 26px; height: 26px; }
 /* Narrow desktop windows and tablets: the price and buttons go under the text instead of in a third column. */
@@ -253,5 +257,5 @@
   .catalog-grid.is-list .card-a .card-desc { grid-row: 3; display: block; }
   .catalog-grid.is-list .card-a .card-foot { grid-column: 2; grid-row: 4; justify-content: space-between; margin-top: 14px; }
   .catalog-grid.is-list .card.catalog-card.card-a .actions { grid-column: 2; grid-row: 5; justify-content: flex-start; margin-top: 4px; }
-  .catalog-grid.is-list .card-a .catalog-quick { text-align: left; }
+  .catalog-grid.is-list .card-a .card-style { padding-left: 2px; text-align: left; }
 }

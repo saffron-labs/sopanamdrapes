@@ -27,11 +27,6 @@ export function SareeCard({ saree: s }) {
         <span className="card-dots" aria-hidden="true"><i /><i /></span>
         <RatingBadge id={s.id} className="on-photo" />
         <WishButton id={s.id} name={s.name} />
-        {!out && (
-          <button className="quick-add" type="button" aria-label={`Add the ${s.name} to your bag`} onClick={() => addSareeOnly(s.id)}>
-            <BagIcon />
-          </button>
-        )}
       </div>
       <div className="card-copy">
         <h3>
@@ -46,15 +41,15 @@ export function SareeCard({ saree: s }) {
             {s.disc > 0 && <s>{inr(s.mrp)}</s>}
             <b>{inr(s.eff)}</b>
           </div>
-          <Link className="card-go" to={to} onClick={carry}>
-            Style it <span aria-hidden="true">↗</span>
-          </Link>
+          <button className="card-go" type="button" disabled={out} aria-label={out ? undefined : `Add the ${s.name} to your bag`} onClick={() => addSareeOnly(s.id)}>
+            {out ? 'Sold out' : <>Add to bag <span aria-hidden="true">+</span></>}
+          </button>
         </div>
       </div>
       <div className="actions">
-        <button className="catalog-quick" type="button" disabled={out} onClick={() => addSareeOnly(s.id)}>
-          {out ? 'Sold out for now' : 'or add the saree only'}
-        </button>
+        <Link className="card-style" to={to} onClick={carry}>
+          Style it
+        </Link>
       </div>
     </article>
   );

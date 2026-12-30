@@ -24,10 +24,9 @@ html[data-theme='dark'] .ph-studio { --tile: #2a1a1d; --maroon: #c59b3f; --ok: #
 .pr-rail { display: flex; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .pr-rail::-webkit-scrollbar { display: none; }
 .pr-shot { flex: 0 0 100%; height: 100%; overflow: hidden; scroll-snap-align: center; }
-.pr-shot img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; display: block; transition: transform 0.25s ease; }
+.pr-shot img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; transition: transform 0.25s ease; }
 .pr-stage::before { content: ''; position: absolute; inset: 0 0 auto; height: 110px; background: linear-gradient(rgba(0, 0, 0, 0.36), transparent); pointer-events: none; z-index: 1; }
 .pr-top { position: absolute; z-index: 4; left: 14px; right: 14px; top: max(12px, env(safe-area-inset-top, 0px)); display: flex; align-items: center; justify-content: space-between; }
-.pr-title { color: #fff; font-weight: 600; font-size: 16px; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.3); }
 .pr-ib { width: 44px; height: 44px; border-radius: 22px; border: 0; background: rgba(255, 255, 255, 0.94); color: #221316 !important; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); }
 .pr-ib.on { color: #b3263e !important; }
 .pr-ib.on svg path { fill: currentColor; }

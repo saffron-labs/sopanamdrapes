@@ -138,7 +138,7 @@ function Screen({ o, navigate, addOrnament, toast, slide, setSlide, more, setMor
           Pair with a saree
         </Link>
         <button type="button" className="ph-solid" disabled={out} onClick={() => addOrnament(o.id)}>
-          {Ic.bag}{out ? 'Sold out' : 'Add to Bag'}
+          {Ic.bag}{out ? 'Sold out' : 'Add to bag'}
         </button>
       </div>
     </main>

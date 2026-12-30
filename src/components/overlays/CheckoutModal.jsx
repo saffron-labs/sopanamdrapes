@@ -543,8 +543,10 @@ export function CheckoutModal() {
                       return (
                         <label key={value} className={`payment-opt${pay === value ? ' active' : ''}${off ? ' off' : ''}`} aria-disabled={off || undefined}>
                           <input type="radio" name="payMethod" value={value} checked={pay === value} disabled={off || !!busy} onChange={() => setPay(value)} />
-                          <span className="pay-title">{title}</span>
-                          <span className="pay-desc">{soon ? 'Coming soon' : off ? `For orders up to ${inr(codLimit)}` : desc}</span>
+                          <span className="pay-words">
+                            <span className="pay-title">{title}</span>
+                            <span className="pay-desc">{soon ? 'Coming soon' : off ? `For orders up to ${inr(codLimit)}` : desc}</span>
+                          </span>
                         </label>
                       );
                     })}
@@ -553,7 +555,7 @@ export function CheckoutModal() {
               </>
             )}
             {live && !needsSignIn && (
-              <div className="co-promo">
+              <div className="checkout-step co-promo">
                 {promo && quote?.promoCode ? (
                   <p>
                     Code <b>{quote.promoCode}</b> applied.{' '}
@@ -566,7 +568,7 @@ export function CheckoutModal() {
                     <label htmlFor="shipPromo">
                       Promo code <span className="co-opt">optional</span>
                     </label>
-                    <div className="co-promo-row">
+                    <div className="co-promo-row form-group">
                       <input
                         id="shipPromo"
                         type="text"

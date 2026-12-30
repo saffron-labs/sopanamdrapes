@@ -246,7 +246,7 @@ export function OrdersView({ orders, onClose, onChanged }) {
   if (!orders.length) {
     return (
       <EmptyState icon={ParcelGlyph} title="Your first drape is waiting" body="Every order you place shows here, with live tracking from our atelier to your door.">
-        <Link className="acct-primary" to="/#collection" onClick={onClose}>
+        <Link className="acct-primary" to="/occasions.html" onClick={onClose}>
           Explore the collection
         </Link>
       </EmptyState>
@@ -269,7 +269,7 @@ export function FavouritesView({ onClose }) {
   if (!list.length) {
     return (
       <EmptyState icon={HeartGlyph} title="Nothing saved yet" body="Tap the heart on any saree and it waits for you here, ready when you are.">
-        <Link className="acct-primary" to="/#collection" onClick={onClose}>
+        <Link className="acct-primary" to="/occasions.html" onClick={onClose}>
           Browse sarees
         </Link>
       </EmptyState>

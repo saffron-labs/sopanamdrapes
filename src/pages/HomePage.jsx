@@ -47,11 +47,6 @@ function SareePlate({ s }) {
         {soldOut(s) ? <span className="card-badge out">Sold out</span> : s.disc > 0 && <span className="card-badge">{Math.round((1 - s.eff / s.mrp) * 100)}% off</span>}
         <SareeImg id={s.id} alt={`${s.name}, ${s.tone}, worn by a model`} />
         {HAS_DETAIL.includes(s.id) && <SareeImg id={s.id} shot="detail" alt={`Weave detail of the ${s.name}`} className="alt" />}
-        <div className="plate-hover-bar">
-          <button className="plate-hover-add" type="button" disabled={soldOut(s)} onClick={() => addSareeOnly(s.id)}>
-            {soldOut(s) ? 'Sold out' : '+ Bag'}
-          </button>
-        </div>
       </div>
       <div className="saree-plate-info">
         <h3 className="plate-title">
@@ -63,10 +58,13 @@ function SareePlate({ s }) {
             {s.disc > 0 && <s>{inr(s.mrp)}</s>}
             <b>{inr(s.eff)}</b>
           </div>
-          <button className="card-go" type="button" onClick={style}>
-            Style it <span aria-hidden="true">↗</span>
+          <button className="card-go" type="button" disabled={soldOut(s)} aria-label={soldOut(s) ? undefined : `Add the ${s.name} to your bag`} onClick={() => addSareeOnly(s.id)}>
+            {soldOut(s) ? 'Sold out' : <>Add to bag <span aria-hidden="true">+</span></>}
           </button>
         </div>
+        <button className="card-style" type="button" onClick={style}>
+          Style it
+        </button>
       </div>
     </article>
   );
@@ -240,7 +238,7 @@ export function HomePage() {
     <>
       <section className={`banner sd-hero-motion${heroReady ? ' is-ready' : ''}`} id="top" aria-roledescription="carousel" aria-label="Featured collections">
         <div className="slides" id="slides">
-          <article className="slide on-dark left is-active">
+          <article className="slide on-dark left calm is-active">
             <picture>
               <source media="(max-width:860px)" srcSet={hero.imagePhone || hero.image} />
               <img
@@ -271,9 +269,9 @@ export function HomePage() {
                   {hero.button}
                 </Link>
                 {hero.button2 && (
-                  <button className="btn ghost" type="button" onClick={() => scrollToId('worlds')}>
+                  <Link className="banner-link" to="/styling-room.html">
                     {hero.button2}
-                  </button>
+                  </Link>
                 )}
               </div>
             </div>

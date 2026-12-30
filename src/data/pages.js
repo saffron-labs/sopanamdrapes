@@ -60,7 +60,7 @@ export const COLLECTION_PAGES = {
 export const NAV = [
   ['/bridal.html', 'Bridal'],
   ['/festive.html', 'Festive'],
-  ['/occasions.html', 'Occasions'],
+  ['/occasions.html?occasion=parties', 'Occasions'],
   ['/everyday.html', 'Everyday'],
   ['/accessories.html', 'Accessories'],
   ['/styling-room.html', 'Styling Room'],

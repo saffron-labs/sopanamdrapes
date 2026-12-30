@@ -25,7 +25,7 @@ function merge(base, live) {
 }
 
 const MENU_PATHS = {
-  bridal: '/bridal.html', festive: '/festive.html', parties: '/occasions.html',
+  bridal: '/bridal.html', festive: '/festive.html', parties: '/occasions.html?occasion=parties',
   everyday: '/everyday.html', ornaments: '/accessories.html', styling: '/styling-room.html',
 };
 
@@ -99,7 +99,7 @@ export const activeFestival = () => {
 export function homeHero() {
   const f = activeFestival();
   const h = SITE.home.hero;
-  if (!f) return { ...h, link: '/styling-room.html', festival: false };
+  if (!f) return { ...h, link: '/occasions.html', festival: false };
   return {
     ...h, image: f.image || h.image, imagePhone: f.imagePhone || f.image || h.imagePhone, focus: f.focus,
     eyebrow: f.eyebrow, headline: f.headline || h.headline, button: f.button || h.button, link: f.link, festival: true,

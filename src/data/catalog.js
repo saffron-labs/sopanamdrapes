@@ -262,7 +262,7 @@ export const RULES = {
   reviewsOpen: true,
   /** What is set up on the server. The static copy of the site has no server and keeps its browser-only order. */
   onlinePayments: true,
-  phoneSignIn: true,
+  phoneSignIn: false,
   checkoutOpen: true,
 };
 

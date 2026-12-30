@@ -141,6 +141,10 @@ describe('before Razorpay and phone codes are set up', () => {
       setEnv(PROD);
       expect(() => env()).not.toThrow();
       expect([onlinePaymentsReady(), otpReady()]).toEqual([false, false]);
+      setEnv({ OTP_DRIVER: 'whatsapp', WHATSAPP_TOKEN: 't', WHATSAPP_PHONE_NUMBER_ID: '1', WHATSAPP_OTP_TEMPLATE: 'code' });
+      expect(otpReady()).toBe(false); // set up, but the owner has not switched it on
+      setEnv({ PHONE_SIGN_IN: 'on' });
+      expect(otpReady()).toBe(true);
       setEnv({ RAZORPAY_KEY_ID: 'rzp_live_abc' });
       expect(() => env()).toThrow(/RAZORPAY/);
     } finally {

@@ -40,7 +40,7 @@ body.ph-screen .sk-launch { display: none !important; }
 
 /* Sarees / Accessories switch */
 .ph-seg { display: flex; gap: 10px; margin-bottom: 14px; }
-.ph-seg b, .ph-seg a { flex: 1; text-align: center; padding: 13px; border-radius: 16px; font-weight: 600; font-size: 15px; }
+.ph-seg b, .ph-seg a { flex: 1; text-align: center; padding: 13px; border-radius: 99px; font-weight: 600; font-size: 15px; }
 .ph-seg b { background: #6e1b2b; color: #fff; }
 .ph-seg a { background: var(--tile); color: var(--muted); }
 
@@ -50,11 +50,11 @@ body.ph-screen .sk-launch { display: none !important; }
   position: absolute; right: 0; top: 0; height: 100%; width: 62%; object-fit: cover; object-position: 50% 20%;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%); mask-image: linear-gradient(90deg, transparent, #000 40%);
 }
-.ph-hero-t { position: relative; z-index: 1; padding: 18px; width: 64%; }
-.ph-hero-t em { font-style: normal; background: #fff; border-radius: 9px; padding: 4px 10px; font-size: 11px; font-weight: 600; }
-.ph-hero-t h1 { font: 600 30px/1.04 var(--display); margin: 10px 0 6px; color: #3a0c16; }
-.ph-hero-t p { font-size: 12px; color: #6b4a45; margin: 0 0 12px; }
-.ph-cta { display: inline-block; background: #6e1b2b; color: #fff !important; border-radius: 16px; padding: 11px 18px; font-weight: 600; font-size: 13px; }
+.ph-hero-t { position: relative; z-index: 1; min-height: 190px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 18px; width: 64%; }
+.ph-hero-t .eyebrow { margin: 0; font-size: 11px; letter-spacing: 0.18em; color: #705012; }
+.ph-hero-t h1 { font: 500 30px/1.08 var(--display); letter-spacing: -0.01em; margin: 10px 0 0; color: #221316; }
+.ph-hero-t .ph-hero-sub { font-size: 12.5px; color: #69504b; margin: 6px 0 0; }
+.ph-cta { display: inline-block; margin-top: 18px; background: #6e1b2b; color: #fff !important; border-radius: 99px; padding: 12px 22px; font-weight: 600; font-size: 14px; }
 
 /* sections */
 .ph-sec { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 0 12px; }
@@ -67,7 +67,7 @@ body.ph-screen .sk-launch { display: none !important; }
 .ph-cat span { display: block; margin-top: 6px; font-size: 12px; font-weight: 500; }
 
 /* grid + cards */
-.ph-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; }
+.ph-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 12px; }
 .ph-card { display: block; min-width: 0; }
 .ph-tile { position: relative; aspect-ratio: 3 / 4; border-radius: 20px; background: var(--tile); overflow: hidden; }
 .ph-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -134,7 +134,7 @@ body.ph-screen .sk-launch { display: none !important; }
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; gap: 10px;
   padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: var(--bg);
 }
-.ph-bar > * { height: 54px; border-radius: 18px; border: 0; font: 600 14px var(--body); display: flex; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+.ph-bar > * { height: 54px; border-radius: 99px; border: 0; font: 600 14px var(--body); display: flex; align-items: center; justify-content: center; gap: 8px; text-align: center; }
 .ph-ghost { flex: 1; background: var(--tile); color: var(--ink) !important; }
 .ph-solid { flex: 1.1; background: #6e1b2b; color: #fff; }
 
@@ -180,3 +180,9 @@ body.ph-screen { padding-bottom: 0; }
 .ph-pair img { width: 92px; height: 116px; object-fit: cover; border-radius: 14px; display: block; margin-bottom: 6px; background: var(--tile); }
 .ph-tile-link { position: absolute; inset: 0; display: block; }
 .ph .ph-card a.ph-name { display: block; text-decoration: none; }
+
+/* No phone page may be wider than the screen: a wide row scrolls inside itself, never the page and its bottom bar. */
+@media (max-width: 640px) {
+  #root { overflow-x: clip; }
+}
+@media (max-width: 640px) { .hide-phone { display: none; } }

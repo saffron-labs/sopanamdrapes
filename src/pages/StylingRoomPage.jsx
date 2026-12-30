@@ -103,7 +103,7 @@ const isPhone = () => innerWidth <= 980;
 
 export function StylingRoomPage() {
   const [params] = useSearchParams();
-  const { toast, addLook, reloadBag, afterAdd } = useShop();
+  const { toast, addLook, reloadBag, afterAdd, wish, toggleWish } = useShop();
   const [, savedTick] = useState(0);
   const styleLooks = useStyleLooks();
 
@@ -446,7 +446,7 @@ export function StylingRoomPage() {
           </aside>
 
           <div className={`studio-stage${activeView === 'look' ? ' has-board' : ''}`} id="stage" ref={stageRef}>
-            <div className={`studio-photo${zoom ? ' is-close' : ''}${activeView === 'look' ? ' is-back' : ''}`} id="stageArt">
+            <div className={`studio-photo${shot === 'model' ? ' is-full' : ''}${zoom ? ' is-close' : ''}${activeView === 'look' ? ' is-back' : ''}`} id="stageArt" style={{ '--shot': `url("${new URL(sareeSrc(s.id), document.baseURI).href}")` }}>
               {shot === 'model' ? (
                 <SareeImg key={`${s.id}|model`} id={s.id} alt={`${s.name}, ${s.tone}, worn by a model`} />
               ) : (

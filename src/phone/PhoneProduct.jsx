@@ -139,7 +139,7 @@ export function PhoneProduct() {
           Try in Styling Room
         </Link>
         <button type="button" className="ph-solid" disabled={out} onClick={() => addSareeOnly(s.id)}>
-          {Ic.bag}{out ? 'Sold out' : 'Add to Bag'}
+          {Ic.bag}{out ? 'Sold out' : 'Add to bag'}
         </button>
       </div>
     </main>

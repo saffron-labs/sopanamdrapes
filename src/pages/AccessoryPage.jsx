@@ -147,13 +147,7 @@ export function AccessoryPage() {
               )}
             </div>
             <p className="pdp-tax">Inclusive of all taxes</p>
-
-            <p className="pdp-lede">{o.about || SLOT_NOTE[o.slot]}</p>
             {out ? <p className="pdp-stock">Sold out for now</p> : lowStock(o) && <p className="pdp-stock">Only {o.stock} left in stock</p>}
-
-            <DeliveryBox />
-            <TrustPills />
-
             <div className="pdp-actions">
               <button className="btn pdp-buy" type="button" disabled={out} onClick={() => addOrnament(o.id)}>
                 {out ? 'Sold out' : 'Add to bag'}<span className="pdp-bar-price"> · {inr(o.eff)}</span>
@@ -166,6 +160,10 @@ export function AccessoryPage() {
                 Pair with a saree <span aria-hidden="true">→</span>
               </Link>
             </div>
+
+            <p className="pdp-lede">{o.about || SLOT_NOTE[o.slot]}</p>
+            <DeliveryBox />
+            <TrustPills />
 
             <dl className="pdp-specs">
               <div>

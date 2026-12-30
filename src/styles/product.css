@@ -290,7 +290,7 @@
 .pdp-fold summary::after {
   content: '+';
   font-size: 16px;
-  color: var(--zari-dark);
+  color: var(--gold-text);
 }
 .pdp-fold[open] summary::after {
   content: '–';
@@ -353,7 +353,7 @@
   font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--zari-dark);
+  color: var(--gold-text);
 }
 .pdp-look-foot {
   margin: 24px auto 0;

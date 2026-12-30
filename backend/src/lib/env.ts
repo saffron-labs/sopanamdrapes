@@ -18,6 +18,8 @@ const schema = z.object({
   GOOGLE_CLIENT_ID: z.string().optional(),
   /** 'off': no phone codes; customers sign in with Google. */
   OTP_DRIVER: z.enum(['console', 'msg91', 'whatsapp', 'off']).default('console'),
+  /** 'on' shows "Continue with WhatsApp" on the live shop. Without it the live shop offers Google only. */
+  PHONE_SIGN_IN: z.string().optional(),
   MSG91_AUTH_KEY: z.string().optional(),
   MSG91_TEMPLATE_ID: z.string().optional(),
   WHATSAPP_TOKEN: z.string().optional(),
@@ -78,9 +80,10 @@ export function onlinePaymentsReady(): boolean {
   return /^rzp_(test|live)_/.test(e.RAZORPAY_KEY_ID ?? '') && !!e.RAZORPAY_KEY_SECRET && !!e.RAZORPAY_WEBHOOK_SECRET;
 }
 
-/** Whether a phone code can really be sent. The console driver only counts on a developer's machine. */
+/** Whether to offer phone sign-in: the owner has switched it on and a code can really be sent. The console driver only counts on a developer's machine. */
 export function otpReady(): boolean {
   const e = env();
+  if (e.NODE_ENV === 'production' && e.PHONE_SIGN_IN !== 'on') return false;
   if (e.OTP_DRIVER === 'msg91') return !!e.MSG91_AUTH_KEY && !!e.MSG91_TEMPLATE_ID;
   if (e.OTP_DRIVER === 'whatsapp') return !!e.WHATSAPP_TOKEN && !!e.WHATSAPP_PHONE_NUMBER_ID && !!e.WHATSAPP_OTP_TEMPLATE;
   return e.OTP_DRIVER === 'console' && e.NODE_ENV !== 'production';

@@ -11,7 +11,7 @@ import { FestiveDecor } from '../components/festive/Festive';
 const OCCASIONS = [
   ['Bridal', '/bridal.html', 'edit-bridal'],
   ['Festive', '/festive.html', 'edit-festive'],
-  ['Parties', '/occasions.html', 'edit-parties'],
+  ['Parties', '/occasions.html?occasion=parties', 'edit-parties'],
   ['Everyday', '/everyday.html', 'edit-everyday'],
   ['Accessories', '/accessories.html', 'edit-ornaments'],
   ['Styling Room', '/styling-room.html', 'edit-celebrations'],
@@ -68,11 +68,11 @@ export function PhoneHome() {
 
       <section className="ph-hero" aria-label={ph.headline.replace(/\n/g, ' ')}>
         <div className="ph-hero-t">
-          {ph.tag && <em>{ph.tag}</em>}
+          {ph.tag && <p className="eyebrow">{ph.tag}</p>}
           <h1>
             <Headline text={ph.headline.replace(/\*/g, '')} />
           </h1>
-          {ph.text && <p>{ph.text}</p>}
+          {ph.text && <p className="ph-hero-sub">{ph.text}</p>}
           <Link className="ph-cta" to={ph.link}>
             {ph.button}
           </Link>

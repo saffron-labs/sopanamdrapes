@@ -24,11 +24,6 @@ export function OrnamentCard({ id }) {
         {out ? <span className="card-badge out">Sold out</span> : o.mrp > o.eff && <span className={`card-badge${o.fest ? ' fest' : ''}`}>{offText(o)}</span>}
         <RatingBadge id={id} className="on-photo" />
         <WishButton id={id} name={o.name} />
-        {!out && (
-          <button className="quick-add" type="button" aria-label={`Add the ${o.name} to your bag`} onClick={() => addOrnament(id)}>
-            <BagIcon />
-          </button>
-        )}
       </div>
       <div className="card-copy">
         <h3>
@@ -40,8 +35,8 @@ export function OrnamentCard({ id }) {
             {o.mrp > o.eff && <s>{inr(o.mrp)}</s>}
             <b>{inr(o.eff)}</b>
           </div>
-          <button className="card-go" type="button" disabled={out} onClick={() => addOrnament(id)}>
-            {out ? 'Sold out' : <>Add to bag <span aria-hidden="true">↗</span></>}
+          <button className="card-go" type="button" disabled={out} aria-label={out ? undefined : `Add the ${o.name} to your bag`} onClick={() => addOrnament(id)}>
+            {out ? 'Sold out' : <>Add to bag <span aria-hidden="true">+</span></>}
           </button>
         </div>
       </div>

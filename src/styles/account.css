@@ -365,7 +365,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  color: var(--zari-dark);
+  color: var(--gold-text);
   border: 1px solid color-mix(in srgb, var(--zari) 45%, transparent);
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--zari) 8%, transparent);
   margin-bottom: 18px;
@@ -449,7 +449,7 @@
 .acct-order-ph {
   display: grid;
   place-items: center;
-  color: var(--zari-dark);
+  color: var(--gold-text);
   background: var(--tint);
 }
 .acct-order-ph svg {
@@ -567,7 +567,7 @@
   flex: none;
   width: 18px;
   height: 18px;
-  color: var(--zari-dark);
+  color: var(--gold-text);
 }
 .acct-order-actions,
 .acct-look-actions {

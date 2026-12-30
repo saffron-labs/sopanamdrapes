@@ -162,7 +162,7 @@ export function ProductPage() {
     <main id="mainContent" className="pdp" data-ctx={`saree:${s.id}`}>
       <div className="wrap">
         <div className="subpage-crumbs pdp-crumbs">
-          <Link to="/">Home</Link> / <Link to="/#collection">Sarees</Link> / <span>{s.name}</span>
+          <Link to="/">Home</Link> / <Link to="/occasions.html">Sarees</Link> / <span>{s.name}</span>
         </div>
 
         <div className="pdp-main">
@@ -184,21 +184,7 @@ export function ProductPage() {
               )}
             </div>
             <p className="pdp-tax">Inclusive of all taxes</p>
-
-            <p className="pdp-lede">{sareeAbout(s)}</p>
-            {s.highlights?.length > 0 && (
-              <ul className="pdp-points">
-                {s.highlights.map((h) => (
-                  <li key={h}>{h}</li>
-                ))}
-              </ul>
-            )}
-
             {out ? <p className="pdp-stock">Sold out for now</p> : lowStock(s) && <p className="pdp-stock">Only {s.stock} left in stock</p>}
-
-            <DeliveryBox />
-            <TrustPills />
-
             <div className="pdp-actions">
               <button className="btn pdp-buy" type="button" disabled={out} onClick={() => addSareeOnly(s.id)}>
                 {out ? 'Sold out' : 'Add to bag'}<span className="pdp-bar-price"> · {inr(s.eff)}</span>
@@ -211,6 +197,18 @@ export function ProductPage() {
                 Style this saree <span aria-hidden="true">→</span>
               </Link>
             </div>
+
+            <p className="pdp-lede">{sareeAbout(s)}</p>
+            {s.highlights?.length > 0 && (
+              <ul className="pdp-points">
+                {s.highlights.map((h) => (
+                  <li key={h}>{h}</li>
+                ))}
+              </ul>
+            )}
+
+            <DeliveryBox />
+            <TrustPills />
 
             <dl className="pdp-specs">
               {s.fabric && (

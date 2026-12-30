@@ -22,14 +22,19 @@ const fabrics = () => [...new Set(SAREES.map((s) => s.fabric).filter(Boolean))].
 /** The slider ends just above the dearest saree, so nothing is ever out of reach. */
 const topPrice = () => Math.max(15000, Math.ceil(Math.max(...SAREES.map((s) => s.eff)) / 1000) * 1000);
 
-function initialFilters(page, fabric) {
+function initialFilters(page, fabric, parties) {
   return {
-    occasions: new Set(page.key === 'parties' ? [] : [page.key]),
+    occasions: new Set(page.key === 'parties' && !parties ? [] : [page.key]),
     colors: new Set(),
-    fabrics: new Set(fabrics().includes(fabricName(fabric)) ? [fabricName(fabric)] : []),
+    // A fabric with no saree right now stays picked: the page then says so instead of showing everything.
+    fabrics: new Set(fabric ? [fabricName(fabric)] : []),
     maxPrice: topPrice(),
   };
 }
+
+/** /occasions.html lists every saree; with ?occasion=parties only the ones the owner shows under Occasions, once there are any. */
+export const partiesOnly = (page, value) => page.key === 'parties' && value === 'parties' && SAREES.some((s) => s.worlds.includes('parties'));
+export const PARTIES_TITLE = 'Occasions & parties';
 
 /** ?festival=onam on the Festive page: the festival to show, or null for all festive sarees. */
 export const festivalOf = (page, value) => (page.key === 'festive' && FESTIVALS.some((f) => f.key === value) ? value : null);
@@ -115,10 +120,11 @@ export function CollectionPage({ page }) {
   const festName = FESTIVALS.find((f) => f.key === festival)?.name;
   // A chip swaps the festival in place (no new history entry); the cards above push one, so back returns.
   const pickFestival = (key) => navigate(festivalLink(key), { replace: true });
-  const [filters, setFilters] = useState(() => initialFilters(page, fabricParam));
+  const parties = partiesOnly(page, params.get('occasion'));
+  const [filters, setFilters] = useState(() => initialFilters(page, fabricParam, parties));
 
   // Category cards link here with ?fabric=...; follow it when the shopper picks another card.
-  useEffect(() => setFilters(initialFilters(page, fabricParam)), [page, fabricParam]);
+  useEffect(() => setFilters(initialFilters(page, fabricParam, parties)), [page, fabricParam, parties]);
   const [sort, setSort] = useState('featured');
   const [view, setView] = useState('grid');
 
@@ -153,6 +159,8 @@ export function CollectionPage({ page }) {
   );
 
   const gridRef = useFlip([list.map((s) => s.id).join(), view]);
+
+  const missing = [...filters.fabrics].find((f) => !SAREES.some((s) => s.fabric === f));
 
   const filterControls = (
     <>
@@ -228,10 +236,10 @@ export function CollectionPage({ page }) {
 
       <CatalogShell
         gridRef={gridRef}
-        crumb={page.intro ? null : page.crumb}
+        crumb={page.intro ? null : parties ? PARTIES_TITLE : page.crumb}
         filterLabel="Filter collection"
-        title={festName ? `${festName} sarees` : page.title}
-        sub={festName ? `Sarees picked for ${festName}, with matching accessories in the Styling Room.` : page.sub}
+        title={festName ? `${festName} sarees` : parties ? PARTIES_TITLE : page.title}
+        sub={festName ? `Sarees picked for ${festName}, with matching accessories in the Styling Room.` : parties ? 'Sarees for receptions, parties and every evening out.' : page.sub}
         above={page.key === 'festive' ? <FestivalChips sarees={onPage} active={festival} onPick={pickFestival} /> : null}
         count={`${list.length} ${list.length === 1 ? 'saree' : 'sarees'}`}
         sort={sort}
@@ -248,6 +256,13 @@ export function CollectionPage({ page }) {
             No {festName} sarees yet.{' '}
             <button className="link-btn" type="button" onClick={() => pickFestival(null)}>
               See all festive sarees
+            </button>
+          </div>
+        ) : missing ? (
+          <div className="empty">
+            No {missing} sarees yet.{' '}
+            <button className="link-btn" type="button" onClick={reset}>
+              See all sarees
             </button>
           </div>
         ) : (

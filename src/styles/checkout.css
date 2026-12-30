@@ -40,10 +40,18 @@
 html.sd-lock { overflow: hidden; }
 html.sd-lock body { padding-right: var(--sd-bar, 0px); }
 
-/* Promo code: a small box above the summary. */
-.co-promo { margin: 4px 0 16px; font-size: 14px; }
-.co-promo label { display: block; margin-bottom: 6px; font-weight: 600; }
+/* Payment choices: the name over its hint, in the middle of the row. */
+.checkout-modal .payment-opt .pay-words { display: block; min-width: 0; }
+.checkout-modal .payment-opt .pay-title { margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0; line-height: 1.35; text-transform: none; color: var(--ink); }
+.checkout-modal .payment-opt .pay-desc { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; line-height: 1.4; color: var(--soft); }
+.checkout-modal .payment-opt { border-radius: 14px; }
+.checkout-modal .checkout-step { border-radius: 16px; }
+
+/* Promo code: a card like the ones above it. */
+.co-promo { font-size: 14px; }
+.co-promo > p { margin: 0; }
+.co-promo > label { display: block; margin-bottom: 8px; font-weight: 600; }
 .co-promo-row { display: flex; gap: 8px; }
-.co-promo-row input { flex: 1; min-width: 0; text-transform: uppercase; }
-.co-promo-row .btn { flex: none; padding: 10px 18px; }
-.co-promo-err { display: block; margin-top: 6px; color: var(--warning); }
+.co-promo-row.form-group input { flex: 1; min-width: 0; border-radius: 99px; padding-inline: 18px; text-transform: uppercase; }
+.co-promo-row .btn { flex: none; padding: 10px 20px; }
+.co-promo-err { display: block; margin-top: 8px; color: var(--warning); }

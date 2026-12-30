@@ -298,9 +298,6 @@ export function PhoneStylingRoom() {
           <button type="button" className="pr-ib" aria-label="Back" onClick={() => (history.length > 1 ? navigate(-1) : navigate('/'))}>
             {Ic.back}
           </button>
-          <span className="pr-title" aria-hidden="true">
-            Styling Room
-          </span>
           <div className="pr-menu-wrap">
             <button type="button" className={`pr-ib${saved ? ' on' : ''}`} aria-label="Save or share this look" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
               {Ic.heart}
