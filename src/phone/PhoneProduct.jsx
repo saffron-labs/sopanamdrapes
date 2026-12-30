@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { RULES, SHOTS, WORLDS, lowStock, soldOut, saree as findSaree } from '../data/catalog';
+import { RULES, WORLDS, lowStock, sareeShots, soldOut, saree as findSaree } from '../data/catalog';
 import { useShop } from '../context/ShopContext';
 import { setPageContext } from '../context/shopperContext';
 import { inr } from '../lib/format';
@@ -15,7 +15,8 @@ import { ReviewsSection } from '../components/trust/Reviews';
 import { Heart, Ic, usePhoneScreen } from './parts';
 import { LogoMark } from '../components/brand/Logo';
 
-const VIEWS = [[null, 'Full drape'], ...SHOTS];
+/** Words on the photo's pill, the same as in the Styling Room. */
+const WORD = { detail: 'Weave' };
 
 export function PhoneProduct() {
   usePhoneScreen();
@@ -31,6 +32,8 @@ export function PhoneProduct() {
     if (!s) return;
     document.title = `${s.name}, ${s.tone} · Sopanam Drapes`;
     window.scrollTo(0, 0);
+    setSlide(0);
+    if (rail.current) rail.current.scrollLeft = 0;
     track('view_product', { pid: s.id, label: s.name });
     const t = setTimeout(() => setPageContext({ lead: s.id, set: s.combo }));
     return () => clearTimeout(t);
@@ -38,6 +41,11 @@ export function PhoneProduct() {
 
   if (!s) return <NotFoundPage />;
 
+  const views = [[null, 'Full'], ...sareeShots(s.id).map(([k, label]) => [k, WORD[k] || label])];
+  const goView = (i) => {
+    rail.current?.scrollTo({ left: i * rail.current.clientWidth, behavior: 'smooth' });
+    setSlide(i);
+  };
   const world = WORLDS.find((w) => s.worlds.includes(w.key));
   const desc = sareeAbout(s);
   const out = soldOut(s);
@@ -62,7 +70,7 @@ export function PhoneProduct() {
           ref={rail}
           onScroll={(e) => setSlide(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
         >
-          {VIEWS.map(([key, name]) => (
+          {views.map(([key, name]) => (
             <SareeImg key={name} id={s.id} shot={key} alt={`${s.name}, ${name.toLowerCase()} view`} className={key ? '' : 'ph-main-img'} />
           ))}
         </div>
@@ -79,11 +87,15 @@ export function PhoneProduct() {
             </span>
           </div>
         </div>
-        <div className="ph-dots" aria-hidden="true">
-          {VIEWS.map(([, name], i) => (
-            <i key={name} className={i === slide ? 'a' : ''} />
-          ))}
-        </div>
+        {views.length > 1 && (
+          <div className="pr-views" role="group" aria-label="Photo view">
+            {views.map(([, name], i) => (
+              <button key={name} type="button" aria-pressed={i === slide} onClick={() => goView(i)}>
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <section className="ph-sheet">
