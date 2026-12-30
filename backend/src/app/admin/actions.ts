@@ -49,6 +49,9 @@ async function run(back: string, fn: () => Promise<string | void>, then?: (msg: 
   redirect(`${target}${target.includes('?') ? '&' : '?'}${ok ? 'ok' : 'err'}=${encodeURIComponent(msg)}`);
 }
 
+/** Never "saved" when the form held nothing new. */
+const NO_CHANGE = 'Nothing was changed, because these are already the stored values';
+
 // ───────── auth ─────────
 export async function loginAction(f: FormData) {
   let ok = false; let err = '';
@@ -236,8 +239,8 @@ export async function saveSettingsAction(f: FormData) {
       dispatchDays: num(f, 'dispatchDays'), keralaDaysMin: num(f, 'keralaDaysMin'), keralaDaysMax: num(f, 'keralaDaysMax'),
       indiaDaysMin: num(f, 'indiaDaysMin'), indiaDaysMax: num(f, 'indiaDaysMax'), reviewsOpen: bool(f, 'reviewsOpen'),
     };
-    await updateSettings(db(), ctx, changedSettings(form, str(f, 'shown')));
-    return 'Settings saved. The storefront picks them up within seconds';
+    const changed = await updateSettings(db(), ctx, changedSettings(form, str(f, 'shown')));
+    return changed ? 'Settings saved. The storefront picks them up within seconds' : NO_CHANGE;
   });
 }
 
@@ -302,7 +305,7 @@ export async function sendWhatsappTestAction(f: FormData) {
 export async function saveDeliveryPartnersAction(f: FormData) {
   const ctx = await requireAdmin('settings.write');
   return run('/admin/delivery', async () => {
-    await savePartners(db(), ctx, { enabled: f.getAll('enabled').map(String), defaultCourier: str(f, 'defaultCourier') });
-    return 'Saved';
+    const changed = await savePartners(db(), ctx, { enabled: f.getAll('enabled').map(String), defaultCourier: str(f, 'defaultCourier') });
+    return changed ? 'Saved' : NO_CHANGE;
   });
 }

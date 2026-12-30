@@ -43,3 +43,28 @@ export function putBack(forms: Iterable<HTMLFormElement>, typed: Typed): boolean
   }
   return true;
 }
+
+type Page = Pick<Document, 'forms' | 'addEventListener' | 'removeEventListener'>;
+
+/**
+ * Watches the admin's forms. After a save Next builds the page again, so the form that was sent is gone and a new one is
+ * in its place. That is the sign used here, and not the address, because the same mistake twice leaves the address
+ * exactly as it was. `watch` calls back on every change to the page and returns a way to stop.
+ */
+export function keepTyped(page: Page, refused: () => boolean, watch: (changed: () => void) => () => void): () => void {
+  let stop = () => {};
+  const onSubmit = (e: Event) => {
+    const form = e.target as HTMLFormElement;
+    if (form.getAttribute('method')?.toLowerCase() === 'get') return;
+    stop();
+    const typed = typedIn(form);
+    if (!typed) return;
+    const unwatch = watch(() => { if (!form.isConnected && (!refused() || putBack(page.forms, typed))) stop(); });
+    // A page that was not built again only empties the form.
+    const onReset = (r: Event) => { if (r.target === form) setTimeout(() => { if (form.isConnected && refused()) putBack([form], typed); }); };
+    page.addEventListener('reset', onReset, true);
+    stop = () => { unwatch(); page.removeEventListener('reset', onReset, true); stop = () => {}; };
+  };
+  page.addEventListener('submit', onSubmit, true);
+  return () => { stop(); page.removeEventListener('submit', onSubmit, true); };
+}

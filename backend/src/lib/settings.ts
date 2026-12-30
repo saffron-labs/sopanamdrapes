@@ -138,23 +138,23 @@ export function changedSettings(form: SettingsForm, shown: string): Partial<Sett
 }
 
 /** Saves all of it or none of it, and never says "saved" for a value the store would not read back. */
-export async function saveSettings(ex: Executor, patch: Partial<Settings>, actor: string): Promise<{ before: Settings; after: Settings }> {
+export async function saveSettings(ex: Executor, patch: Partial<Settings>, actor: string): Promise<{ before: Settings; after: Settings; changed: boolean }> {
   const saved = await ex.transaction(async (tx) => {
     const { value: before, bad } = await readSettings(tx);
     const after = settingsSchema.parse({ ...before, ...patch });
     if (after.keralaDaysMin > after.keralaDaysMax || after.indiaDaysMin > after.indiaDaysMax) throw badRequest('The shortest delivery time cannot be longer than the longest');
     const same = (a: Settings, b: Settings, key: keyof Settings) => JSON.stringify(a[key]) === JSON.stringify(b[key]);
     const keys = Object.keys(after) as (keyof Settings)[];
-    for (const key of keys) {
-      // A stored value that is not valid is replaced too, so a save also repairs it.
-      if (same(after, before, key) && !bad.some((b) => b.key === key)) continue;
+    // A stored value that is not valid is replaced too, so a save also repairs it.
+    const writes = keys.filter((key) => !same(after, before, key) || bad.some((b) => b.key === key));
+    for (const key of writes) {
       await tx.insert(settingsTable).values({ key, value: after[key], updatedBy: actor })
         .onConflictDoUpdate({ target: settingsTable.key, set: { value: after[key], updatedBy: actor, updatedAt: new Date() } });
     }
     const { value: stored } = await readSettings(tx);
     const lost = keys.filter((key) => !same(stored, after, key));
     if (lost.length) throw new ApiError('internal', `Nothing was saved, because ${lost.map(settingName).join(' and ')} could not be stored. Your other changes are not saved either`);
-    return { before, after };
+    return { before, after, changed: writes.length > 0 };
   });
   clearSettingsCache();
   return saved;

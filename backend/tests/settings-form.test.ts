@@ -51,8 +51,10 @@ describe('the Settings page', () => {
 
   it('every box on the page is compared with what it showed', async () => {
     const s = await fresh();
-    await press(page(s));
+    const said = await press(page(s));
     expect(await d.select().from(settings)).toEqual([]);
+    expect(said).toContain('ok=Nothing was changed');
+    expect(said).not.toMatch(/saved/i);
   });
 
   it('an empty box is still a mistake, not a setting left alone', async () => {
