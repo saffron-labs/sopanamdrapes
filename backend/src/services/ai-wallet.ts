@@ -14,10 +14,10 @@ import { getSettings, saveSettings, type Settings } from '@/lib/settings';
 /** Serialises charges so two people generating at once cannot both spend the last rupees. */
 const WALLET_LOCK = 7_202_612;
 
-/** Saffron Labs runs the wallet: recharges and prices. When WALLET_ADMIN_EMAILS is empty, store owners may. */
+/** Saffron Labs runs the wallet: recharges and prices. With WALLET_ADMIN_EMAILS empty nobody can on the live site (the shop must not top up its own balance); on a developer's machine the owner may. */
 export function isWalletManager(ctx: Pick<AdminCtx, 'email' | 'role'>): boolean {
   const list = env().WALLET_ADMIN_EMAILS.map((e) => e.toLowerCase());
-  return list.length ? list.includes(ctx.email.toLowerCase()) : ctx.role === 'owner';
+  return list.length ? list.includes(ctx.email.toLowerCase()) : env().NODE_ENV !== 'production' && ctx.role === 'owner';
 }
 const assertManager = (ctx: AdminCtx) => { if (!isWalletManager(ctx)) throw forbidden(); };
 

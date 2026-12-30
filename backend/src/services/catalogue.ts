@@ -7,6 +7,7 @@ import { getSettings } from '@/lib/settings';
 import { getLiveSite } from '@/lib/site-content';
 import { activeSale, withSale, type FestiveSale } from '@/lib/festive-sale';
 import { ratingSummaries } from './reviews';
+import { getStylingLooks } from './styling-looks';
 
 type Row = typeof sarees.$inferSelect;
 type OrnRow = typeof ornaments.$inferSelect;
@@ -44,7 +45,7 @@ export const publicOrnament = (row: OrnRow, now = new Date(), sale: FestiveSale 
 
 export async function getPublicCatalogue(ex: Executor) {
   const now = new Date();
-  const [sRows, oRows, looks, s, ratings, sale] = await Promise.all([
+  const [sRows, oRows, looks, s, ratings, sale, styling] = await Promise.all([
     ex.select().from(sarees).where(eq(sarees.status, 'active')).orderBy(asc(sarees.position), asc(sarees.id)),
     ex.select().from(ornaments).where(eq(ornaments.status, 'active')).orderBy(asc(ornaments.position), asc(ornaments.id)),
     ex.select().from(defaultLooks),
@@ -52,6 +53,7 @@ export async function getPublicCatalogue(ex: Executor) {
     // A missing reviews table (migration not run yet) must never take the catalogue down.
     ratingSummaries(ex).catch((): Record<string, { avg: number; count: number }> => ({})),
     currentSale(ex, now),
+    getStylingLooks(ex),
   ]);
   const activeOrn = new Set(oRows.map((o) => o.id));
   const defaults: Record<string, string[]> = {};
@@ -62,6 +64,8 @@ export async function getPublicCatalogue(ex: Executor) {
     /** The festive sale running now (Site content → Festivals & offers), for the tags on product cards. */
     sale: sale ? { name: sale.name, label: sale.label, percent: sale.percent, appliesTo: sale.appliesTo, worlds: sale.worlds, endsOn: sale.endsOn } : null,
     defaultLooks: defaults,
+    /** The three Styling Room looks set per saree in the admin: { SA00001: { light: { photo, ornaments } } }. */
+    styleLooks: Object.fromEntries(sRows.filter((r) => styling[r.id]).map((r) => [r.id, styling[r.id]])),
     rules: { bundlePercent: s.bundlePercent, bundleMinPieces: s.bundleMinPieces, returnWindowDays: s.returnWindowDays, maxQtyPerLook: s.maxQtyPerLook, codEnabled: s.codEnabled, codLimitPaise: s.codLimitPaise,
       delivery: { dispatchDays: s.dispatchDays, kerala: [s.keralaDaysMin, s.keralaDaysMax], india: [s.indiaDaysMin, s.indiaDaysMax] }, reviewsOpen: s.reviewsOpen,
       onlinePayments: onlinePaymentsReady(), phoneSignIn: otpReady(), checkoutOpen: s.checkoutOpen },
@@ -70,6 +74,28 @@ export async function getPublicCatalogue(ex: Executor) {
     announcement: s.announcement,
     support: { email: s.supportEmail, phone: s.supportPhone },
   };
+}
+
+/** Name, price and photo of one product on sale, for the preview a shared link shows. */
+export async function shareProduct(ex: Executor, id: string): Promise<{ title: string; description: string; image?: string } | null> {
+  const now = new Date();
+  const rupees = (paise: number) => `₹${Math.round(paise / 100).toLocaleString('en-IN')}`;
+  // The seeded products' own files live in the shop's img folder under their id; uploads have a full address.
+  const photo = (images: string[], file: string) => images.find((u) => /^https:/.test(u)) ?? file;
+  if (/^SA\d{5}$/.test(id)) {
+    const [r] = await ex.select().from(sarees).where(and(eq(sarees.id, id), eq(sarees.status, 'active')));
+    if (!r) return null;
+    const s = publicSaree(r, now, await currentSale(ex, now));
+    const model = r.views?.model;
+    return { title: s.name, description: `${[s.colour, s.fabric].filter(Boolean).join(', ')}. ${rupees(s.pricePaise)} at Sopanam Drapes, Fort Kochi.`, image: model && /^https:/.test(model) ? model : photo(r.images, `img/${r.id}.jpg`) };
+  }
+  if (/^OR\d{5}$/.test(id)) {
+    const [r] = await ex.select().from(ornaments).where(and(eq(ornaments.id, id), eq(ornaments.status, 'active')));
+    if (!r) return null;
+    const o = publicOrnament(r, now, await currentSale(ex, now));
+    return { title: o.name, description: `${rupees(o.pricePaise)} at Sopanam Drapes, Fort Kochi. Pair it with a saree in the Styling Room.`, image: photo(r.images, `img/orn/${r.id}.jpg`) };
+  }
+  return null;
 }
 
 /** Loads only ACTIVE products referenced by a cart. Anything else is treated as unavailable. */

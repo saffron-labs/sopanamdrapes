@@ -21,6 +21,7 @@ import { listGenerations } from '@/services/view-generation';
 import { fullViewOf } from '@/services/bulk-intake';
 import { LookSlots } from './look-slots';
 import { LOOKS } from './look-labels';
+import { getStylingLooks } from '@/services/styling-looks';
 import { effectivePrice } from '@/lib/pricing';
 import { ornamentPhoto } from '@/lib/ornament-photo';
 import { GenerateViews } from '../../intake/generate-views';
@@ -50,6 +51,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   // View photos show under "Made with AI"; look photos show inside their style suggestion box.
   const gens = allGens.flatMap((g) => (isLookTarget(g.view) ? [] : [{ ...g, view: g.view as ViewKey }]));
   const lookGens = allGens.flatMap((g) => (isLookTarget(g.view) ? [{ id: g.id, look: g.view.slice(5), status: g.status, url: g.resultUrl ?? undefined, error: g.error ?? undefined }] : []));
+  const styling = kind === 'saree' && p ? (await getStylingLooks(db()))[p.id] : undefined;
   const shotGens = kind === 'ornament' && p ? await listShotGenerations(db(), ctx, p.id) : [];
   const shotPending = shotGens.filter((g) => g.status === 'queued' || g.status === 'in_progress').length;
   const orSlot = (kind === 'ornament' ? v('slot', 'necklace') : 'necklace') as (typeof SLOTS)[number];
@@ -191,7 +193,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
       {kind === 'saree' && p && write ? (() => {
         const now = new Date();
         const pickable = orn.map((o) => ({ id: o.id, name: o.name, slot: o.slot, rupees: Math.round(effectivePrice(o, now) / 100), img: ornamentPhoto(o, { small: true }) }));
-        const boxes = LOOKS.map((l) => ({ ...l, photo: undefined, ornaments: [] as string[] }));
+        const boxes = LOOKS.map((l) => ({ ...l, photo: styling?.[l.key]?.photo, ornaments: styling?.[l.key]?.ornaments ?? [] }));
         return (
           <div className="card">
             <div className="head" style={{ marginBottom: 12 }}>

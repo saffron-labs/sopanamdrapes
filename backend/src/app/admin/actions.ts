@@ -1,4 +1,5 @@
 'use server';
+import { explain } from '@/lib/explain';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
@@ -34,7 +35,7 @@ const safeBack = (v: string, fallback: string) => (/^\/admin(\/[A-Za-z0-9_\-/]*)
 
 function messageOf(e: unknown): string {
   if (e instanceof ApiError) return e.message;
-  if (e instanceof ZodError) return e.issues.map((i) => `${i.path.join('.') || 'field'}: ${i.message}`).join('; ');
+  if (e instanceof ZodError) return explain(e);
   console.error('[admin action]', e instanceof Error ? e.stack : e);
   return 'Something went wrong. Nothing was changed';
 }

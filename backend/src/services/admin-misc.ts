@@ -1,3 +1,4 @@
+import { explain } from '@/lib/explain';
 import { and, desc, eq, ilike, ne, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Db } from '@/db/client';
@@ -63,7 +64,7 @@ export async function listPromos(db: Db, ctx: AdminCtx) {
 export async function savePromo(db: Db, ctx: AdminCtx, raw: unknown) {
   assertCan(ctx.role, 'promos.write');
   const p = promoInput.safeParse(raw);
-  if (!p.success) throw badRequest(p.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '));
+  if (!p.success) throw badRequest(explain(p.error));
   const v = p.data;
   const row = {
     code: v.code, kind: v.kind, value: v.kind === 'flat' ? v.value * 100 : v.value, minSubtotalPaise: v.minSubtotalRupees * 100,
@@ -90,7 +91,7 @@ export async function updateSettings(db: Db, ctx: AdminCtx, patch: unknown) {
   assertCan(ctx.role, 'settings.write');
   // Wallet prices are not store settings: only the wallet page (Saffron Labs) may change them.
   const parsed = settingsSchema.omit(Object.fromEntries(WALLET_SETTING_KEYS.map((k) => [k, true])) as { [K in (typeof WALLET_SETTING_KEYS)[number]]: true }).partial().strict().safeParse(patch);
-  if (!parsed.success) throw badRequest(parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '));
+  if (!parsed.success) throw badRequest(explain(parsed.error));
   const { before, after } = await saveSettings(db, parsed.data as Partial<Settings>, ctx.email);
   await audit(db, ctx, 'settings.update', 'settings', '', before, after);
 }

@@ -15,6 +15,8 @@ import {
 } from '@/services/bulk-intake';
 import { hfConfig } from '@/services/higgsfield';
 import { approveGeneration, isUuid, quoteGeneration, quoteLook, refreshPending, rejectGeneration, startGeneration, startLook, type LookQuote, type Quote } from '@/services/view-generation';
+import { saveStylingLook, type StylingLook } from '@/services/styling-looks';
+import { storeProductImage } from '@/services/storage';
 import { env } from '@/lib/env';
 import { shopView } from '@/services/ai-wallet';
 
@@ -54,6 +56,20 @@ export async function intakeAutofill(id: string): Promise<Result<{ filled: strin
     const token = await aiToken();
     const r = await autofillSaree(db(), ctx, productId(id), token ? gatewayVision(token) : undefined);
     return { ok: true, ...r };
+  } catch (e) { return fail(e); }
+}
+
+/** Product page → Style suggestions: saves one of the three Styling Room looks (photo and accessories). */
+export async function stylingLookAction(f: FormData): Promise<Result<{ look: StylingLook | null }>> {
+  try {
+    const ctx = await requireAdmin('catalog.write');
+    const id = productId(f.get('id'));
+    const file = f.get('photo');
+    const kept = String(f.get('photoUrl') ?? '');
+    const photo = file instanceof File && file.size > 0 ? await storeProductImage('saree', id, new Uint8Array(await file.arrayBuffer())) : kept || undefined;
+    const look = await saveStylingLook(db(), ctx, id, String(f.get('look') ?? ''), { photo, ornaments: f.getAll('ornament').map(String) });
+    revalidatePath(`/admin/catalog/saree/${id}`);
+    return { ok: true, look };
   } catch (e) { return fail(e); }
 }
 

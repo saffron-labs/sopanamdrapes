@@ -100,7 +100,7 @@ body.ph-screen .sk-launch { display: none !important; }
 }
 .ph-room b, .ph-sakhi b { display: block; font-size: 14px; }
 .ph-room small, .ph-sakhi small { font-size: 12px; color: #7a5a3a; }
-.ph-room > span:nth-child(2), .ph-sakhi > span:nth-child(2) { flex: 1; }
+.ph-room > span:nth-child(2), .ph-sakhi > span:nth-child(2) { flex: 1; min-width: 0; }
 .ph-room-i, .ph-sakhi-i { width: 36px; height: 36px; flex: none; border-radius: 50%; background: #6e1b2b; color: #e3c27a; display: grid; place-items: center; }
 
 /* product page */

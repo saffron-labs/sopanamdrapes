@@ -41,7 +41,7 @@ function PromiseIcon({ name }) {
 
 export function TrustStrip({ compact = false }) {
   return (
-    <section className={`sd-promise full-bleed-edge${compact ? ' is-compact' : ''}`} aria-label="Our promises">
+    <section className={`sd-promise full-bleed-edge${compact ? ' is-compact' : ''}`} aria-label="Our promises" data-keep-clear="">
       <ul className="sd-promise-list">
         {SITE.promises.map(({ title, text: line }, i) => (
           <li key={ICONS[i]} className="sd-promise-item">
