@@ -1,8 +1,12 @@
 // Sakhi, the Sopanam Drapes stylist: prompt, catalogue and styling notes.
 // Moved from the old stand-alone Vercel route (api/chat.js) so the main app serves /api/chat itself.
+// sakhiSystem() below takes out the sarees the owner has off sale and puts in today's prices.
 // Keep the catalogue in step with src/data/catalog.js and public/assets/stylist.js.
 
 export const SAKHI_MODEL = process.env.STYLIST_MODEL || 'anthropic/claude-haiku-5.5';
+
+const PAY = 'Pay online (card, UPI, netbanking) or Cash on Delivery up to a limit shown at checkout.';
+const PAY_COD_ONLY = 'Cash on Delivery only, up to a limit shown at checkout. Online payment (card, UPI, netbanking) is coming soon: never say it works today.';
 
 const CATALOGUE = `SAREES (id | name | colour | fabric | price now (MRP) | blouse | stock | best for)
 SA00001 | Banarasi Silk Saree | Royal Maroon, gold zari border & pallu | Banarasi silk, rich sheen, heavier drape | ₹8,099 (₹8,999, 10% off) | unstitched blouse piece | 17 | weddings, receptions, festive
@@ -25,7 +29,7 @@ Waistband: OR00019 Kamarbandh Waist Chain ₹1,599 | OR00020 Temple Waist Belt �
 
 PRICING RULE: a look = 1 saree + any accessories (up to 7 slots). With 2 or more accessories, accessories get 10% off.
 
-POLICIES: Delivery across India only. 7-day returns from delivery, requested from My Orders; items unused with tags and packaging; pickup arranged, refund to original payment method after inspection. Free cancellation while Placed, Confirmed or Packed. Pay online (card, UPI, netbanking) or Cash on Delivery up to a limit shown at checkout. Shipping charges and delivery times are not published yet: say the team will confirm at checkout, do not invent numbers. Contact: hi@sopanamdrapes.com. Slight colour variation is normal for handwoven sarees and screens.`;
+POLICIES: Delivery across India only. 7-day returns from delivery, requested from My Orders; items unused with tags and packaging; pickup arranged, refund to original payment method after inspection. Free cancellation while Placed, Confirmed or Packed. ${PAY} Shipping charges and delivery times are not published yet: say the team will confirm at checkout, do not invent numbers. Contact: hi@sopanamdrapes.com. Slight colour variation is normal for handwoven sarees and screens.`;
 
 const NOTES = `STYLING NOTES PER SAREE (use these for questions about a specific saree)
 SA00001: Banarasi silk with a soft sheen and gold zari buttas. It has some weight but drapes softly, so it photographs richly at weddings. Feel: Banarasi silk: medium-heavy with a soft fall. Comfortable for a wedding or reception of a few hours; warm for a full outdoor day in peak summer. Drape: A Nivi drape with 5 to 7 deep pleats suits it best. Leave the pallu open to about knee length so the gold buttas show, or pleat and pin it on the shoulder for a neater, formal look. Blouse: It comes with an unstitched blouse piece. A maroon or red blouse with elbow-length sleeves and a boat or sweetheart neck is classic; gold zari edging on the sleeves echoes the border. Back: From behind, the gold zari pallu is the hero. A deep-back blouse with a dori tie and small latkans shows it off without competing. Pallu: The pallu carries dense gold buttas and a woven zari end panel. Open pallu for photos, pleated and pinned if you will be moving around a lot. Care: Dry clean only. Store it folded in a muslin cloth away from damp, and refold it every few months so the zari does not crack along the folds. Accessories: Gold-tone temple or kundan pieces: a mid-length necklace, studs or jhumkas and a couple of bangles. Skip silver; it fights the zari.
@@ -81,3 +85,29 @@ OUTPUT FORMAT: Reply with a single JSON object and nothing else:
 }
 Allowed profile values: occasion one of bride, wedding-guest, onam-vishu, festival, party, office, temple, everyday; skinTone one of fair, light, wheatish, medium, dusky, deep; undertone warm, cool, neutral; build petite, slim, average, curvy, plus, athletic; jewellery temple, kundan-polki, pearl, oxidised, minimal, statement.`;
 
+export type LiveShop = { sarees: Array<{ id: string; mrpPaise: number; pricePaise: number; inStock: boolean; left: number | null }>; onlinePayments: boolean };
+
+const rupees = (paise: number) => `₹${Math.round(paise / 100).toLocaleString('en-IN')}`;
+
+/**
+ * The prompt for the shop as it is now: sarees the owner took off sale leave the catalogue and the notes,
+ * the rest carry the live price and stock, and online payment is only offered once it works.
+ */
+export function sakhiSystem(shop: LiveShop): string {
+  const live = new Map(shop.sarees.map((s) => [s.id, s]));
+  const lines = SAKHI_SYSTEM.split('\n').flatMap((line) => {
+    const id = /^(SA\d{5})(?: \||:)/.exec(line)?.[1];
+    if (!id) return [line];
+    const s = live.get(id);
+    if (!s) return [];
+    const cells = line.split(' | ');
+    if (cells.length !== 8) return [line];
+    cells[4] = s.mrpPaise > s.pricePaise ? `${rupees(s.pricePaise)} (${rupees(s.mrpPaise)})` : rupees(s.pricePaise);
+    cells[6] = !s.inStock ? 'sold out, do not suggest' : s.left ? `only ${s.left} left` : 'in stock';
+    return [cells.join(' | ')];
+  });
+  const prompt = shop.onlinePayments ? lines.join('\n') : lines.join('\n').replace(PAY, PAY_COD_ONLY);
+  return `${prompt}
+
+ON SALE NOW: suggest and show only the sarees listed under SAREES above. If the styling knowledge or the customer mentions a saree that is not listed there, say you cannot style that one right now and offer the closest listed one.`;
+}

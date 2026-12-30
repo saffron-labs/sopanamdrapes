@@ -90,7 +90,7 @@ export function PhoneCard({ s }) {
         <RatingBadge id={s.id} className="on-photo" />
       </div>
       <div className="ph-name">{s.name}</div>
-      <div className="ph-sub">{s.tone}, {s.fabric}</div>
+      <div className="ph-sub">{[s.tone, s.fabric].filter(Boolean).join(', ')}</div>
       <div className="ph-foot2">
         <div className="ph-price">
           <b>{inr(s.eff)}</b>

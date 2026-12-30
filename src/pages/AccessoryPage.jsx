@@ -60,7 +60,7 @@ function PairWithSaree({ o }) {
               <SareeImg id={s.id} alt={`${s.name}, ${s.tone}`} />
             </span>
             <strong>{s.name}</strong>
-            <span className="pdp-related-meta">{s.tone}, {s.fabric}</span>
+            <span className="pdp-related-meta">{[s.tone, s.fabric].filter(Boolean).join(', ')}</span>
             <span className="pdp-foot">
               <span className="pdp-related-price pdp-pill"><b>{inr(s.eff)}</b></span>
               <span className="pdp-go" aria-hidden="true">↗</span>

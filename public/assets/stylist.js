@@ -37,6 +37,25 @@ const SAREES=[
 {id:'SA00008',name:'Tussar Silk Saree',tone:'Rust',col:'rust',hex:'#a24a2a',fabric:'Tussar silk',feel:'medium',border:'slim',mrp:3999,eff:3999,blouse:'Unstitched blouse piece',stock:14,combo:{bangles:'OR00004',earrings:'OR00009'}}];
 const S=id=>SAREES.find(s=>s.id===id);
 
+/* ---------- what the shop sells today ---------- */
+// The sarees above are the ones Sakhi knows how to style. The owner can take one off sale or change its price in the
+// admin, so she reads the live catalogue and suggests only what can be bought. With no answer (the demo has no server)
+// every saree counts, and nothing is promised about online payment.
+let onSaleIds=null, onlinePay=false;
+const onSale=s=>!!s&&(!onSaleIds||onSaleIds.has(s.id));
+const SHOP=()=>SAREES.filter(onSale);
+const shopReady=API[0]!=='/'?Promise.resolve():(async()=>{
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),4000);
+  try{
+    const r=await fetch('/api/v1/catalog',{credentials:'omit',signal:ctl.signal});
+    const d=r.ok?await r.json():null;
+    if(!d||!Array.isArray(d.sarees))return;
+    onSaleIds=new Set(d.sarees.map(x=>x.id));
+    d.sarees.forEach(x=>{const s=S(x.id);if(!s)return;s.mrp=x.mrpPaise/100;s.eff=x.pricePaise/100;s.stock=x.inStock?(x.left||s.stock||1):0});
+    onlinePay=!!(d.rules&&d.rules.onlinePayments);
+  }catch(e){}finally{clearTimeout(to)}
+})();
+
 /* ---------- styling knowledge ---------- */
 const TONES=[
  {k:'fair',label:'Fair',hex:'#f2d7c3'},{k:'light',label:'Light',hex:'#e6bf9c'},{k:'wheatish',label:'Wheatish',hex:'#d2a073'},
@@ -204,7 +223,7 @@ const isSilk=s=>/\bsilk\b/i.test(s.fabric);
 function recommend(p,opts){
   opts=opts||{};
   const exclude=opts.exclude||[];
-  const ranked=SAREES.filter(s=>!exclude.includes(s.id)&&s.stock>0&&(!silkOnly||isSilk(s))).map(s=>{
+  const ranked=SHOP().filter(s=>!exclude.includes(s.id)&&s.stock>0&&(!silkOnly||isSilk(s))).map(s=>{
     const o=p.occasion?(OCC_FIT[p.occasion][s.id]||.3):.7,c=colorFit(s,p),b=bodyFit(s,p);
     let score=.48*o+.34*c.v+.18*b.v;
     if(p.budget&&s.eff>p.budget)score-=.6;
@@ -268,7 +287,7 @@ function parse(text){
 }
 const FAQ=[
  [/return|exchange|refund/,'You can request a return within **7 days of delivery**, right from My Orders. The saree and accessories should be unused, with tags and the original packaging. We arrange the pickup, and once it is inspected the refund goes back to your original payment method.'],
- [/\bcod\b|cash on delivery|pay(ment)?|upi|card/,'You can pay online by card, UPI or netbanking, or choose **Cash on Delivery**. COD has an order limit that is shown at checkout.'],
+ [/\bcod\b|cash on delivery|pay(ment)?|upi|card/,()=>(onlinePay?'You can pay online by card, UPI or netbanking, or choose **Cash on Delivery**.':'You can pay by **Cash on Delivery**. Online payment is coming soon.')+' COD has an order limit that is shown at checkout.'],
  [/cancel/,'Orders can be cancelled free of charge while they are Placed, Confirmed or Packed, from My Orders. Online payments are refunded by our team.'],
  [/deliver|ship|courier|how long|when will/,'We deliver **across India**. Delivery charges and timelines are confirmed at checkout. For an urgent date, write to hi@sopanamdrapes.com before ordering and the team will tell you what is possible.'],
  [/real gold|gold plated|authentic|is it gold|diamond/,'Our accessories are **fashion jewellery**: gold-tone, gold-plated and oxidised pieces, made to be styled with the saree. They are not real gold or diamonds, which keeps a full look affordable.'],
@@ -278,7 +297,7 @@ const FAQ=[
  [/kanjivaram|banarasi|difference|which fabric|tussar|organza|georgette|chiffon/,'Quick guide: **Kanjivaram** is heavy, structured South Indian silk with temple borders, the bridal saree. **Banarasi** is softer silk with intricate zari, rich and drapey. **Tussar** is a lighter, textured silk for everyday festive wear. **Organza** is crisp and sheer, holds its shape. **Georgette** and **chiffon** are light and fluid, easy to wear for hours.'],
  [/contact|human|call|whatsapp|talk to/,'Our customer care team can help at **hi@sopanamdrapes.com** or on WhatsApp at **+91 99623 56655**. If you like, share your look from any card and send it to them or to family on WhatsApp.'],
  [/size|length|fit/,'Our sarees are free size. The blouse is where fit matters: stitched blouses come in standard sizes, and unstitched pieces can be tailored to your measurements. Exact saree lengths will be listed on each product page.']];
-function localFaq(t){t=t.toLowerCase();for(const [re,a] of FAQ)if(re.test(t))return a;return null}
+function localFaq(t){t=t.toLowerCase();for(const [re,a] of FAQ)if(re.test(t))return typeof a==='function'?a():a;return null}
 
 /* ---------- rendering ---------- */
 const log=$('#log');
@@ -388,11 +407,14 @@ function answer(k,v,el){
   if(quiz&&quiz.single){quiz=null;if(v===null){chips(defaultChips());return}return styleNow('Updated. Here is your restyled edit.')}
   if(quiz){quiz.i++;setTimeout(nextStep,reduce?0:200)}
 }
+function noLooks(){say('I have no saree to style for you right now. Please look through the shop, or ask me anything about fabrics, draping and care.');chips(['How do I drape it?','How do I care for silk?'])}
 async function styleNow(intro){
   chips([]);
-  const t=typing();await wait(700);t.remove();
+  const t=typing();await Promise.all([wait(700),shopReady]);t.remove();
   const p={...profile};
-  const list=recommend(p);
+  let list=recommend(p);
+  if(!list.length&&silkOnly){silkOnly=false;list=recommend(p);if(list.length)intro='We have no silks I can style for you right now. Here is what I would pick instead.'}
+  if(!list.length)return noLooks();
   const tone=p.skinTone?TONE(p.skinTone).label.toLowerCase()+' skin':'';
   const bits=[p.occasion?OCC_LABEL[p.occasion].toLowerCase():null,tone,p.heightCm?fmtH(p.heightCm).split(' · ')[0]:null,p.budget?'under '+inr(p.budget):null].filter(Boolean);
   showLooks(list,intro||(`Here are your looks${bits.length?' for '+bits.join(', '):''}. Tap an accessory to swap it.`));
@@ -427,6 +449,7 @@ async function send(text,image){
   quiz=null;chips([]);
   me(text||'Here is a look I like.',image);
   history.push({role:'user',content:text||'Find the closest look to this photo in your collection and explain.',image:image||undefined});
+  await shopReady;
   {const tl=(text||'').toLowerCase(),sub=subject();
     if(sub&&sub.room&&/put (my|the|your) pick on|put it on|wear (it|that)/.test(tl)&&lastPick){const t0=typing();await wait(300);t0.remove();act({set:{[ORN[lastPick][0]]:lastPick}});say(`The **${ORN[lastPick][1]}** ${/s$|pair|set of/i.test(ORN[lastPick][1])?'are':'is'} on your look.`);chips(['Show my look','Show me the back','Make it lighter']);return}
     if(sub&&sub.room&&/whole set on|put (the )?set on/.test(tl)&&lastSet){const t0=typing();await wait(300);t0.remove();const set={};lastSet.forEach(id=>set[ORN[id][0]]=id);act({set});say(`Done. ${lastSet.map(id=>ORN[id][1]).join(', ')} are on your look.`);chips(['Show my look','How much is it now?','Make it lighter']);return}
@@ -444,11 +467,11 @@ async function send(text,image){
   t.remove();
   if(ai){
     applyProfile(ai.profile);
-    if(ai.stage&&ROOM&&typeof ai.stage==='object'){const a={};const g=ai.stage;if(VIEW_LABEL[g.view])a.view=g.view;if(g.saree&&S(g.saree))a.saree=g.saree;if(g.set&&typeof g.set==='object'){a.set={};for(const k in g.set)if(ORN[g.set[k]])a.set[k]=g.set[k]}if(Array.isArray(g.remove))a.remove=g.remove.filter(k=>SLOT_LABEL[k]);if(Object.keys(a).length)act(a)}
+    if(ai.stage&&ROOM&&typeof ai.stage==='object'){const a={};const g=ai.stage;if(VIEW_LABEL[g.view])a.view=g.view;if(g.saree&&onSale(S(g.saree)))a.saree=g.saree;if(g.set&&typeof g.set==='object'){a.set={};for(const k in g.set)if(ORN[g.set[k]])a.set[k]=g.set[k]}if(Array.isArray(g.remove))a.remove=g.remove.filter(k=>SLOT_LABEL[k]);if(Object.keys(a).length)act(a)}
     const aiMsg=say(ai.reply,{noHistory:false});
     const pcs=(Array.isArray(ai.pieces)?ai.pieces:[]).filter(id=>ORN[id]).slice(0,7);
     if(pcs.length){const sb=subject();aiMsg.insertAdjacentHTML('beforeend',ornCards(pcs,sb&&sb.kind==='saree'?sb.s.id:''));lastPick=pcs[0];scrollDown()}
-    let ids=(ai.sarees||[]).filter(id=>S(id));if(wantsSilk&&ids.length)ids=ids.filter(id=>isSilk(S(id))).concat(SAREES.filter(s=>isSilk(s)&&!ids.includes(s.id)).map(s=>s.id));
+    let ids=(ai.sarees||[]).filter(id=>onSale(S(id)));if(wantsSilk&&ids.length)ids=ids.filter(id=>isSilk(S(id))).concat(SHOP().filter(s=>isSilk(s)&&!ids.includes(s.id)).map(s=>s.id));
     ids=ids.slice(0,3);
     if(ids.length){
       const list=ids.map((id,i)=>{const s=S(id);const r={s,score:.8,c:colorFit(s,profile),b:bodyFit(s,profile)};
@@ -481,7 +504,8 @@ function cheaper(){
   const cur=shown.length?Math.min(...shown.map(id=>S(id).eff)):5000;
   const target=profile.budget?Math.round(profile.budget*.7):Math.max(3000,Math.round(cur*1.1+2000));
   profile.budget=target;saveProfile();
-  showLooks(recommend(profile),`Here is the edit kept under ${inr(target)} for the full look.`);
+  const list=recommend(profile);if(!list.length)return noLooks();
+  showLooks(list,`Here is the edit kept under ${inr(target)} for the full look.`);
   chips(['Show me other options','No budget limit','Lighter jewellery']);
 }
 function moreOptions(){
@@ -743,12 +767,15 @@ function occVerdict(s,occ){
   const f=(OCC_FIT[occ]&&OCC_FIT[occ][s.id])||.4,lab=OCC_LABEL[occ].toLowerCase();
   if(f>=.8)return `Yes, it is a strong choice for ${lab}. It is made for ${N.best}.`;
   if(f>=.55)return `It works for ${lab}, though it is really made for ${N.best}. Style it ${s.feel==='heavy'?'lighter, with fewer accessories,':'up with a statement piece'} to fit the day.`;
-  const alt=SAREES.filter(x=>x.id!==s.id).sort((a,b)=>((OCC_FIT[occ]||{})[b.id]||0)-((OCC_FIT[occ]||{})[a.id]||0))[0];
-  return `Honestly, it is not my first pick for ${lab}: it is made for ${N.best}. For ${lab} I would choose the **${alt.name}** in ${alt.tone.toLowerCase()}.`+(subject()&&subject().room?' Want me to put it on the stage?':'');
+  const alt=SHOP().filter(x=>x.id!==s.id).sort((a,b)=>((OCC_FIT[occ]||{})[b.id]||0)-((OCC_FIT[occ]||{})[a.id]||0))[0];
+  const honest=`Honestly, it is not my first pick for ${lab}: it is made for ${N.best}.`;
+  if(!alt)return honest;
+  return honest+` For ${lab} I would choose the **${alt.name}** in ${alt.tone.toLowerCase()}.`+(subject()&&subject().room?' Want me to put it on the stage?':'');
 }
+function glowier(s,lead){const x=SHOP().filter(x=>x.id!==s.id).sort((a,b)=>colorFit(b,profile).v-colorFit(a,profile).v)[0];return x?lead+x.name+'.':''}
 function aboutHere(text){
   const t=text.toLowerCase(),sub=subject();
-  const named=SAREES.find(s=>t.includes(s.fabric.toLowerCase().split(' ')[0])&&!/ vs |versus|difference|compare/.test(t));
+  const named=SHOP().find(s=>t.includes(s.fabric.toLowerCase().split(' ')[0])&&!/ vs |versus|difference|compare/.test(t));
   const s=(named&&(!sub||sub.kind!=='saree'||sub.s.id!==named.id)&&/this|it\b/.test(t)===false)?named:(sub&&sub.kind==='saree'?sub.s:named);
   const room=!!(sub&&sub.room);
   // stage commands in the Styling Room
@@ -773,15 +800,17 @@ function aboutHere(text){
     if(/put (it|the|that)|try (it|the|that)|switch to|change (the )?saree/.test(t)&&named&&named.id!==sub.s.id){act({saree:named.id,view:'model'});return {text:`Here is the **${named.name}** in ${named.tone.toLowerCase()}. ${NOTES[named.id].one}`,cmd:true}}
   }
   if(sub&&sub.kind==='orn'&&/saree|go with|pair|match|wear with|suit/.test(t)){
-    const k=ORN[sub.id][0];const with_=SAREES.filter(x=>x.combo[k]===sub.id);
-    const list=with_.length?with_:SAREES.filter(x=>x.feel===(['OR00003','OR00001','OR00005','OR00020','OR00014'].includes(sub.id)?'heavy':'crisp'));
+    const k=ORN[sub.id][0];const with_=SHOP().filter(x=>x.combo[k]===sub.id);
+    let list=with_.length?with_:SHOP().filter(x=>x.feel===(['OR00003','OR00001','OR00005','OR00020','OR00014'].includes(sub.id)?'heavy':'crisp'));
+    if(!list.length)list=SHOP();
+    if(!list.length)return null;
     return {text:`The **${ORN[sub.id][1]}** is paired with ${list.slice(0,3).map(x=>'the **'+x.name+'** ('+x.tone.toLowerCase()+')').join(', ')}. ${['OR00003','OR00001','OR00020','OR00014','OR00005'].includes(sub.id)?'It is a statement piece, so it belongs with a rich silk.':'It is light enough for everyday sarees too.'}`,chips:list.slice(0,2).map(x=>'Style the '+short(x))}
   }
   if(!room&&s&&/styling room|open it|try it on|style (it|this|the)/.test(t)){const tgt=/^style the /.test(t)&&named?named:s;const add=sub&&sub.kind==='orn'?{[ORN[sub.id][0]]:sub.id}:{};
     const sel={...tgt.combo,...add};setTimeout(()=>{try{(EMBED?top:window).location.href='styling-room.html?style='+tgt.id+'&sel='+Object.values(sel).join(',')}catch(e){}},500);return {text:`Opening the ${tgt.name} in the Styling Room.`,cmd:true}}
   if(!s)return null;
   const N=NOTES[s.id];
-  {const up=parse(text);if(up.skinTone&&text.length<24){applyProfile(up);const c=colorFit(s,profile);return {text:(c.why||'')+(c.v<.7?` For more glow I would look at the ${SAREES.filter(x=>x.id!==s.id).sort((a,b)=>colorFit(b,profile).v-colorFit(a,profile).v)[0].name}.`:` The ${s.tone.toLowerCase()} will suit you.`)}}}
+  {const up=parse(text);if(up.skinTone&&text.length<24){applyProfile(up);const c=colorFit(s,profile);return {text:(c.why||'')+(c.v<.7?glowier(s,' For more glow I would look at the '):` The ${s.tone.toLowerCase()} will suit you.`)}}}
   if(/back/.test(t)&&/blouse/.test(t))return {text:N.back};
   if(/drape|wear it|pleat|how (do|to) (i )?(wear|tie)/.test(t))return {text:N.drape};
   if(/blouse|neck|sleeve/.test(t))return {text:N.blouse};
@@ -794,7 +823,7 @@ function aboutHere(text){
   if(/occasion|right for|good for|suit(able)? for|wear (it|this) (to|for)|office|wedding|party|temple|onam|reception|interview/.test(t)&&/\b(this|it|that|right for|good for|occasion)\b/.test(t)){const up=parse(text);return {text:occVerdict(s,up.occasion),chips:['What blouse goes with it?','Which ornaments suit it?','Show me something else']}}
   if(/jewel|ornament|necklace|earring|bangle|match|go with|pair/.test(t)){const ids=selIds(sub&&sub.s.id===s.id?sub.sel:s.combo);return {text:`${N.jewel}${ids.length?' '+(room?'On your look right now':'Our pairing')+': '+ids.map(id=>ORN[id][1]).join(', ')+'.':''}`,chips:room?['Make it lighter','Another necklace','Full bridal set']:['Open it in the Styling Room','Is it real gold?']}}
   if(/price|cost|how much|discount|offer|total|expensive|cheap/.test(t)){const x=room?here.stage.total:s.eff;return {text:`The ${s.name} is ${inr(s.eff)}${s.mrp>s.eff?` (down from ${inr(s.mrp)})`:''}.${room&&selIds(sub.sel).length?` With the accessories on your look, it comes to ${inr(x)}${selIds(sub.sel).length>=2?', including 10% off the accessories':''}.`:''}`}}
-  if(/skin|colou?r|complexion|suit me|look good on me/.test(t)){if(!profile.skinTone)return {text:`Tell me your skin tone and I will tell you honestly how the ${s.tone.toLowerCase()} will look on you.`,chips:['Fair','Wheatish','Dusky','Deep']};const c=colorFit(s,profile);return {text:(c.why||'')+(c.v<.7?` If you want more glow, I would look at ${SAREES.filter(x=>x.id!==s.id).sort((a,b)=>colorFit(b,profile).v-colorFit(a,profile).v)[0].name}.`:'')}}
+  if(/skin|colou?r|complexion|suit me|look good on me/.test(t)){if(!profile.skinTone)return {text:`Tell me your skin tone and I will tell you honestly how the ${s.tone.toLowerCase()} will look on you.`,chips:['Fair','Wheatish','Dusky','Deep']};const c=colorFit(s,profile);return {text:(c.why||'')+(c.v<.7?glowier(s,' If you want more glow, I would look at the '):'')}}
   if(/tall|short|petite|height|curvy|slim|plus/.test(t)){const up=parse(text);applyProfile(up);const b=bodyFit(s,profile);return {text:b.why||N.drape}}
   if(/tell me about|what is this|describe|about this|about it|details/.test(t))return {text:`**${s.name}, ${s.tone}.** ${N.one} ${N.feel.split('. ').slice(1).join('. ')}`};
   return null;
