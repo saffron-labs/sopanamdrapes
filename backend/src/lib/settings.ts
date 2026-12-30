@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import type { Executor } from '@/db/client';
 import { settings as settingsTable } from '@/db/schema';
-import { badRequest } from './errors';
+import { ApiError, badRequest } from './errors';
+import { explain } from './explain';
 
 // Every business rule the client may want to change lives here, not in code.
 export const COURIERS = ['shiprocket', 'delhivery', 'other'] as const;
@@ -87,27 +88,47 @@ export function clearSettingsCache() {
   cache = undefined;
 }
 
+/** A stored setting the store can't use, and why, in words for the admin. */
+export type BadSetting = { key: string; why: string };
+
+/** Stored settings over the built-in ones. A stored value that is no longer valid falls back alone, so it can't hide the others. */
+async function readSettings(ex: Executor): Promise<{ value: Settings; bad: BadSetting[] }> {
+  const rows = await ex.select().from(settingsTable);
+  const value: Record<string, unknown> = { ...DEFAULT_SETTINGS };
+  const bad: BadSetting[] = [];
+  for (const r of rows) {
+    if (!(r.key in DEFAULT_SETTINGS)) continue;
+    const parsed = settingsSchema.pick({ [r.key]: true } as { [K in keyof Settings]?: true }).safeParse({ [r.key]: r.value });
+    if (parsed.success) Object.assign(value, parsed.data);
+    else bad.push({ key: r.key, why: explain(parsed.error) });
+  }
+  if (bad.length) console.error('[settings] stored values that are not valid, using the built-in ones:', bad.map((b) => b.key).join(', '));
+  return { value: value as Settings, bad };
+}
+
 export async function getSettings(ex: Executor, opts: { fresh?: boolean } = {}): Promise<Settings> {
   if (!opts.fresh && cache && Date.now() - cache.at < TTL_MS) return cache.value;
-  const rows = await ex.select().from(settingsTable);
-  const merged: Record<string, unknown> = { ...DEFAULT_SETTINGS };
-  for (const r of rows) if (r.key in DEFAULT_SETTINGS) merged[r.key] = r.value;
-  // Stored values were validated on write; fall back to defaults field-by-field if something is corrupt.
-  const parsed = settingsSchema.safeParse(merged);
-  const value = parsed.success ? parsed.data : DEFAULT_SETTINGS;
+  const { value } = await readSettings(ex);
   cache = { at: Date.now(), value };
   return value;
 }
 
+/** For the Settings page: the stored values the store can't use right now. */
+export const badSettings = async (ex: Executor): Promise<BadSetting[]> => (await readSettings(ex)).bad;
+
 export async function saveSettings(ex: Executor, patch: Partial<Settings>, actor: string): Promise<{ before: Settings; after: Settings }> {
-  const before = await getSettings(ex, { fresh: true });
+  const { value: before, bad } = await readSettings(ex);
   const after = settingsSchema.parse({ ...before, ...patch });
   if (after.keralaDaysMin > after.keralaDaysMax || after.indiaDaysMin > after.indiaDaysMax) throw badRequest('The shortest delivery time cannot be longer than the longest');
   for (const key of Object.keys(after) as (keyof Settings)[]) {
-    if (JSON.stringify(after[key]) === JSON.stringify(before[key])) continue;
+    // A stored value that is not valid is replaced too, so a save also repairs it.
+    if (JSON.stringify(after[key]) === JSON.stringify(before[key]) && !bad.some((b) => b.key === key)) continue;
     await ex.insert(settingsTable).values({ key, value: after[key], updatedBy: actor })
       .onConflictDoUpdate({ target: settingsTable.key, set: { value: after[key], updatedBy: actor, updatedAt: new Date() } });
   }
   clearSettingsCache();
+  // Never say "saved" for a value the store would not read back.
+  const { value: stored } = await readSettings(ex);
+  if (JSON.stringify(stored) !== JSON.stringify(after)) throw new ApiError('internal', 'The settings did not save. Please try again, and tell Saffron Labs if it happens twice');
   return { before, after };
 }
