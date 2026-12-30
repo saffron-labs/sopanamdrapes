@@ -185,6 +185,8 @@ export function CheckoutModal() {
   const [placed, setPlaced] = useState(null);
   const [quote, setQuote] = useState(null);
   const [quoteErr, setQuoteErr] = useState('');
+  /** The server refused cash for this bag, with shipping and the cash fee counted in. */
+  const [codRefused, setCodRefused] = useState(false);
   const [busy, setBusy] = useState('');
   const [notice, setNotice] = useState('');
   /** The delivery details: 'form' to fill them in, 'done' to show them as a short block, 'wait' while the saved address loads. */
@@ -263,7 +265,11 @@ export function CheckoutModal() {
     let gone = false;
     setQuoteErr('');
     quoteBag(bag, serverMethod(pay), promo)
-      .then((q) => !gone && setQuote(q))
+      .then((q) => {
+        if (gone) return;
+        setQuote(q);
+        setCodRefused(false);
+      })
       .catch((e) => {
         if (gone) return;
         if (promo && e.code === 'invalid_promo') {
@@ -276,6 +282,12 @@ export function CheckoutModal() {
           // Over the COD limit (or COD switched off): the server's message says why.
           toast(e.message);
           setPay('upi');
+          return;
+        }
+        if (pay === 'cod' && e.status === 422) {
+          // Too big for cash and nothing else to pay with yet: still show the real total, with any shipping.
+          setCodRefused(true);
+          quoteBag(bag, 'online', promo).then((q) => !gone && setQuote(q)).catch(() => !gone && setQuote(null));
           return;
         }
         setQuote(null);
@@ -299,15 +311,17 @@ export function CheckoutModal() {
     }
   }, [bagKey, pay, promo]);
 
-  const cannotPayText = RULES.codEnabled
-    ? `Cash on delivery is available for orders up to ${inr(RULES.codLimitPaise / 100)}, and online payment is coming soon. Message us on WhatsApp for bigger orders`
-    : 'Online payment is coming soon. Message us on WhatsApp to order';
+  /** What the order costs on top of the items, in words. */
+  const extras = quote ? [[quote.shippingPaise, 'shipping'], [quote.codFeePaise, 'cash on delivery fee']].filter(([paise]) => paise).map(([paise, what]) => `${rupees(paise)} ${what}`).join(' and ') : '';
   const bagTotal = bag.reduce((sum, b) => sum + b.total, 0);
   const total = quote ? Math.round(quote.totalPaise / 100) : bagTotal;
   // COD is offered only up to the store's limit. The online price decides, since a COD fee may be added on top.
   const codLimit = RULES.codLimitPaise ? RULES.codLimitPaise / 100 : Infinity;
   const overLimit = total > codLimit;
-  const codOk = RULES.codEnabled && (pay === 'cod' && onlineOk ? true : !overLimit);
+  const codOk = RULES.codEnabled && !codRefused && (pay === 'cod' && onlineOk ? true : !overLimit);
+  const cannotPayText = RULES.codEnabled
+    ? `Cash on delivery is available for orders up to ${inr(RULES.codLimitPaise / 100)}${codRefused && !overLimit ? ', charges included' : ''}, and online payment is coming soon. Message us on WhatsApp for bigger orders`
+    : 'Online payment is coming soon. Message us on WhatsApp to order';
   /** Nothing can be chosen: the store has no online payment yet and this order is too big for cash. */
   const cannotPay = live && !onlineOk && !codOk;
   const methods = PAY_METHODS.filter(([v]) => v !== 'cod' || RULES.codEnabled);
@@ -557,7 +571,7 @@ export function CheckoutModal() {
                           <input type="radio" name="payMethod" value={value} checked={pay === value} disabled={off || !!busy} onChange={() => setPay(value)} />
                           <span className="pay-words">
                             <span className="pay-title">{title}</span>
-                            <span className="pay-desc">{off ? `For orders up to ${inr(codLimit)}` : desc}</span>
+                            <span className="pay-desc">{off ? `For orders up to ${inr(codLimit)}` : value === 'cod' && quote?.codFeePaise > 0 ? `${desc}, with a ${rupees(quote.codFeePaise)} fee` : desc}</span>
                           </span>
                         </label>
                       );
@@ -616,18 +630,13 @@ export function CheckoutModal() {
                 {live && quote && <PriceChanges quote={quote} />}
               </>
             )}
-            {cannotPay && !needsSignIn && (
-              <p className="co-alert" role="alert">
-                {cannotPayText}.
-              </p>
-            )}
-            {quoteErr && !cannotPay && (
-              <p className="co-alert" role="alert">
-                {quoteErr}
-              </p>
-            )}
             {!needsSignIn && (
               <div className="checkout-actions">
+                {(cannotPay || quoteErr) && (
+                  <p className="co-alert" role="alert">
+                    {cannotPay ? `${cannotPayText}.` : quoteErr}
+                  </p>
+                )}
                 {notice && (
                   <p className="co-alert" role="alert">
                     {notice}
@@ -644,7 +653,7 @@ export function CheckoutModal() {
                   onDone={finishOrder}
                 />
                 <p className="co-fine" aria-live="polite">
-                  {(!live || quote) && (quote?.shippingPaise ? 'All taxes included. ' : 'Free shipping, all taxes included. ')}
+                  {live && !quote ? '' : extras ? `Includes ${extras}. All taxes included. ` : 'Free shipping, all taxes included. '}
                   {pay === 'cod' ? '' : live ? 'You pay securely through Razorpay.' : 'We message you to complete the payment.'}
                 </p>
               </div>
