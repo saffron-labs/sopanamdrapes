@@ -15,7 +15,8 @@ describe('delivery partners', () => {
     expect(p.find((x) => x.id === 'shiprocket')).toMatchObject({ enabled: true, isDefault: true, connected: false });
   });
   it('saves the enabled couriers and default', async () => {
-    await savePartners(d, ctx, { enabled: ['delhivery', 'other'], defaultCourier: 'delhivery' });
+    expect(await savePartners(d, ctx, { enabled: ['delhivery', 'other'], defaultCourier: 'delhivery' })).toBe(true);
+    expect(await savePartners(d, ctx, { enabled: ['delhivery', 'other'], defaultCourier: 'delhivery' })).toBe(false);
     const s = await getSettings(d, { fresh: true });
     expect(s.couriersEnabled).toEqual(['delhivery', 'other']);
     expect(s.defaultCourier).toBe('delhivery');

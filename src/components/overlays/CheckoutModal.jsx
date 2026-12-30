@@ -4,7 +4,6 @@ import { useShop } from '../../context/ShopContext';
 import { inr } from '../../lib/format';
 import { CloseIcon } from '../icons';
 import { DepotOrderButton } from './DepotOrderButton';
-import { Journey } from './Journey';
 import { waLink } from '../../data/site';
 import { estimate, shortDate } from '../../lib/delivery';
 import { SignInOptions } from '../account/SignInCard';
@@ -24,90 +23,76 @@ const serverMethod = (pay) => (pay === 'cod' ? 'cod' : 'online');
 
 const EMPTY_FORM = { name: '', phone: '', pin: '', address: '', city: '', state: '', needBy: '' };
 
-const thumb = { objectFit: 'cover', border: '1px solid var(--line)', borderRadius: 2 };
-const row = { display: 'flex', justifyContent: 'space-between', padding: '4px 0', fontSize: 14 };
 const rupees = (paise) => inr(Math.round(paise / 100));
 const last10 = (phone) => (phone || '').replace(/\D/g, '').slice(-10);
 
-/** Bag lines with the server's prices when there is a quote, otherwise the prices the bag was built with. */
-function Summary({ bag, quote }) {
+/** What is wrong with the delivery details, as [message, field], or null when they are complete. */
+function detailsProblem(f, live) {
+  if (!f.name.trim()) return ['Please enter your full name', 'name'];
+  if (!/^[6-9]\d{9}$/.test(f.phone.trim())) return ['Enter the 10-digit number you use on WhatsApp', 'phone'];
+  if (!/^[1-9][0-9]{5}$/.test(f.pin.trim())) return ['Please enter a valid 6-digit India PIN code', 'pin'];
+  if (!f.address.trim()) return ['Please enter your delivery address', 'address'];
+  if (live && !f.city.trim()) return ['Please enter your town or city', 'city'];
+  if (live && !f.state.trim()) return ['Please choose your state', 'state'];
+  return null;
+}
+
+/** The order in one line: photo, how many items, total. Pressing it opens the items and the prices. */
+function OrderRow({ bag, quote, total }) {
   const lines = quote ? lineTotals(quote) : [];
   const price = (b, i) => (quote && lines[i] != null ? rupees(lines[i]) : inr(b.total));
-  const subtotal = bag.reduce((total, b) => total + b.total, 0);
+  const src = (b) => (b.kind === 'orn' ? ornSrc(b.oid) : sareeSrc(b.sid));
+  const name = (b) => (b.kind === 'orn' ? ORN[b.oid]?.name : saree(b.sid)?.name);
+  if (!bag.length) return null;
   return (
-    <div className="checkout-summary" id="checkoutSummary">
-      <h4 style={{ marginTop: 0, marginBottom: 12, fontSize: 17 }}>
-        Order summary ({bag.length} {bag.length === 1 ? 'item' : 'items'})
-      </h4>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 140, overflowY: 'auto', marginBottom: 14, paddingRight: 4 }}>
-        {bag.map((b, i) =>
-          b.kind === 'orn' ? (
-            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
-              <img src={ornSrc(b.oid)} alt="" style={{ ...thumb, width: 34, height: 24 }} />
-              <span style={{ flex: 1 }}>{ORN[b.oid]?.name}</span>
-              <b style={{ fontVariantNumeric: 'tabular-nums' }}>{price(b, i)}</b>
-            </div>
-          ) : (
-            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
-              <img src={sareeSrc(b.sid)} alt="" style={{ ...thumb, width: 34, height: 42 }} />
-              <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 600 }}>{saree(b.sid)?.name}</div>
-                <small style={{ color: 'var(--muted)' }}>{b.names?.length ? b.names.join(' · ') : 'Saree only'}</small>
-              </div>
-              <b style={{ fontVariantNumeric: 'tabular-nums' }}>{price(b, i)}</b>
-            </div>
-          )
-        )}
-      </div>
-      {quote ? (
-        <>
-          <div className="row" style={row}>
-            <span>Items</span>
-            <span>{rupees(quote.subtotalPaise)}</span>
-          </div>
-          {quote.bundleDiscountPaise > 0 && (
-            <div className="row" style={row}>
-              <span>Look discount</span>
-              <span>−{rupees(quote.bundleDiscountPaise)}</span>
-            </div>
-          )}
-          {quote.promoDiscountPaise > 0 && (
-            <div className="row" style={row}>
-              <span>Code {quote.promoCode}</span>
-              <span>−{rupees(quote.promoDiscountPaise)}</span>
-            </div>
-          )}
-          <div className="row" style={{ ...row, ...(quote.shippingPaise ? {} : { color: 'var(--good,#2f6b4b)', fontWeight: 600 }) }}>
-            <span>Shipping across India</span>
-            <span>{quote.shippingPaise ? rupees(quote.shippingPaise) : 'FREE'}</span>
-          </div>
-          {quote.codFeePaise > 0 && (
-            <div className="row" style={row}>
-              <span>Cash on delivery fee</span>
-              <span>{rupees(quote.codFeePaise)}</span>
-            </div>
-          )}
-        </>
-      ) : (
-        <>
-          <div className="row" style={row}>
-            <span>Subtotal</span>
-            <span>{inr(subtotal)}</span>
-          </div>
-          <div className="row" style={{ ...row, color: 'var(--good,#2f6b4b)', fontWeight: 600 }}>
-            <span>Shipping across India</span>
-            <span>FREE</span>
-          </div>
-        </>
-      )}
-      <div className="row total" style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 10, borderTop: '1px dashed var(--line)', marginTop: 8, fontSize: 18, fontWeight: 700 }}>
-        <span>
-          Total <small style={{ fontWeight: 400, fontSize: 12, color: 'var(--muted)' }}>incl. all taxes</small>
+    <details className="co-order" id="checkoutSummary">
+      <summary>
+        <img src={src(bag[0])} alt="" />
+        <span className="co-order-words">
+          <b>
+            {bag.length} {bag.length === 1 ? 'item' : 'items'}
+          </b>
+          <small>{bag.length === 1 ? name(bag[0]) : `${name(bag[0])} and ${bag.length - 1} more`}</small>
         </span>
-        <span>{quote ? rupees(quote.totalPaise) : inr(subtotal)}</span>
-      </div>
+        <b className="co-order-total">{inr(total)}</b>
+        <svg className="co-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </summary>
+      <ul className="co-lines">
+        {bag.map((b, i) => (
+          <li key={i}>
+            <span>
+              {name(b)}
+              {b.kind !== 'orn' && <small>{b.names?.length ? b.names.join(' · ') : 'Saree only'}</small>}
+            </span>
+            <b>{price(b, i)}</b>
+          </li>
+        ))}
+      </ul>
       {quote?.savingsPaise > 0 && <p className="co-save">You save {rupees(quote.savingsPaise)} on this order</p>}
-    </div>
+    </details>
+  );
+}
+
+/** Only what changes the price: discounts, shipping when it is charged, and the cash fee. Nothing to show most of the time. */
+function PriceChanges({ quote }) {
+  const rows = [
+    ['Look discount', -quote.bundleDiscountPaise],
+    [`Code ${quote.promoCode}`, -quote.promoDiscountPaise],
+    ['Shipping', quote.shippingPaise],
+    ['Cash on delivery fee', quote.codFeePaise],
+  ].filter(([, paise]) => paise);
+  if (!rows.length) return null;
+  return (
+    <dl className="co-prices">
+      {[['Items', quote.subtotalPaise], ...rows, ['Total', quote.totalPaise]].map(([label, paise]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{paise < 0 ? `−${rupees(-paise)}` : rupees(paise)}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -175,7 +160,7 @@ function Confirmation({ order, onViewOrders }) {
 function SignInStep({ phone }) {
   const { signInWithGoogle, signedIn } = useShop();
   return (
-    <div className="checkout-step co-signin acct">
+    <div className="co-part co-signin acct">
       <h4>Sign in to place your order</h4>
       <p className="co-lede">
         {RULES.phoneSignIn ? 'We send a one-time code to your WhatsApp. Your order stays with that number.' : 'Your order is saved in your account, so you can follow it any time.'}
@@ -200,14 +185,21 @@ export function CheckoutModal() {
   const [placed, setPlaced] = useState(null);
   const [quote, setQuote] = useState(null);
   const [quoteErr, setQuoteErr] = useState('');
+  /** The server refused cash for this bag, with shipping and the cash fee counted in. */
+  const [codRefused, setCodRefused] = useState(false);
   const [busy, setBusy] = useState('');
   const [notice, setNotice] = useState('');
+  /** The delivery details: 'form' to fill them in, 'done' to show them as a short block, 'wait' while the saved address loads. */
+  const [details, setDetails] = useState('form');
+  const [promoOpen, setPromoOpen] = useState(false);
+  const [dateOpen, setDateOpen] = useState(false);
   const nameRef = useRef(null);
   const phoneRef = useRef(null);
   const pinRef = useRef(null);
   const addressRef = useRef(null);
   const cityRef = useRef(null);
   const stateRef = useRef(null);
+  const detailsRef = useRef(null); // the heading over the delivery details
   const pressVan = useRef(null); // starts the van button; set by DepotOrderButton
   const pending = useRef(null); // the order waiting for the van to leave
   const ready = useRef(false); // live: the server has the order, so the next press only plays the van
@@ -218,6 +210,10 @@ export function CheckoutModal() {
   // Each time checkout opens: back to the form, filling any blanks from the saved WhatsApp details.
   const leadRef = useRef(lead);
   leadRef.current = lead;
+  const formRef = useRef(form);
+  formRef.current = form;
+  const accountRef = useRef(account);
+  accountRef.current = account;
   useEffect(() => {
     if (!open) return;
     setPlaced(null);
@@ -227,23 +223,35 @@ export function CheckoutModal() {
     idemKey.current = newKey();
     const l = leadRef.current;
     if (l) setForm((f) => ({ ...f, name: f.name || l.name || '', phone: f.phone || l.phone || '' }));
-    const t = setTimeout(() => [nameRef, phoneRef, pinRef, addressRef].find((r) => r.current && !r.current.value)?.current.focus(), 60);
+    setPromoOpen(false);
+    setDateOpen(false);
+    setDetails(!detailsProblem(formRef.current, live) ? 'done' : live && accountRef.current ? 'wait' : 'form');
+  }, [open, live]);
+
+  // Fields to fill in: start at the first empty one.
+  useEffect(() => {
+    if (!open || details !== 'form') return;
+    const t = setTimeout(() => [nameRef, phoneRef, addressRef, pinRef].find((r) => r.current && !r.current.value)?.current.focus(), 60);
     return () => clearTimeout(t);
-  }, [open]);
+  }, [open, details]);
 
   // Signed in: fill blanks from the account and its default saved address.
   useEffect(() => {
     if (!open || !live || !account) return;
     let gone = false;
-    setForm((f) => ({ ...f, name: f.name || account.name || '', phone: f.phone || last10(account.phone) }));
+    const known = (f) => ({ ...f, name: f.name || account.name || '', phone: f.phone || last10(account.phone) });
+    setForm(known);
     savedAddresses().then((list) => {
+      if (gone) return;
       const a = list.find((x) => x.isDefault) || list[0];
-      if (gone || !a) return;
-      setForm((f) =>
-        f.address || f.pin
-          ? f
-          : { ...f, name: f.name || a.name, phone: f.phone || last10(a.phone), address: [a.line1, a.line2].filter(Boolean).join(', '), city: a.city, state: a.state, pin: a.pincode }
-      );
+      const f = known(formRef.current);
+      if (a && !f.address && !f.pin) {
+        const filled = { ...f, name: f.name || a.name, phone: f.phone || last10(a.phone), address: [a.line1, a.line2].filter(Boolean).join(', '), city: a.city, state: a.state, pin: a.pincode };
+        setForm(filled);
+        setDetails(detailsProblem(filled, live) ? 'form' : 'done');
+      } else {
+        setDetails((d) => (d === 'wait' ? 'form' : d));
+      }
     });
     return () => {
       gone = true;
@@ -257,7 +265,11 @@ export function CheckoutModal() {
     let gone = false;
     setQuoteErr('');
     quoteBag(bag, serverMethod(pay), promo)
-      .then((q) => !gone && setQuote(q))
+      .then((q) => {
+        if (gone) return;
+        setQuote(q);
+        setCodRefused(false);
+      })
       .catch((e) => {
         if (gone) return;
         if (promo && e.code === 'invalid_promo') {
@@ -270,6 +282,12 @@ export function CheckoutModal() {
           // Over the COD limit (or COD switched off): the server's message says why.
           toast(e.message);
           setPay('upi');
+          return;
+        }
+        if (pay === 'cod' && e.status === 422) {
+          // Too big for cash and nothing else to pay with yet: still show the real total, with any shipping.
+          setCodRefused(true);
+          quoteBag(bag, 'online', promo).then((q) => !gone && setQuote(q)).catch(() => !gone && setQuote(null));
           return;
         }
         setQuote(null);
@@ -293,15 +311,17 @@ export function CheckoutModal() {
     }
   }, [bagKey, pay, promo]);
 
-  const cannotPayText = RULES.codEnabled
-    ? `Cash on delivery is available for orders up to ${inr(RULES.codLimitPaise / 100)}, and online payment is coming soon. Message us on WhatsApp for bigger orders`
-    : 'Online payment is coming soon. Message us on WhatsApp to order';
+  /** What the order costs on top of the items, in words. */
+  const extras = quote ? [[quote.shippingPaise, 'shipping'], [quote.codFeePaise, 'cash on delivery fee']].filter(([paise]) => paise).map(([paise, what]) => `${rupees(paise)} ${what}`).join(' and ') : '';
   const bagTotal = bag.reduce((sum, b) => sum + b.total, 0);
   const total = quote ? Math.round(quote.totalPaise / 100) : bagTotal;
   // COD is offered only up to the store's limit. The online price decides, since a COD fee may be added on top.
   const codLimit = RULES.codLimitPaise ? RULES.codLimitPaise / 100 : Infinity;
   const overLimit = total > codLimit;
-  const codOk = RULES.codEnabled && (pay === 'cod' && onlineOk ? true : !overLimit);
+  const codOk = RULES.codEnabled && !codRefused && (pay === 'cod' && onlineOk ? true : !overLimit);
+  const cannotPayText = RULES.codEnabled
+    ? `Cash on delivery is available for orders up to ${inr(RULES.codLimitPaise / 100)}${codRefused && !overLimit ? ', charges included' : ''}, and online payment is coming soon. Message us on WhatsApp for bigger orders`
+    : 'Online payment is coming soon. Message us on WhatsApp to order';
   /** Nothing can be chosen: the store has no online payment yet and this order is too big for cash. */
   const cannotPay = live && !onlineOk && !codOk;
   const methods = PAY_METHODS.filter(([v]) => v !== 'cod' || RULES.codEnabled);
@@ -332,12 +352,11 @@ export function CheckoutModal() {
   function validate() {
     if (!bag.length) { toast('Your bag is empty'); return null; }
     const f = { ...form, name: form.name.trim(), phone: form.phone.trim(), pin: form.pin.trim(), address: form.address.trim(), city: form.city.trim(), state: form.state.trim() };
-    if (!f.name) { fail('Please enter your full name', nameRef); return null; }
-    if (!/^[6-9]\d{9}$/.test(f.phone)) { fail('Enter the 10-digit number you use on WhatsApp', phoneRef); return null; }
-    if (!/^[1-9][0-9]{5}$/.test(f.pin)) { fail('Please enter a valid 6-digit India PIN code', pinRef); return null; }
-    if (!f.address) { fail('Please enter your delivery address', addressRef); return null; }
-    if (live && !f.city) { fail('Please enter your town or city', cityRef); return null; }
-    if (live && !f.state) { fail('Please choose your state', stateRef); return null; }
+    const problem = detailsProblem(f, live);
+    if (problem) {
+      fail(problem[0], { name: nameRef, phone: phoneRef, pin: pinRef, address: addressRef, city: cityRef, state: stateRef }[problem[1]]);
+      return null;
+    }
     return f;
   }
 
@@ -476,133 +495,148 @@ export function CheckoutModal() {
             <CloseIcon />
           </button>
         </div>
-        <div id="coJourney">
-          <Journey at={3} />
-        </div>
         <div className="checkout-body" id="checkoutBody">
+          {!placed && <OrderRow bag={bag} quote={live ? quote : null} total={total} />}
           {!placed && needsSignIn && open && <SignInStep phone={form.phone || lead?.phone} />}
           <form id="checkoutForm" className="checkout-form" onSubmit={submit} noValidate hidden={!!placed}>
             {!needsSignIn && (
               <>
-                <p className="co-lede">In stock and ready to ship. Orders leave our store within {RULES.delivery.dispatchDays} working {RULES.delivery.dispatchDays === 1 ? 'day' : 'days'}.</p>
-                <div className="checkout-step">
-                  <h4>Your details</h4>
-                  <div className="form-grid">
-                    <div className="form-group full">
-                      <label htmlFor="shipName">Full name</label>
-                      <input ref={nameRef} type="text" id="shipName" autoComplete="name" required value={form.name} onChange={set('name')} />
-                    </div>
-                    <div className="form-group">
-                      <label htmlFor="shipPhone">WhatsApp number</label>
-                      <input ref={phoneRef} type="tel" id="shipPhone" inputMode="numeric" maxLength={10} autoComplete="tel-national" required placeholder="10-digit mobile" value={form.phone} onChange={set('phone')} />
-                    </div>
-                    <div className="form-group">
-                      <label htmlFor="shipPin">PIN code</label>
-                      <input ref={pinRef} type="text" id="shipPin" inputMode="numeric" maxLength={6} autoComplete="postal-code" required value={form.pin} onChange={set('pin')} />
-                      <small id="pinFeedback" className="co-pin" hidden={!pinOk}>
-                        {pinOk && `✓ Delivery by ${shortDate(estimate(form.pin).to)}`}
-                      </small>
-                    </div>
-                    <div className="form-group full">
-                      <label htmlFor="shipAddress">Delivery address</label>
-                      <textarea ref={addressRef} id="shipAddress" required rows="2" autoComplete="street-address" placeholder={live ? 'House or flat, street, locality' : 'House or flat, street, locality, city'} value={form.address} onChange={set('address')} />
-                    </div>
-                    {live && (
-                      <>
-                        <div className="form-group">
-                          <label htmlFor="shipCity">Town or city</label>
-                          <input ref={cityRef} type="text" id="shipCity" autoComplete="address-level2" required value={form.city} onChange={set('city')} />
-                        </div>
-                        <div className="form-group">
-                          <label htmlFor="shipState">State</label>
-                          <select ref={stateRef} id="shipState" autoComplete="address-level1" required value={form.state} onChange={set('state')}>
-                            <option value="">Choose</option>
-                            {STATES.map((s) => (
-                              <option key={s} value={s}>
-                                {s}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      </>
+                <section className="co-part">
+                  <div className="co-part-head">
+                    <h4 ref={detailsRef} tabIndex={-1}>Deliver to</h4>
+                    {details === 'done' && (
+                      <button type="button" className="co-link" disabled={!!busy} onClick={() => { setDetails('form'); detailsRef.current?.focus(); }}>
+                        Change
+                      </button>
                     )}
-                    <div className="form-group full">
-                      <label htmlFor="shipBy">
-                        Need it by <span className="co-opt">optional</span>
-                      </label>
-                      <input type="date" id="shipBy" value={form.needBy} onChange={set('needBy')} />
-                    </div>
                   </div>
-                </div>
-                <div className="checkout-step">
-                  <h4>How you&apos;d like to pay</h4>
+                  {details === 'wait' && <p className="co-address" role="status">Getting your saved address…</p>}
+                  {details === 'done' && (
+                    <address className="co-address">
+                      <b>{form.name}</b>
+                      <span>{[form.address, form.city, form.state, form.pin].filter(Boolean).join(', ')}</span>
+                      <span>{form.phone}</span>
+                    </address>
+                  )}
+                  {details === 'form' && (
+                    <div className="form-grid">
+                      <div className="form-group">
+                        <label htmlFor="shipName">Full name</label>
+                        <input ref={nameRef} type="text" id="shipName" autoComplete="name" required value={form.name} onChange={set('name')} />
+                      </div>
+                      <div className="form-group">
+                        <label htmlFor="shipPhone">WhatsApp number</label>
+                        <input ref={phoneRef} type="tel" id="shipPhone" inputMode="numeric" maxLength={10} autoComplete="tel-national" required placeholder="10 digits" value={form.phone} onChange={set('phone')} />
+                      </div>
+                      <div className="form-group full">
+                        <label htmlFor="shipAddress">Address</label>
+                        <textarea ref={addressRef} id="shipAddress" required rows="2" autoComplete="street-address" placeholder={live ? 'House or flat, street, locality' : 'House or flat, street, locality, city'} value={form.address} onChange={set('address')} />
+                      </div>
+                      <div className="form-group">
+                        <label htmlFor="shipPin">PIN code</label>
+                        <input ref={pinRef} type="text" id="shipPin" inputMode="numeric" maxLength={6} autoComplete="postal-code" required value={form.pin} onChange={set('pin')} />
+                      </div>
+                      {live && (
+                        <>
+                          <div className="form-group">
+                            <label htmlFor="shipCity">Town or city</label>
+                            <input ref={cityRef} type="text" id="shipCity" autoComplete="address-level2" required value={form.city} onChange={set('city')} />
+                          </div>
+                          <div className="form-group full">
+                            <label htmlFor="shipState">State</label>
+                            <select ref={stateRef} id="shipState" autoComplete="address-level1" required value={form.state} onChange={set('state')}>
+                              <option value="">Choose</option>
+                              {STATES.map((s) => (
+                                <option key={s} value={s}>
+                                  {s}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+                  <p id="pinFeedback" className="co-pin" hidden={!pinOk}>
+                    {pinOk && `Delivery by ${shortDate(estimate(form.pin).to)}`}
+                  </p>
+                </section>
+                <section className="co-part">
+                  <h4>Payment</h4>
                   <div className="payment-methods">
-                    {methods.map(([value, title, desc]) => {
-                      const soon = value !== 'cod' && !onlineOk;
-                      const off = soon || (value === 'cod' && !codOk);
+                    {methods.filter(([value]) => onlineOk || value === 'cod').map(([value, title, desc]) => {
+                      const off = value === 'cod' && !codOk;
                       return (
                         <label key={value} className={`payment-opt${pay === value ? ' active' : ''}${off ? ' off' : ''}`} aria-disabled={off || undefined}>
                           <input type="radio" name="payMethod" value={value} checked={pay === value} disabled={off || !!busy} onChange={() => setPay(value)} />
                           <span className="pay-words">
                             <span className="pay-title">{title}</span>
-                            <span className="pay-desc">{soon ? 'Coming soon' : off ? `For orders up to ${inr(codLimit)}` : desc}</span>
+                            <span className="pay-desc">{off ? `For orders up to ${inr(codLimit)}` : value === 'cod' && quote?.codFeePaise > 0 ? `${desc}, with a ${rupees(quote.codFeePaise)} fee` : desc}</span>
                           </span>
                         </label>
                       );
                     })}
                   </div>
-                </div>
-              </>
-            )}
-            {live && !needsSignIn && (
-              <div className="checkout-step co-promo">
-                {promo && quote?.promoCode ? (
-                  <p>
-                    Code <b>{quote.promoCode}</b> applied.{' '}
-                    <button type="button" className="link-btn" onClick={() => { setPromo(''); setPromoDraft(''); }}>
-                      Remove
-                    </button>
-                  </p>
-                ) : (
-                  <>
-                    <label htmlFor="shipPromo">
-                      Promo code <span className="co-opt">optional</span>
-                    </label>
-                    <div className="co-promo-row form-group">
-                      <input
-                        id="shipPromo"
-                        type="text"
-                        autoComplete="off"
-                        autoCapitalize="characters"
-                        maxLength={24}
-                        value={promoDraft}
-                        aria-invalid={!!promoErr}
-                        aria-describedby={promoErr ? 'promoErr' : undefined}
-                        onChange={(e) => { setPromoDraft(e.target.value.toUpperCase()); setPromoErr(''); }}
-                        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setPromoErr(''); setPromo(promoDraft.trim()); } }}
-                      />
-                      <button type="button" className="btn ghost" disabled={!promoDraft.trim() || !!busy} onClick={() => { setPromoErr(''); setPromo(promoDraft.trim()); }}>
-                        Apply
+                  {!onlineOk && <p className="co-soon">UPI and cards are coming soon.</p>}
+                </section>
+                <section className="co-part co-more">
+                  {live &&
+                    (promo && quote?.promoCode ? (
+                      <p>
+                        Code <b>{quote.promoCode}</b> applied.{' '}
+                        <button type="button" className="co-link" onClick={() => { setPromo(''); setPromoDraft(''); }}>
+                          Remove
+                        </button>
+                      </p>
+                    ) : promoOpen || promoDraft || promoErr ? (
+                      <div>
+                        <label htmlFor="shipPromo">Promo code</label>
+                        <div className="co-promo-row form-group">
+                          <input
+                            id="shipPromo"
+                            type="text"
+                            autoFocus
+                            autoComplete="off"
+                            autoCapitalize="characters"
+                            maxLength={24}
+                            value={promoDraft}
+                            aria-invalid={!!promoErr}
+                            aria-describedby={promoErr ? 'promoErr' : undefined}
+                            onChange={(e) => { setPromoDraft(e.target.value.toUpperCase()); setPromoErr(''); }}
+                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setPromoErr(''); setPromo(promoDraft.trim()); } }}
+                          />
+                          <button type="button" className="btn ghost" disabled={!promoDraft.trim() || !!busy} onClick={() => { setPromoErr(''); setPromo(promoDraft.trim()); }}>
+                            Apply
+                          </button>
+                        </div>
+                        {promoErr && <small id="promoErr" className="co-promo-err" role="alert">{promoErr}</small>}
+                      </div>
+                    ) : (
+                      <button type="button" className="co-link" onClick={() => setPromoOpen(true)}>
+                        Have a promo code?
                       </button>
+                    ))}
+                  {dateOpen || form.needBy ? (
+                    <div className="form-group">
+                      <label htmlFor="shipBy">Need it by</label>
+                      <input type="date" id="shipBy" value={form.needBy} onChange={set('needBy')} />
                     </div>
-                    {promoErr && <small id="promoErr" className="co-promo-err" role="alert">{promoErr}</small>}
-                  </>
-                )}
-              </div>
-            )}
-            <Summary bag={bag} quote={live ? quote : null} />
-            {cannotPay && !needsSignIn && (
-              <p className="co-alert" role="alert">
-                {cannotPayText}.
-              </p>
-            )}
-            {quoteErr && !cannotPay && (
-              <p className="co-alert" role="alert">
-                {quoteErr}
-              </p>
+                  ) : (
+                    <button type="button" className="co-link" onClick={() => setDateOpen(true)}>
+                      Need it by a date?
+                    </button>
+                  )}
+                </section>
+                {live && quote && <PriceChanges quote={quote} />}
+              </>
             )}
             {!needsSignIn && (
               <div className="checkout-actions">
+                {(cannotPay || quoteErr) && (
+                  <p className="co-alert" role="alert">
+                    {cannotPay ? `${cannotPayText}.` : quoteErr}
+                  </p>
+                )}
                 {notice && (
                   <p className="co-alert" role="alert">
                     {notice}
@@ -619,7 +653,8 @@ export function CheckoutModal() {
                   onDone={finishOrder}
                 />
                 <p className="co-fine" aria-live="polite">
-                  {pay === 'cod' ? 'Pay in cash when your parcel arrives.' : live ? 'You pay securely through Razorpay.' : 'We message you to complete the payment.'}
+                  {live && !quote ? '' : extras ? `Includes ${extras}. All taxes included. ` : 'Free shipping, all taxes included. '}
+                  {pay === 'cod' ? '' : live ? 'You pay securely through Razorpay.' : 'We message you to complete the payment.'}
                 </p>
               </div>
             )}

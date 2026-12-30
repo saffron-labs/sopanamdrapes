@@ -116,17 +116,18 @@ export async function recordAdjustment(db: Db, ctx: AdminCtx, amountRupees: numb
   return paise;
 }
 
-export async function setWalletPrices(db: Db, ctx: AdminCtx, p: { sareeRupees: number; ornamentRupees: number; lowRupees: number }): Promise<void> {
+export async function setWalletPrices(db: Db, ctx: AdminCtx, p: { sareeRupees: number; ornamentRupees: number; lowRupees: number }): Promise<boolean> {
   assertManager(ctx);
   return savePrices(db, ctx, p);
 }
 
-async function savePrices(db: Db, ctx: AdminCtx, p: { sareeRupees: number; ornamentRupees: number; lowRupees: number }): Promise<void> {
+async function savePrices(db: Db, ctx: AdminCtx, p: { sareeRupees: number; ornamentRupees: number; lowRupees: number }): Promise<boolean> {
   const patch = { aiSareePhotoPaise: rupees(p.sareeRupees), aiOrnamentPhotoPaise: rupees(p.ornamentRupees), aiLowBalancePaise: rupees(p.lowRupees) };
   let saved: Awaited<ReturnType<typeof saveSettings>>;
   try { saved = await saveSettings(db, patch, ctx.email); } catch { throw badRequest('A photo price is between ₹1 and ₹1,000, and the warning level at most ₹1,00,000'); }
   const pick = (s: Settings) => ({ aiSareePhotoPaise: s.aiSareePhotoPaise, aiOrnamentPhotoPaise: s.aiOrnamentPhotoPaise, aiLowBalancePaise: s.aiLowBalancePaise });
-  await audit(db, ctx, 'wallet.prices', 'settings', '', pick(saved.before), pick(saved.after));
+  if (saved.changed) await audit(db, ctx, 'wallet.prices', 'settings', '', pick(saved.before), pick(saved.after));
+  return saved.changed;
 }
 
 // ───────── the wallet page ─────────
