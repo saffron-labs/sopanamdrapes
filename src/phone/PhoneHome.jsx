@@ -68,11 +68,11 @@ export function PhoneHome() {
 
       <section className="ph-hero" aria-label={ph.headline.replace(/\n/g, ' ')}>
         <div className="ph-hero-t">
-          {ph.tag && <p className="eyebrow">{ph.tag}</p>}
+          {ph.tag && <em>{ph.tag}</em>}
           <h1>
             <Headline text={ph.headline.replace(/\*/g, '')} />
           </h1>
-          {ph.text && <p className="ph-hero-sub">{ph.text}</p>}
+          {ph.text && <p>{ph.text}</p>}
           <Link className="ph-cta" to={ph.link}>
             {ph.button}
           </Link>

@@ -238,7 +238,7 @@ export function HomePage() {
     <>
       <section className={`banner sd-hero-motion${heroReady ? ' is-ready' : ''}`} id="top" aria-roledescription="carousel" aria-label="Featured collections">
         <div className="slides" id="slides">
-          <article className="slide on-dark left calm is-active">
+          <article className="slide on-dark left is-active">
             <picture>
               <source media="(max-width:860px)" srcSet={hero.imagePhone || hero.image} />
               <img
@@ -269,9 +269,9 @@ export function HomePage() {
                   {hero.button}
                 </Link>
                 {hero.button2 && (
-                  <Link className="banner-link" to="/styling-room.html">
+                  <button className="btn ghost" type="button" onClick={() => scrollToId('worlds')}>
                     {hero.button2}
-                  </Link>
+                  </button>
                 )}
               </div>
             </div>

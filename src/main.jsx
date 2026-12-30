@@ -24,6 +24,7 @@ import './styles/trust.css';
 import './styles/festive-page.css';
 import './styles/checkout.css';
 import './styles/banner.css';
+import './styles/home-hero.css';
 
 /**
  * Where the site lives: '/sopanamdrapes' on GitHub Pages, '' on Vercel or locally.

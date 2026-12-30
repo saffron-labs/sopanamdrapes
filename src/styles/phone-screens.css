@@ -50,11 +50,11 @@ body.ph-screen .sk-launch { display: none !important; }
   position: absolute; right: 0; top: 0; height: 100%; width: 62%; object-fit: cover; object-position: 50% 20%;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%); mask-image: linear-gradient(90deg, transparent, #000 40%);
 }
-.ph-hero-t { position: relative; z-index: 1; min-height: 190px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 18px; width: 64%; }
-.ph-hero-t .eyebrow { margin: 0; font-size: 11px; letter-spacing: 0.18em; color: #705012; }
-.ph-hero-t h1 { font: 500 30px/1.08 var(--display); letter-spacing: -0.01em; margin: 10px 0 0; color: #221316; }
-.ph-hero-t .ph-hero-sub { font-size: 12.5px; color: #69504b; margin: 6px 0 0; }
-.ph-cta { display: inline-block; margin-top: 18px; background: #6e1b2b; color: #fff !important; border-radius: 99px; padding: 12px 22px; font-weight: 600; font-size: 14px; }
+.ph-hero-t { position: relative; z-index: 1; padding: 18px; width: 64%; }
+.ph-hero-t em { font-style: normal; background: #fff; border-radius: 9px; padding: 4px 10px; font-size: 11px; font-weight: 600; }
+.ph-hero-t h1 { font: 600 30px/1.04 var(--display); margin: 10px 0 6px; color: #3a0c16; }
+.ph-hero-t p { font-size: 12px; color: #6b4a45; margin: 0 0 12px; }
+.ph-cta { display: inline-block; background: #6e1b2b; color: #fff !important; border-radius: 16px; padding: 11px 18px; font-weight: 600; font-size: 13px; }
 
 /* sections */
 .ph-sec { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 0 12px; }
