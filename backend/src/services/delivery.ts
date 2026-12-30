@@ -27,11 +27,12 @@ export async function listPartners(db: Db, ctx: AdminCtx): Promise<PartnerRow[]>
 
 const input = z.object({ enabled: z.array(z.enum(COURIERS)).min(1, 'Keep at least one delivery option on'), defaultCourier: z.enum(COURIERS) });
 
-export async function savePartners(db: Db, ctx: AdminCtx, raw: { enabled: string[]; defaultCourier: string }) {
+export async function savePartners(db: Db, ctx: AdminCtx, raw: { enabled: string[]; defaultCourier: string }): Promise<boolean> {
   assertCan(ctx.role, 'settings.write');
   const p = input.safeParse(raw);
   if (!p.success) throw badRequest(explain(p.error));
   if (!p.data.enabled.includes(p.data.defaultCourier)) throw badRequest('The default courier must be switched on');
-  const { before, after } = await saveSettings(db, { couriersEnabled: p.data.enabled, defaultCourier: p.data.defaultCourier }, ctx.email);
-  await audit(db, ctx, 'delivery.partners', 'settings', '', { enabled: before.couriersEnabled, default: before.defaultCourier }, { enabled: after.couriersEnabled, default: after.defaultCourier });
+  const { before, after, changed } = await saveSettings(db, { couriersEnabled: p.data.enabled, defaultCourier: p.data.defaultCourier }, ctx.email);
+  if (changed) await audit(db, ctx, 'delivery.partners', 'settings', '', { enabled: before.couriersEnabled, default: before.defaultCourier }, { enabled: after.couriersEnabled, default: after.defaultCourier });
+  return changed;
 }

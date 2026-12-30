@@ -87,13 +87,15 @@ export async function setPromoActive(db: Db, ctx: AdminCtx, code: string, active
 }
 
 // ───────────── Settings ─────────────
-export async function updateSettings(db: Db, ctx: AdminCtx, patch: unknown) {
+/** True when something was really changed, so the page never says "saved" for nothing. */
+export async function updateSettings(db: Db, ctx: AdminCtx, patch: unknown): Promise<boolean> {
   assertCan(ctx.role, 'settings.write');
   // Wallet prices are not store settings: only the wallet page (Saffron Labs) may change them.
   const parsed = settingsSchema.omit(Object.fromEntries(WALLET_SETTING_KEYS.map((k) => [k, true])) as { [K in (typeof WALLET_SETTING_KEYS)[number]]: true }).partial().strict().safeParse(patch);
   if (!parsed.success) throw badRequest(explain(parsed.error));
-  const { before, after } = await saveSettings(db, parsed.data as Partial<Settings>, ctx.email);
-  await audit(db, ctx, 'settings.update', 'settings', '', before, after);
+  const { before, after, changed } = await saveSettings(db, parsed.data as Partial<Settings>, ctx.email);
+  if (changed) await audit(db, ctx, 'settings.update', 'settings', '', before, after);
+  return changed;
 }
 
 // ───────────── Audit log ─────────────

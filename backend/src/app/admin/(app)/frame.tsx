@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import CorbelDashboard, { type CorbelData, type CorbelExtra } from '@/components/ui/corbel-sales-dashboard';
 import { logoutAction } from '../actions';
 import { advanceOrder } from './corbel-actions';
+import { KeepTyped } from './keep-typed';
 
 const LINKS = { products: '/admin/catalog', customers: '/admin/customers', analytics: '/admin/intelligence' };
 
@@ -37,6 +38,7 @@ export function AdminFrame({ data, owner, extras, children }: { data: CorbelData
   const notice = active === null ? sp.get('err') || sp.get('ok') : null;
   return (
     <div className="min-h-screen w-full">
+      <KeepTyped />
       <CorbelDashboard
         storeName="Sopanam Drapes"
         ownerName={owner}

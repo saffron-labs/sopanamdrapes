@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { Executor } from '@/db/client';
 import { settings as settingsTable } from '@/db/schema';
 import { ApiError, badRequest } from './errors';
-import { explain } from './explain';
+import { explain, settingName } from './explain';
 
 // Every business rule the client may want to change lives here, not in code.
 export const COURIERS = ['shiprocket', 'delhivery', 'other'] as const;
@@ -116,19 +116,46 @@ export async function getSettings(ex: Executor, opts: { fresh?: boolean } = {}):
 /** For the Settings page: the stored values the store can't use right now. */
 export const badSettings = async (ex: Executor): Promise<BadSetting[]> => (await readSettings(ex)).bad;
 
-export async function saveSettings(ex: Executor, patch: Partial<Settings>, actor: string): Promise<{ before: Settings; after: Settings }> {
-  const { value: before, bad } = await readSettings(ex);
-  const after = settingsSchema.parse({ ...before, ...patch });
-  if (after.keralaDaysMin > after.keralaDaysMax || after.indiaDaysMin > after.indiaDaysMax) throw badRequest('The shortest delivery time cannot be longer than the longest');
-  for (const key of Object.keys(after) as (keyof Settings)[]) {
+/** The settings with a box on the admin's Settings page. */
+const ON_SETTINGS_PAGE = [
+  'checkoutOpen', 'maxQtyPerLook', 'reservationMinutes', 'returnWindowDays', 'bundlePercent', 'bundleMinPieces', 'shippingFlatPaise', 'freeShippingOverPaise', 'codEnabled',
+  'codLimitPaise', 'codFeePaise', 'dispatchDays', 'keralaDaysMin', 'keralaDaysMax', 'indiaDaysMin', 'indiaDaysMax', 'reviewsOpen', 'supportEmail', 'supportPhone',
+] as const satisfies readonly (keyof Settings)[];
+export type SettingsForm = Pick<Settings, (typeof ON_SETTINGS_PAGE)[number]>;
+
+/** What the Settings page showed in its boxes. It goes back with the form, see changedSettings. */
+export const shownSettings = (s: Settings): string => JSON.stringify(Object.fromEntries(ON_SETTINGS_PAGE.map((k) => [k, s[k]])));
+
+/**
+ * Only the boxes the person changed. A page opened a while ago shows old values, and saving it must not write those over
+ * newer ones. A page from before this check has no list of what it showed, so it is refused.
+ */
+export function changedSettings(form: SettingsForm, shown: string): Partial<Settings> {
+  let was: unknown;
+  try { was = JSON.parse(shown); } catch { was = null; }
+  if (!was || typeof was !== 'object') throw new ApiError('conflict', 'Nothing was saved, because this page was opened before an update. It now shows the current values, so please make your change again');
+  return Object.fromEntries(Object.entries(form).filter(([k, v]) => v !== (was as Record<string, unknown>)[k]));
+}
+
+/** Saves all of it or none of it, and never says "saved" for a value the store would not read back. */
+export async function saveSettings(ex: Executor, patch: Partial<Settings>, actor: string): Promise<{ before: Settings; after: Settings; changed: boolean }> {
+  const saved = await ex.transaction(async (tx) => {
+    const { value: before, bad } = await readSettings(tx);
+    const after = settingsSchema.parse({ ...before, ...patch });
+    if (after.keralaDaysMin > after.keralaDaysMax || after.indiaDaysMin > after.indiaDaysMax) throw badRequest('The shortest delivery time cannot be longer than the longest');
+    const same = (a: Settings, b: Settings, key: keyof Settings) => JSON.stringify(a[key]) === JSON.stringify(b[key]);
+    const keys = Object.keys(after) as (keyof Settings)[];
     // A stored value that is not valid is replaced too, so a save also repairs it.
-    if (JSON.stringify(after[key]) === JSON.stringify(before[key]) && !bad.some((b) => b.key === key)) continue;
-    await ex.insert(settingsTable).values({ key, value: after[key], updatedBy: actor })
-      .onConflictDoUpdate({ target: settingsTable.key, set: { value: after[key], updatedBy: actor, updatedAt: new Date() } });
-  }
+    const writes = keys.filter((key) => !same(after, before, key) || bad.some((b) => b.key === key));
+    for (const key of writes) {
+      await tx.insert(settingsTable).values({ key, value: after[key], updatedBy: actor })
+        .onConflictDoUpdate({ target: settingsTable.key, set: { value: after[key], updatedBy: actor, updatedAt: new Date() } });
+    }
+    const { value: stored } = await readSettings(tx);
+    const lost = keys.filter((key) => !same(stored, after, key));
+    if (lost.length) throw new ApiError('internal', `Nothing was saved, because ${lost.map(settingName).join(' and ')} could not be stored. Your other changes are not saved either`);
+    return { before, after, changed: writes.length > 0 };
+  });
   clearSettingsCache();
-  // Never say "saved" for a value the store would not read back.
-  const { value: stored } = await readSettings(ex);
-  if (JSON.stringify(stored) !== JSON.stringify(after)) throw new ApiError('internal', 'The settings did not save. Please try again, and tell Saffron Labs if it happens twice');
-  return { before, after };
+  return saved;
 }

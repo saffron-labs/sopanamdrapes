@@ -36,5 +36,5 @@ export async function adjustAction(f: FormData) {
 
 export async function walletPricesAction(f: FormData) {
   const ctx = await requireAdmin('catalog.write');
-  return run(async () => { await setWalletPrices(db(), ctx, { sareeRupees: num(f, 'saree'), ornamentRupees: num(f, 'ornament'), lowRupees: num(f, 'low') }); return 'Photo prices saved'; });
+  return run(async () => { const changed = await setWalletPrices(db(), ctx, { sareeRupees: num(f, 'saree'), ornamentRupees: num(f, 'ornament'), lowRupees: num(f, 'low') }); return changed ? 'Photo prices saved' : 'Nothing was changed, because these are already the stored prices'; });
 }
