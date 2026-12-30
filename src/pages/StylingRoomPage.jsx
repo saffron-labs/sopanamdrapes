@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
-import { OPTS, ORN, SAREES, SHOTS, SLOT_LABEL, saree, sareeSrc, ornSrc } from '../data/catalog';
+import { OPTS, ORN, RULES, SAREES, SHOTS, SLOT_LABEL, saree, sareeSrc, ornSrc } from '../data/catalog';
 import { setPageContext } from '../context/shopperContext';
 import { useShop } from '../context/ShopContext';
 import { inr } from '../lib/format';
@@ -483,7 +483,7 @@ export function StylingRoomPage() {
                     </div>
                   </div>
                   <div className="sb-foot">
-                    <span>{saving ? `You save ${inr(saving)}` : 'Two or more accessories take 10% off'}</span>
+                    <span>{saving ? `You save ${inr(saving)}` : `${RULES.bundleMinPieces} or more accessories take ${RULES.bundlePercent}% off`}</span>
                     <b>{inr(shownTotal)}</b>
                     <button className="btn" type="button" onClick={add}>
                       Add look to bag
@@ -589,7 +589,7 @@ export function StylingRoomPage() {
                 <div className="studio-block-h">
                   <div>
                     <h2 id="touchTitle">{tabDef[0] === 'more' ? 'Anklets, bracelets and waistbands' : tabDef[1]}</h2>
-                    <p id="touchSub">{t.ids.length >= 2 ? '10% off your accessories is applied' : 'Two or more accessories take 10% off'}</p>
+                    <p id="touchSub">{t.ids.length >= RULES.bundleMinPieces ? `${RULES.bundlePercent}% off your accessories is applied` : `${RULES.bundleMinPieces} or more accessories take ${RULES.bundlePercent}% off`}</p>
                   </div>
                 </div>
                 <div className="studio-orns" id="slots" ref={slotsRef}>

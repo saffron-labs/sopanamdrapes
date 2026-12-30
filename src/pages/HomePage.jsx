@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { HAS_DETAIL, HOUSE_EDITS, SAREES, WORLDS } from '../data/catalog';
+import { HAS_DETAIL, HOUSE_EDITS, SAREES, WORLDS, soldOut } from '../data/catalog';
 import { useShop } from '../context/ShopContext';
 import { inr } from '../lib/format';
 import { scrollToId } from '../lib/scroll';
@@ -44,12 +44,12 @@ function SareePlate({ s }) {
           }
         }}
       >
-        {s.disc > 0 && <span className="card-badge">{Math.round((1 - s.eff / s.mrp) * 100)}% off</span>}
+        {soldOut(s) ? <span className="card-badge out">Sold out</span> : s.disc > 0 && <span className="card-badge">{Math.round((1 - s.eff / s.mrp) * 100)}% off</span>}
         <SareeImg id={s.id} alt={`${s.name}, ${s.tone}, worn by a model`} />
         {HAS_DETAIL.includes(s.id) && <SareeImg id={s.id} shot="detail" alt={`Weave detail of the ${s.name}`} className="alt" />}
         <div className="plate-hover-bar">
-          <button className="plate-hover-add" type="button" onClick={() => addSareeOnly(s.id)}>
-            + Bag
+          <button className="plate-hover-add" type="button" disabled={soldOut(s)} onClick={() => addSareeOnly(s.id)}>
+            {soldOut(s) ? 'Sold out' : '+ Bag'}
           </button>
         </div>
       </div>
@@ -57,7 +57,7 @@ function SareePlate({ s }) {
         <h3 className="plate-title">
           <Link to={`/saree.html?id=${s.id}`}>{s.name}</Link>
         </h3>
-        <div className="plate-tone">{s.tone}, {s.fabric}</div>
+        <div className="plate-tone">{[s.tone, s.fabric].filter(Boolean).join(', ')}</div>
         <div className="plate-foot">
           <div className="plate-price">
             {s.disc > 0 && <s>{inr(s.mrp)}</s>}

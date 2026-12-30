@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { ORN, saree } from '../data/catalog';
+import { ORN, saree, soldOut } from '../data/catalog';
 import { lookItem } from '../lib/looks';
 import { submitLead, track } from '../lib/track';
 import { readJson, readString, writeJson, writeString } from '../lib/storage';
@@ -123,25 +123,29 @@ export function ShopProvider({ children }) {
   const addOrnament = useCallback(
     (id) => {
       const o = ORN[id];
+      if (soldOut(o)) return toast(`${o.name} is sold out for now`);
       if (o) addItem({ kind: 'orn', oid: id, names: [o.name], total: o.eff }, `${o.name} added`);
     },
-    [addItem]
+    [addItem, toast]
   );
 
   const addSareeOnly = useCallback(
     (id) => {
       const s = saree(id);
+      if (soldOut(s)) return toast('This saree is sold out for now');
       if (s) addItem({ sid: s.id, names: [], total: s.eff }, 'Saree added to your bag');
     },
-    [addItem]
+    [addItem, toast]
   );
 
   const addLook = useCallback(
     (sareeId, sel) => {
       const s = saree(sareeId);
+      const gone = [s, ...Object.values(sel || {}).map((id) => ORN[id])].find(soldOut);
+      if (gone) return toast(`${gone.name} is sold out for now. Swap it to add this look`);
       if (s) addItem(lookItem(s, sel), 'Look added to your bag');
     },
-    [addItem]
+    [addItem, toast]
   );
 
   const removeItem = useCallback((index) => setBag((current) => current.filter((_, i) => i !== index)), []);

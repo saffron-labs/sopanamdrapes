@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useShop } from '../../context/ShopContext';
+import { RULES } from '../../data/catalog';
 import { inr } from '../../lib/format';
 import { describeItem } from './BagLine';
 import { RatingBadge } from '../trust/Rating';
@@ -12,7 +13,7 @@ function Upsell({ bag }) {
     return (
       <Link className="bag-upsell" to={`/styling-room.html?style=${bare.sid}`}>
         <b>Complete this saree</b>
-        <span>Pick its accessories in the Styling Room. Two or more pieces: 10% off.</span>
+        <span>Pick its accessories in the Styling Room. {RULES.bundleMinPieces} or more pieces: {RULES.bundlePercent}% off.</span>
         <i aria-hidden="true">→</i>
       </Link>
     );
